@@ -1,0 +1,1 @@
+Persistent inbox, transactional outbox, SQS consumer, publisher claims, backoff, reference retries, and shutdown handling belong here. Acknowledge input only after commit; publish output only after commit.

@@ -1,0 +1,1 @@
+Use at least three independent processes. Cover 50 duplicate submissions, competing bets, distinct wallets, crash after commit before ack, two publishers, and out-of-order references. Reconcile every final wallet against its ledger.
