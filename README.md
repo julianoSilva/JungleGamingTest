@@ -8,6 +8,8 @@ Implemented: project structure, NestJS bootstrap, API/worker entry points, envir
 
 Not implemented yet: wager transaction application use cases and endpoints, persistent replay processing, reconciliation, inbox/outbox workers, metrics, and multi-instance/crash-recovery acceptance tests. Wallet creation and opening financial records are tested end to end against PostgreSQL. Authentication is deferred.
 
+The next financial milestone follows [the version 1 processing contract](docs/PROCESSING_CONTRACT.md). Request normalization/hashing, result types, HTTP mappings, and reference retry scheduling are defined and unit tested; execution and durable idempotency are not implemented yet.
+
 ## Requirements
 
 - Bun 1.x

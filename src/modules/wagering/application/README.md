@@ -1,1 +1,3 @@
-The shared transaction-processing use case belongs here. HTTP and SQS adapters must call the same use case. Persist idempotent outcomes, including the original observed balance.
+The processing contract is fixed in `/docs/PROCESSING_CONTRACT.md`. `wager-request.ts` validates/normalizes business input and computes canonical SHA-256 hashes. `processing-result.ts` defines persisted outcomes, detached submission responses, and transaction views. `reference-retry-policy.ts` plans durable reference retries without performing I/O.
+
+The shared transaction-processing use case is the next step. HTTP and SQS adapters will call it after the atomic persistence/idempotency milestone is verified; no wagering endpoints are exposed yet. Persist terminal results with their original observed balance rather than substituting the wallet's latest balance.

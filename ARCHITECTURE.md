@@ -30,7 +30,7 @@ Models, mappings, the financial schema, and the wallet HTTP use cases are implem
 
 ## Failure codes
 
-DomainError exposes stable codes: INVALID_MONEY, CURRENCY_MISMATCH, INSUFFICIENT_FUNDS, REVERSAL_INSUFFICIENT_FUNDS, INVALID_TRANSACTION, INVALID_TRANSACTION_STATE, REFERENCE_MISMATCH, REFERENCE_NOT_PROCESSED, REFERENCE_EXPIRED, ALREADY_REVERSED, IDEMPOTENCY_CONFLICT, and PERMANENT_INFRASTRUCTURE_FAILURE. Input errors and invalid state transitions are not automatically persisted as business rejections. Final HTTP mapping and infrastructure error classification will be defined alongside the application use case.
+DomainError exposes stable financial/state codes; ApplicationError exposes request/resource/storage codes. The complete taxonomy and HTTP mappings are fixed in [the processing contract](docs/PROCESSING_CONTRACT.md). Invalid input is not automatically persisted as a business rejection, invalid terminal transitions are programming errors, and transient failures never become FAILED merely because a retry budget expired.
 
 ## Wallet application boundary
 
@@ -48,6 +48,6 @@ Ledger pagination uses an opaque versioned base64url cursor containing wallet/en
 
 External identity-provider integration is deferred as permitted by the challenge. Add a ProviderIdentityPort at the application boundary. Provider identity and reference ownership still require domain validation. Health endpoints remain public; queue transport is internal and trusted.
 
-## Decisions still required
+## Processing contract
 
-Before application processing, finalize canonical hash normalization, HTTP status mappings, reference TTL/backoff, and operational recovery for permanently failed messages. The database reserves a globally unique idempotency key plus a unique (provider, external transaction ID) pair; the header remains the source of truth and provider-prefixed keys are recommended. Persisted original results are reserved in the transaction result JSONB column. Outbox retry starts at one second, doubles, and caps at five minutes; publication claims and jitter will be added with the worker. No business endpoints are exposed until their contracts are defined.
+[docs/PROCESSING_CONTRACT.md](docs/PROCESSING_CONTRACT.md) fixes canonical SHA-256 hashing v1, global key/external-ID uniqueness, saved terminal results and observed balances, pending lifecycle responses, preacceptance errors versus durable business rejections, HTTP status mapping, reference resolution, a 24-hour reference TTL, and bounded infrastructure/unbounded outbox retry policies. Pure request preparation, response types, HTTP maps, and reference scheduling are implemented and tested. Wager execution and persistence integration remain steps 2–5; no wagering endpoints or workers are exposed yet.

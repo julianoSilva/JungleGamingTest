@@ -10,6 +10,7 @@ export class WalletExceptionFilter implements ExceptionFilter {
     const status = error instanceof DomainError ? 400 : {
       INVALID_INPUT: 400, INVALID_CURSOR: 400, WALLET_NOT_FOUND: 404, WALLET_EXISTS: 409,
       STORAGE_UNAVAILABLE: 503, STORAGE_FAILURE: 500,
+      EXTERNAL_TRANSACTION_CONFLICT: 409, TRANSACTION_NOT_FOUND: 404,
     }[error.code];
     host.switchToHttp().getResponse().status(status).json({ statusCode: status, code: error.code, message: error.message });
   }
