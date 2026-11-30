@@ -21,10 +21,10 @@ export interface WagerProcessingChanges {
 }
 
 /**
- * The future adapter must load state under the wallet lock, invoke decide inside
- * its SQL transaction, and persist every returned change atomically. It must
- * resolve existing identities before invoking decide and return saved replays.
- * This port has no production implementation until the persistence milestone.
+ * The adapter loads state under the wallet lock and persists returned changes
+ * inside one SQL transaction. Before external exposure it must also resolve
+ * existing identities and return saved replays (Step 4). The current PostgreSQL
+ * adapter fails closed on identity collisions and is not registered in Nest.
  */
 export interface WagerProcessingStore {
   run(request: PreparedWagerRequest,

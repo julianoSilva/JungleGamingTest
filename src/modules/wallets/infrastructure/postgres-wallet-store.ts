@@ -1,5 +1,6 @@
 import { MikroORM } from '@mikro-orm/postgresql';
 import { ApplicationError } from '../../../shared/application/application-error';
+import { throwStorageError } from '../../../shared/infrastructure/persistence/database-errors';
 import { WalletEntity, WagerEntity, LedgerEntity, OutboxEntity, type LedgerRecord } from '../../../shared/infrastructure/persistence/entities';
 import { walletRecord, newWagerRecord, ledgerRecord, newOutboxRecord, rehydrateWallet, rehydrateLedger } from '../../../shared/infrastructure/persistence/mappers';
 import type { OpeningRecords, WalletStore } from '../application/wallet-store';
@@ -58,12 +59,6 @@ export class PostgresWalletStore implements WalletStore {
     }
   }
   private storageError(error: unknown): never {
-    const code = (error as { code?: string }).code ?? '';
-    const transient = (error instanceof Error && error.name === 'KnexTimeoutError') || code.startsWith('08') || ['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EPIPE',
-      'ENOTFOUND', 'EAI_AGAIN', '57P01', '57P02', '57P03', '53300', '40001', '40P01', '55P03'].includes(code);
-    // Do not serialize ORM errors: they can contain financial SQL parameters.
-    console.error(JSON.stringify({ event: 'wallet_storage_error', code, transient }));
-    throw new ApplicationError(transient ? 'STORAGE_UNAVAILABLE' : 'STORAGE_FAILURE',
-      transient ? 'Wallet storage is temporarily unavailable' : 'Wallet storage operation failed');
+    throwStorageError(error, 'wallet');
   }
 }

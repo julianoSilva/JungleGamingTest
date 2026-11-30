@@ -6,9 +6,9 @@ Backend scaffold for the [original challenge](CHALLENGE.md). The original docume
 
 Implemented: project structure, NestJS bootstrap, API/worker entry points, environment validation, health endpoints, local infrastructure, queue setup, reversible migrations, core domain models, five MikroORM entity mappings, financial schema constraints, and wallet creation/lookup/ledger endpoints.
 
-The shared wager use case now defines business decisions for BET, WIN, LOSS, REFUND, and ROLLBACK through a store port. Its production PostgreSQL adapter, atomic locking/persistence, durable replay, wagering endpoints, reconciliation, inbox/outbox workers, metrics, and multi-instance/crash-recovery acceptance tests remain unimplemented. Wallet creation and opening financial records are tested end to end against PostgreSQL. Authentication is deferred.
+The shared wager use case handles BET, WIN, LOSS, REFUND, and ROLLBACK. Its internal PostgreSQL adapter atomically stores outcomes, balance changes, ledger entries, retry schedules, and outbox events under a wallet row lock. Durable replay, wagering endpoints, reconciliation, inbox/outbox workers, metrics, and multi-process/crash-recovery acceptance tests remain unimplemented. The adapter is not registered in the API; existing transaction identities temporarily fail closed with STORAGE_UNAVAILABLE until Step 4 adds proper replay/conflict resolution. Authentication is deferred.
 
-The financial milestone follows [the version 1 processing contract](docs/PROCESSING_CONTRACT.md). Request normalization/hashing, result types, HTTP mappings, reference retry scheduling, and use-case decisions are unit tested. Wager submission remains unavailable until the persistence and concurrency steps are completed and verified.
+The financial milestone follows [the version 1 processing contract](docs/PROCESSING_CONTRACT.md). Request normalization/hashing, result types, HTTP mappings, reference scheduling, and use-case decisions are unit tested. Real PostgreSQL tests verify atomic wager persistence, competing bets/reversals through two independent ORM instances, wallet-level lock scope, SQL retries, and failure rollback. Wager submission remains unavailable until replay handling and the full concurrency milestone are completed.
 
 ## Requirements
 

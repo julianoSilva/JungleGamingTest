@@ -2,4 +2,6 @@
 
 `PersistenceModule` initializes one ORM per API process and closes it during shutdown. Each wallet operation uses a forked EntityManager. Financial use cases must explicitly acquire the wallet lock and flush related rows in foreign-key order; scalar foreign keys deliberately avoid ORM object graphs. Wallet creation uses one SQL transaction and flushes the wallet, opening transaction, and ledger/outbox in that order.
 
+The internal PostgreSQL wager adapter uses a fresh fork per transaction attempt, READ COMMITTED isolation, SELECT FOR UPDATE on the affected wallet, and database time sampled after lock acquisition. It flushes the outcome transaction first, then wallet/ledger/outbox. Its promise resolves only after deferred checks and commit succeed. Raw database-clock queries return timestamp text, which is explicitly converted to Date. The adapter is intentionally not registered in the API until replay/concurrency acceptance is complete.
+
 Versioned SQL in `/migrations` is authoritative for constraints, triggers, and indexes. Do not use ORM schema generation to update this database. Wallet.version is managed by the domain rather than ORM automatic version increments.

@@ -1,6 +1,6 @@
 # Wager processing contract — version 1
 
-This is the agreed contract for the next implementation steps. Request preparation, response types, HTTP mappings, the reference scheduling policy, and the shared wager decision use case are implemented and unit tested. Production wager persistence, durable replay, database locking, wagering endpoints, and workers remain unimplemented. Authentication remains deferred.
+This is the agreed final contract. Request preparation, response types, HTTP mappings, reference scheduling, shared decisions, and atomic fresh-operation PostgreSQL persistence/locking are implemented and tested. Durable replay, wagering endpoints, and workers remain unimplemented. Until Step 4, the internal adapter fails closed with STORAGE_UNAVAILABLE on existing identities; that intermediate behavior is not the final conflict/replay API and is not exposed through HTTP/SQS. Authentication remains deferred.
 
 ## Input shared by HTTP and SQS
 
