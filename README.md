@@ -4,9 +4,9 @@ Backend scaffold for the [original challenge](CHALLENGE.md). The original docume
 
 ## Status
 
-Implemented: project structure, NestJS bootstrap, API/worker entry points, environment validation, health endpoints, local infrastructure, queue setup, reversible migrations, core domain models, five MikroORM entity mappings, and financial schema constraints.
+Implemented: project structure, NestJS bootstrap, API/worker entry points, environment validation, health endpoints, local infrastructure, queue setup, reversible migrations, core domain models, five MikroORM entity mappings, financial schema constraints, and wallet creation/lookup/ledger endpoints.
 
-Not implemented yet: wallet/transaction application use cases and endpoints, persistent replay processing, inbox/outbox workers, metrics, and concurrent/crash-recovery acceptance tests. The API currently exposes health endpoints only. Models and database checks are tested, but end-to-end financial processing is not implemented. Authentication is deferred.
+Not implemented yet: wager transaction application use cases and endpoints, persistent replay processing, reconciliation, inbox/outbox workers, metrics, and multi-instance/crash-recovery acceptance tests. Wallet creation and opening financial records are tested end to end against PostgreSQL. Authentication is deferred.
 
 ## Requirements
 
@@ -66,5 +66,26 @@ Remove-Item Env:TEST_DATABASE_URL
 ```
 
 The test role needs permission to create a disposable database. Tests remove that database afterward and do not reset the application database.
+
+## Wallet API
+
+The API exposes these endpoints without authentication during this MVP stage:
+
+| Method | Path | Behavior |
+|---|---|---|
+| POST | `/wallets` | Create a wallet; funded openings atomically record OPENING, ledger credit, and two outbox events |
+| GET | `/wallets/:walletId` | Return player, exact balance, and wallet version |
+| GET | `/wallets/:walletId/ledger?limit=50&cursor=...` | Return `{ items, nextCursor }`; limit 1–100 |
+
+```powershell
+$body = @{ playerId = [guid]::NewGuid().ToString(); initialBalance = @{ amount = '100.00'; currency = 'BRL' } } | ConvertTo-Json
+$wallet = Invoke-RestMethod -Method Post -Uri http://localhost:3000/wallets -ContentType application/json -Body $body
+Invoke-RestMethod -Uri "http://localhost:3000/wallets/$($wallet.id)"
+Invoke-RestMethod -Uri "http://localhost:3000/wallets/$($wallet.id)/ledger"
+```
+
+Only BRL is accepted at the HTTP boundary. Monetary input is a decimal string with at most two fractional digits; output always uses two. Zero funding creates no transaction, ledger entry, or event. Duplicate player/currency returns 409. Invalid input/cursor returns 400, missing wallet 404, transient storage failure 503, and unexpected storage failure 500. Error bodies include stable `code` values and no database details.
+
+Ledger cursors are opaque, versioned, and bound to the wallet. Pass `nextCursor` back unchanged. Ordering is ascending by creation timestamp then entry ID, with exact timestamp comparison in PostgreSQL. Paging is over the live ledger rather than a frozen multi-request snapshot. Outbox rows are durable but remain unpublished until the publisher worker is implemented.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for boundaries and [TASKS.md](TASKS.md) for the implementation backlog.

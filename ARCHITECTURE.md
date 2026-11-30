@@ -14,7 +14,7 @@ Domain classes contain financial rules without NestJS or persistence imports. Ap
 - Integration events use a separate `wager-events.fifo` queue. Downstream consumers must deduplicate stable event IDs because publication is at-least-once.
 - Workers will claim durable work with bounded leases or database locking; no in-memory guarantee is sufficient across instances.
 
-Models, mappings, and the initial financial schema are implemented and tested. Lock acquisition, transaction orchestration, persistent replay, workers, and API processing remain future use-case work; multi-instance correctness is not yet claimed.
+Models, mappings, the financial schema, and the wallet HTTP use cases are implemented and tested. Wager locking/orchestration, persistent replay, workers, and transaction API processing remain future work; multi-instance wagering correctness is not yet claimed.
 
 ## Model and schema decisions
 
@@ -31,6 +31,18 @@ Models, mappings, and the initial financial schema are implemented and tested. L
 ## Failure codes
 
 DomainError exposes stable codes: INVALID_MONEY, CURRENCY_MISMATCH, INSUFFICIENT_FUNDS, REVERSAL_INSUFFICIENT_FUNDS, INVALID_TRANSACTION, INVALID_TRANSACTION_STATE, REFERENCE_MISMATCH, REFERENCE_NOT_PROCESSED, REFERENCE_EXPIRED, ALREADY_REVERSED, IDEMPOTENCY_CONFLICT, and PERMANENT_INFRASTRUCTURE_FAILURE. Input errors and invalid state transitions are not automatically persisted as business rejections. Final HTTP mapping and infrastructure error classification will be defined alongside the application use case.
+
+## Wallet application boundary
+
+The plain WalletService depends on a narrow WalletStore port; the PostgreSQL adapter owns the MikroORM transaction. Nest modules construct these classes explicitly, and PersistenceModule owns connection shutdown. Authentication stays deferred with no user/password tables.
+
+Funded creation commits the wallet at version 1, processed internal OPENING, credit ledger, and WagerTransactionProcessed/WalletBalanceChanged outbox events together. Zero funding creates only a wallet. Internal opening IDs use the reserved `__internal__` provider and `internal:opening:<walletId>` idempotency namespace; the future provider input boundary must reject that provider namespace. Publication is still deferred to the outbox worker.
+
+The database unique constraint resolves creation races into one success and 409 conflicts. No application read-before-insert check is used. Tests inject an outbox insertion failure to prove the entire opening rolls back, and a transient SQL failure to verify 503 classification. Unexpected failures return 500; logs expose only error codes, never SQL parameters.
+
+The wallet endpoints validate UUIDs, decimal-string money, supported currency (BRL), unexpected fields, cursor shape, and bounded page size. Existing wallet reads return 200, creation 201, invalid input/cursor 400, missing wallet 404, duplicate wallet 409, temporary storage failure 503, and unexpected storage failure 500. Application errors remain independent of HTTP and carry stable machine-readable codes.
+
+Ledger pagination uses an opaque versioned base64url cursor containing wallet/entry IDs. It is validated and scoped to the requested wallet, not an authorization token. Entries are ordered by `(created_at, id)`. The adapter resolves the cursor timestamp through a database subquery to preserve PostgreSQL microseconds; converting it to JavaScript Date would skip or repeat entries. Ledger immutability keeps existing cursor anchors stable. New entries are visible between pages; no frozen read snapshot is promised across requests.
 
 ## Authentication
 

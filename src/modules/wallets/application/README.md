@@ -1,1 +1,1 @@
-Wallet creation, balance queries, ledger pagination, and reconciliation use cases belong here. Opening funds must be recorded as an internal OPENING transaction and ledger credit.
+`WalletService` creates funded or empty wallets and serves wallet/ledger queries through `WalletStore`. The store port persists an opening bundle atomically. Initial funds produce an internal OPENING transaction, ledger credit, and integration events while retaining wallet version 1. Reconciliation remains future work.

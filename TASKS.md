@@ -4,7 +4,7 @@
 - [x] **MVP-02 — Project and infrastructure:** scaffold Bun/NestJS, PostgreSQL, LocalStack, health endpoints, and migration tooling. Preserve the original requirements in CHALLENGE.md.
 - [x] **MVP-03 — Domain model:** implement Money, wallet, transactions, ledger entries, inbox/outbox, and integration-event classes with domain tests.
 - [x] **MVP-04 — Database safeguards:** add MikroORM mappings and financial migrations with database-enforced invariants. Schema and mappings verified against real PostgreSQL; concurrency acceptance remains MVP-07/MVP-12.
-- [ ] **MVP-05 — Wallet use cases:** implement funded wallet creation, wallet lookup, and ledger pagination.
+- [x] **MVP-05 — Wallet use cases:** implement funded wallet creation, wallet lookup, and ledger pagination. HTTP/PostgreSQL tests cover atomic opening records, zero funding, duplicate creation races, input validation, pagination, and rollback on outbox failure.
 - [ ] **MVP-06 — Transaction processing:** implement shared wager processing and reference/reversal validation with atomic financial persistence.
 - [ ] **MVP-07 — Concurrency and idempotency:** implement wallet locking, canonical payload hashing, persistent original results, and concurrent replay/conflict handling.
 - [ ] **MVP-08 — HTTP API:** expose transaction submission and both lookup endpoints with validation and consistent status mappings.
@@ -15,6 +15,21 @@
 
 Task IDs follow the original proposed implementation order and remain stable when tasks are completed. MVP-06 and MVP-07 must be delivered together before financial processing is exposed.
 
-Completed foundation: **MVP-02, MVP-03, MVP-04**. **MVP-01** remains open for hashing, HTTP mapping, and reference retry policy. Next implementation: **MVP-05**, followed by the shared processing use case and concurrency/idempotency work. Authentication stays deferred.
+Completed: **MVP-02 through MVP-05**. **MVP-01** remains open for wagering hashing, HTTP mapping, and reference retry policy. Next: **MVP-06 and MVP-07**, the shared wager processing use case and concurrency/idempotency work. Authentication stays deferred.
 
 First vertical slice: create funded wallet → submit idempotent BET → persist ledger/outbox → reconcile balance.
+
+## Agreed execution order
+
+Work through these steps one at a time, completing and verifying each before starting the next. MVP-06 and MVP-07 form one delivery milestone; do not expose financial processing until both are complete.
+
+1. [ ] **Processing contract (MVP-01):** finalize canonical business-payload hashing, stable failure codes, original replay responses, HTTP status mapping, and reference handling/retry policy.
+2. [ ] **Shared use case (MVP-06):** implement BET, WIN, LOSS, REFUND, and ROLLBACK behind one application entry point.
+3. [ ] **Atomic processing and wallet locking (MVP-06/MVP-07):** lock the affected wallet and commit transaction result, balance, ledger, and outbox together.
+4. [ ] **Persistent idempotency (MVP-07):** return original outcomes and observed balances for identical retries; reject conflicting payloads without financial effects.
+5. [ ] **PostgreSQL concurrency verification (MVP-07):** prove 50 concurrent duplicate bets produce one debit; two 80.00 BRL bets against 100.00 BRL produce one success, one rejection, and 20.00 BRL remaining; replay preserves the original balance after later operations; reconcile every final wallet against its ledger.
+6. [ ] **Wagering HTTP endpoints (MVP-08):** expose submission and both transaction lookups only after the processing milestone passes.
+7. [ ] **SQS consumption (MVP-09):** reuse the shared use case with persistent inbox deduplication, retries, DLQ, and graceful shutdown.
+8. [ ] **Recovery workers (MVP-10):** implement durable reference retries and concurrent outbox publication/recovery.
+
+Then finish MVP-11 observability/reconciliation and MVP-12 acceptance/delivery. Authentication remains deferred. The next step is **1 — Processing contract**; it has not started.

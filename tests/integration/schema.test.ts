@@ -5,31 +5,23 @@ import { WalletEntity, LedgerEntity } from '../../src/shared/infrastructure/pers
 import { rehydrateWallet, walletRecord } from '../../src/shared/infrastructure/persistence/mappers';
 import { Wallet } from '../../src/modules/wallets/domain/wallet';
 import { Money } from '../../src/shared/domain/money';
+import { createTestDatabase } from './test-database';
 
 // Opt-in: the supplied role must be able to create/drop a disposable database.
 // Never run destructive schema tests against the developer's application database.
 describe.skipIf(!process.env.TEST_DATABASE_URL)('PostgreSQL financial schema', () => {
-  let admin: Client;
   let database: Client;
   let url: string;
-  const name = `wager_test_${crypto.randomUUID().replaceAll('-', '')}`;
+  let fixture: Awaited<ReturnType<typeof createTestDatabase>>;
   const migration = (suffix: string) => Bun.file(new URL(`../../migrations/${suffix}`, import.meta.url)).text();
 
   beforeAll(async () => {
-    admin = new Client({ connectionString: process.env.TEST_DATABASE_URL! });
-    await admin.connect();
-    await admin.query(`CREATE DATABASE "${name}"`);
-    const target = new URL(process.env.TEST_DATABASE_URL!); target.pathname = `/${name}`; url = target.toString();
-    database = new Client({ connectionString: url }); await database.connect();
-    await database.query(await migration('0001_bootstrap.up.sql'));
-    await database.query(await migration('0002_financial_models.up.sql'));
+    fixture = await createTestDatabase();
+    database = fixture.client;
+    url = fixture.url;
   }, 30_000);
   afterAll(async () => {
-    await database?.end();
-    if (admin) {
-      try { await admin.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`); }
-      finally { await admin.end(); }
-    }
+    await fixture?.dispose();
   });
   beforeEach(async () => { await database.query('BEGIN'); });
   afterEach(async () => { await database.query('ROLLBACK'); });
