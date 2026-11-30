@@ -1,0 +1,97 @@
+import { ApplicationError } from '../../../shared/application/application-error';
+import { DomainError } from '../../../shared/domain/domain-error';
+import { Money } from '../../../shared/domain/money';
+import { OutboxMessage } from '../../../shared/domain/outbox-message';
+import { Wallet } from '../../wallets/domain/wallet';
+import type { WalletLedgerEntry } from '../../wallets/domain/wallet-ledger-entry';
+import { WagerTransaction } from '../domain/wager-transaction';
+import { WalletBalanceChanged, WagerTransactionPendingReference, WagerTransactionProcessed, WagerTransactionRejected } from '../domain/events';
+import { prepareWagerRequest, type PreparedWagerRequest } from './wager-request';
+import type { WagerRejectionCode, ProcessingResult } from './processing-result';
+import { planReferenceRetry } from './reference-retry-policy';
+import type { WagerProcessingChanges, WagerProcessingState, WagerProcessingStore } from './wager-processing-store';
+
+export interface WagerExecutionContext { readonly correlationId: string; readonly causationId?: string }
+
+export class ProcessWager {
+  constructor(private readonly store: WagerProcessingStore, private readonly newId: () => string = () => crypto.randomUUID()) {}
+
+  execute(input: unknown, idempotencyKey: unknown, context: WagerExecutionContext) {
+    const request = prepareWagerRequest(input, idempotencyKey);
+    return this.store.run(request, (state) => this.decide(request, state, context));
+  }
+
+  private decide(request: PreparedWagerRequest, state: WagerProcessingState,
+    context: WagerExecutionContext): WagerProcessingChanges {
+    const { payload } = request;
+    const loaded = state.wallet;
+    if (!loaded) throw new ApplicationError('WALLET_NOT_FOUND', 'Wallet not found');
+    if (loaded.id !== payload.walletId || loaded.playerId !== payload.playerId) {
+      throw new ApplicationError('INVALID_INPUT', 'Wallet does not belong to this player');
+    }
+    if (loaded.currency !== payload.money.currency) throw new DomainError('CURRENCY_MISMATCH', 'Wallet currency must match');
+    // Work on a detached aggregate; exceptions cannot leak partial in-memory mutations to the adapter.
+    const wallet = Wallet.rehydrate({ id: loaded.id, playerId: loaded.playerId, currency: loaded.currency,
+      balance: loaded.balance, version: loaded.version, createdAt: loaded.createdAt, updatedAt: loaded.updatedAt });
+    const transaction = WagerTransaction.create({ ...payload, id: this.newId(), idempotencyKey: request.idempotencyKey,
+      payloadHash: request.payloadHash, money: Money.from(payload.money), createdAt: state.now });
+    const reference = transaction.requiresReference() ? state.reference : null;
+    const eventContext = { aggregateId: wallet.id, correlationId: context.correlationId,
+      ...(context.causationId === undefined ? {} : { causationId: context.causationId }), occurredAt: state.now };
+    const eventData = { transactionId: transaction.id, walletId: wallet.id, providerId: transaction.providerId };
+
+    const reject = (failureCode: WagerRejectionCode): WagerProcessingChanges => {
+      transaction.reject(failureCode);
+      const result: ProcessingResult = { transactionId: transaction.id, status: 'REJECTED',
+        balance: wallet.balance.toJSON(), failureCode };
+      return { wallet, transaction, result, events: [OutboxMessage.enqueue(WagerTransactionRejected.create({
+        ...eventContext, eventId: this.newId(), data: { ...eventData, failureCode } }))] };
+    };
+    const waitForReference = (): WagerProcessingChanges => {
+      const retry = planReferenceRetry(transaction.createdAt, 0, state.now);
+      if (retry.action === 'REJECT') return reject(retry.failureCode);
+      transaction.markPendingReference();
+      return { wallet, transaction, result: { transactionId: transaction.id, status: 'PENDING_REFERENCE', balance: wallet.balance.toJSON() },
+        referenceRetry: { attempts: 0, nextAttemptAt: retry.nextAttemptAt, expiresAt: retry.expiresAt },
+        events: [OutboxMessage.enqueue(WagerTransactionPendingReference.create({ ...eventContext,
+          eventId: this.newId(), data: { ...eventData, referenceExternalTransactionId: transaction.referenceExternalTransactionId! } }))] };
+    };
+
+    if (transaction.requiresReference()) {
+      if (!reference) return waitForReference();
+      try { transaction.validateReference(reference); }
+      catch (error) {
+        if (!(error instanceof DomainError)) throw error;
+        if (error.code === 'REFERENCE_MISMATCH') return reject('REFERENCE_MISMATCH');
+        if (error.code === 'REFERENCE_NOT_PROCESSED') {
+          return reference.isTerminal() ? reject('REFERENCE_NOT_PROCESSED') : waitForReference();
+        }
+        throw error;
+      }
+      if ((transaction.kind === 'REFUND' || transaction.kind === 'ROLLBACK') && state.reversalAlreadyProcessed) {
+        return reject('ALREADY_REVERSED');
+      }
+    }
+
+    let ledger: WalletLedgerEntry | undefined;
+    if (transaction.affectsBalance()) {
+      const direction = transaction.ledgerDirectionFor(reference ?? undefined);
+      const movement = { entryId: this.newId(), transactionId: transaction.id, money: transaction.money, at: state.now };
+      try { ledger = direction === 'CREDIT' ? wallet.credit(movement) : wallet.debit(movement, transaction.kind === 'ROLLBACK'); }
+      catch (error) {
+        if (!(error instanceof DomainError)) throw error;
+        if (error.code === 'INSUFFICIENT_FUNDS' || error.code === 'REVERSAL_INSUFFICIENT_FUNDS') return reject(error.code);
+        if (direction === 'CREDIT' && error.code === 'INVALID_MONEY') return reject('BALANCE_LIMIT_EXCEEDED');
+        throw error;
+      }
+    }
+    transaction.markProcessed(reference ?? undefined, state.now);
+    const result: ProcessingResult = { transactionId: transaction.id, status: 'PROCESSED', balance: wallet.balance.toJSON() };
+    const events = [OutboxMessage.enqueue(WagerTransactionProcessed.create({ ...eventContext, eventId: this.newId(),
+      data: { ...eventData, balance: result.balance } }))];
+    if (ledger) events.push(OutboxMessage.enqueue(WalletBalanceChanged.create({ ...eventContext, eventId: this.newId(),
+      data: { walletId: wallet.id, transactionId: transaction.id, direction: ledger.direction, money: ledger.money.toJSON(),
+        balanceBefore: ledger.balanceBefore.toJSON(), balanceAfter: ledger.balanceAfter.toJSON(), walletVersion: wallet.version } })));
+    return { wallet, transaction, result, events, ...(ledger ? { ledger } : {}) };
+  }
+}

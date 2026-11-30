@@ -1,6 +1,6 @@
 # Wager processing contract — version 1
 
-This is the agreed contract for the next implementation steps. Request preparation, response types, HTTP mappings, and the reference scheduling policy are implemented and unit tested. Wager execution, durable replay, database locking, wagering endpoints, and workers are not implemented by this step. Authentication remains deferred.
+This is the agreed contract for the next implementation steps. Request preparation, response types, HTTP mappings, the reference scheduling policy, and the shared wager decision use case are implemented and unit tested. Production wager persistence, durable replay, database locking, wagering endpoints, and workers remain unimplemented. Authentication remains deferred.
 
 ## Input shared by HTTP and SQS
 

@@ -14,7 +14,7 @@ Domain classes contain financial rules without NestJS or persistence imports. Ap
 - Integration events use a separate `wager-events.fifo` queue. Downstream consumers must deduplicate stable event IDs because publication is at-least-once.
 - Workers will claim durable work with bounded leases or database locking; no in-memory guarantee is sufficient across instances.
 
-Models, mappings, the financial schema, and the wallet HTTP use cases are implemented and tested. Wager locking/orchestration, persistent replay, workers, and transaction API processing remain future work; multi-instance wagering correctness is not yet claimed.
+Models, mappings, the financial schema, wallet HTTP use cases, and shared wager business decisions are implemented and tested. Wager database orchestration/locking, persistent replay, workers, and transaction API processing remain future work; multi-instance wagering correctness is not yet claimed.
 
 ## Model and schema decisions
 
@@ -50,4 +50,12 @@ External identity-provider integration is deferred as permitted by the challenge
 
 ## Processing contract
 
-[docs/PROCESSING_CONTRACT.md](docs/PROCESSING_CONTRACT.md) fixes canonical SHA-256 hashing v1, global key/external-ID uniqueness, saved terminal results and observed balances, pending lifecycle responses, preacceptance errors versus durable business rejections, HTTP status mapping, reference resolution, a 24-hour reference TTL, and bounded infrastructure/unbounded outbox retry policies. Pure request preparation, response types, HTTP maps, and reference scheduling are implemented and tested. Wager execution and persistence integration remain steps 2–5; no wagering endpoints or workers are exposed yet.
+[docs/PROCESSING_CONTRACT.md](docs/PROCESSING_CONTRACT.md) fixes canonical SHA-256 hashing v1, global key/external-ID uniqueness, saved terminal results and observed balances, pending lifecycle responses, preacceptance errors versus durable business rejections, HTTP status mapping, reference resolution, a 24-hour reference TTL, and bounded infrastructure/unbounded outbox retry policies. Request preparation, response types, HTTP maps, reference scheduling, and the shared decision use case are implemented and tested. Persistence integration and concurrency verification remain steps 3–5; no wagering endpoints or workers are exposed yet.
+
+## Shared wager use case
+
+`ProcessWager` is independent of NestJS, ORM, and broker APIs. It normalizes input once and supplies a synchronous decision callback to a narrow WagerProcessingStore port. The future store owns loading/locking state, identity resolution, the SQL boundary, and saving the decision bundle. IDs are generated through an injected function; the store supplies database time. No production adapter is registered at this stage.
+
+The callback copies the loaded wallet before applying a movement. Expected financial/reference violations produce REJECTED plus a rejection event; missing/nonterminal references produce PENDING_REFERENCE plus an initial retry schedule/event. Successful operations produce a processed event, adding a ledger entry and balance-changed event only when money moves. References are validated before movement, duplicate reversal checks apply only to REFUND/ROLLBACK, and credit capacity overflow has a distinct BALANCE_LIMIT_EXCEEDED code. No failure is silently converted into a business rejection: unexpected state/store errors propagate for the future transaction adapter to roll back and classify.
+
+Unit tests use a test-only decision adapter to verify exact movements, all operation kinds and rollback directions, no movement for LOSS/rejections/waiting references, ownership/currency checks, reference state/mismatch precedence, retry plans, event context, and unchanged loaded aggregates after exceptions. Real PostgreSQL atomicity, duplicate resolution, and concurrency tests must follow; these unit tests do not replace them.

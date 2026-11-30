@@ -5,7 +5,7 @@
 - [x] **MVP-03 — Domain model:** implement Money, wallet, transactions, ledger entries, inbox/outbox, and integration-event classes with domain tests.
 - [x] **MVP-04 — Database safeguards:** add MikroORM mappings and financial migrations with database-enforced invariants. Schema and mappings verified against real PostgreSQL; concurrency acceptance remains MVP-07/MVP-12.
 - [x] **MVP-05 — Wallet use cases:** implement funded wallet creation, wallet lookup, and ledger pagination. HTTP/PostgreSQL tests cover atomic opening records, zero funding, duplicate creation races, input validation, pagination, and rollback on outbox failure.
-- [ ] **MVP-06 — Transaction processing:** implement shared wager processing and reference/reversal validation with atomic financial persistence.
+- [ ] **MVP-06 — Transaction processing:** shared use-case decisions and reference/reversal validation are implemented and unit tested; atomic PostgreSQL persistence remains step 3.
 - [ ] **MVP-07 — Concurrency and idempotency:** implement wallet locking, canonical payload hashing, persistent original results, and concurrent replay/conflict handling.
 - [ ] **MVP-08 — HTTP API:** expose transaction submission and both lookup endpoints with validation and consistent status mappings.
 - [ ] **MVP-09 — SQS consumption:** implement atomic inbox, retries, DLQ, and graceful shutdown.
@@ -24,7 +24,7 @@ First vertical slice: create funded wallet → submit idempotent BET → persist
 Work through these steps one at a time, completing and verifying each before starting the next. MVP-06 and MVP-07 form one delivery milestone; do not expose financial processing until both are complete.
 
 1. [x] **Processing contract (MVP-01):** canonical business-payload hashing v1, stable failure codes, saved replay responses, HTTP status mapping, and reference/recovery policies documented and unit tested. This step adds no wager execution, persistence orchestration, endpoints, or workers.
-2. [ ] **Shared use case (MVP-06):** implement BET, WIN, LOSS, REFUND, and ROLLBACK behind one application entry point.
+2. [x] **Shared use case (MVP-06):** ProcessWager handles BET, WIN, LOSS, REFUND, and ROLLBACK behind one application entry point, producing transaction/wallet/ledger/event/result/retry changes through a store port. Decision tests cover business outcomes; no production store adapter or endpoints are wired yet.
 3. [ ] **Atomic processing and wallet locking (MVP-06/MVP-07):** lock the affected wallet and commit transaction result, balance, ledger, and outbox together.
 4. [ ] **Persistent idempotency (MVP-07):** return original outcomes and observed balances for identical retries; reject conflicting payloads without financial effects.
 5. [ ] **PostgreSQL concurrency verification (MVP-07):** prove 50 concurrent duplicate bets produce one debit; two 80.00 BRL bets against 100.00 BRL produce one success, one rejection, and 20.00 BRL remaining; replay preserves the original balance after later operations; reconcile every final wallet against its ledger.
@@ -32,4 +32,4 @@ Work through these steps one at a time, completing and verifying each before sta
 7. [ ] **SQS consumption (MVP-09):** reuse the shared use case with persistent inbox deduplication, retries, DLQ, and graceful shutdown.
 8. [ ] **Recovery workers (MVP-10):** implement durable reference retries and concurrent outbox publication/recovery.
 
-Then finish MVP-11 observability/reconciliation and MVP-12 acceptance/delivery. Authentication remains deferred. The next step is **2 — Shared use case**; it has not started. Steps 3–5 must complete before exposing the use case externally.
+Then finish MVP-11 observability/reconciliation and MVP-12 acceptance/delivery. Authentication remains deferred. The next step is **3 — Atomic processing and wallet locking**; it has not started. Steps 3–5 must complete before exposing the use case externally.
