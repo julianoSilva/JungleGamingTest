@@ -1,1 +1,1 @@
-Framework-independent Money and versioned integration event classes belong here. Money uses decimal strings at boundaries and exact arithmetic internally; never JavaScript number.
+Framework-independent Money, domain errors, inbox/outbox models, and the integration-event base class live here. Money uses decimal strings at boundaries and exact arithmetic internally; never JavaScript number. All factories accept explicit dates to make rules deterministic in tests.

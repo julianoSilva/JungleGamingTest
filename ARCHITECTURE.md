@@ -7,14 +7,30 @@ Domain classes contain financial rules without NestJS or persistence imports. Ap
 ## Planned financial design
 
 - Use immutable Money backed by decimal.js, fixed two-decimal strings at boundaries, and exact PostgreSQL numeric columns. Reject invalid precision rather than silently rounding input. Begin with BRL while preserving currency validation.
-- Use MikroORM 6 for financial entity mappings and transaction coordination. It is declared as a dependency but not wired until entities exist. Use parameterized pg queries for infrastructure health and explicit versioned SQL migrations.
+- Use MikroORM 6 EntitySchema mappings for flat persistence records, avoiding decorators in the domain and unnecessary object graphs. `createOrm()` owns connection initialization; use cases will own forked EntityManagers and SQL transactions. Use parameterized pg queries for infrastructure health and explicit versioned SQL migrations.
 - Lock the affected wallet row inside a SQL transaction. Locking and constraint ordering must be consistent across transaction processing, reversals, and reference retries. Different wallets remain independent.
 - Commit wallet changes, immutable ledger entries, transaction outcome, inbox record when applicable, and integration events together. Outbox publication occurs only after commit.
 - Persist canonical business-payload hashes and original results for idempotency. Database uniqueness, reversal constraints, ledger immutability, and nonnegative balances remain mandatory.
 - Integration events use a separate `wager-events.fifo` queue. Downstream consumers must deduplicate stable event IDs because publication is at-least-once.
 - Workers will claim durable work with bounded leases or database locking; no in-memory guarantee is sufficient across instances.
 
-These are implementation intentions, not guarantees provided by the current scaffold. The financial schema and transaction protocol require tests before acceptance.
+Models, mappings, and the initial financial schema are implemented and tested. Lock acquisition, transaction orchestration, persistent replay, workers, and API processing remain future use-case work; multi-instance correctness is not yet claimed.
+
+## Model and schema decisions
+
+- Five tables: wallets, wager transactions, immutable ledger entries, inbox messages, and outbox messages. There are no user, password, or authentication tables. Players are external UUIDs; provider identifiers are external strings.
+- Money uses a private decimal.js constructor configured to 50 significant digits, exceeding NUMERIC(20,2) storage capacity. Input accepts plain nonnegative decimals with up to two places and serializes exactly two; no rounding is performed. Arithmetic may produce negative differences, while opening funds and movements may not be negative. The model accepts ISO-4217 currencies available in the runtime; mixed currencies fail. API restriction to BRL can be added at the input boundary.
+- Non-LOSS operations require positive amounts. LOSS requires zero, records an outcome, creates no ledger, and does not change wallet version. Opening at zero produces neither OPENING nor ledger; positive opening funds require both within the creating SQL transaction. The wallet starts at version 1 regardless of opening funds.
+- Only PENDING and PENDING_REFERENCE are mutable. They can reach PROCESSED, REJECTED, or FAILED; PENDING_REFERENCE cannot return to PENDING. References supplied on WIN or LOSS must be resolved and validated like reversal references. BET and OPENING do not accept references. Rehydration reconstructs state without rerunning transitions.
+- REFUND targets a processed BET. ROLLBACK targets a processed BET, WIN, or REFUND. Provider, player, wallet, currency, round, external reference ID, and reversal amount must match. Missing/nonterminal references wait; terminal unsuccessful references will be rejected by the future use case. Successful reversal uniqueness is per reference and reversal kind, as specified: a REFUND and ROLLBACK can each target the same BET once. Reversing a ROLLBACK and partial reversals are excluded.
+- Database constraints enforce wallet uniqueness, nonnegative finite balances, exact monetary storage, transaction/inbox uniqueness, reversal uniqueness, identity ownership, ledger arithmetic, immutable ledger entries (including TRUNCATE), and terminal transaction immutability. Deferred triggers check that processed financial transactions have matching ledger entries and each materialized balance equals its ledger sum at commit. All these checks are scoped to wallet IDs; there is no global wallet lock.
+- The initial deferred balance check scans the affected wallet's ledger. This favors a transparent correctness baseline and may be expensive for long-lived wallets. Benchmark before introducing a more incremental invariant mechanism. Per-entry before/after snapshots must additionally be produced in order under the wallet lock by the future application use case.
+- Database mappings keep amounts as strings; Money hydration explicitly combines amount and currency. Version is not marked as an ORM-managed version field, because only balance movements may increment it. SQL is authoritative; schema auto-generation would omit custom database protections.
+- New-record mappers initialize retry/result/lease metadata. Updating loaded transactions or outbox rows must preserve that metadata rather than recreating records through the insert mappers.
+
+## Failure codes
+
+DomainError exposes stable codes: INVALID_MONEY, CURRENCY_MISMATCH, INSUFFICIENT_FUNDS, REVERSAL_INSUFFICIENT_FUNDS, INVALID_TRANSACTION, INVALID_TRANSACTION_STATE, REFERENCE_MISMATCH, REFERENCE_NOT_PROCESSED, REFERENCE_EXPIRED, ALREADY_REVERSED, IDEMPOTENCY_CONFLICT, and PERMANENT_INFRASTRUCTURE_FAILURE. Input errors and invalid state transitions are not automatically persisted as business rejections. Final HTTP mapping and infrastructure error classification will be defined alongside the application use case.
 
 ## Authentication
 
@@ -22,4 +38,4 @@ External identity-provider integration is deferred as permitted by the challenge
 
 ## Decisions still required
 
-Before financial implementation, define zero-amount semantics, reference chains and nonprocessed references, reversal uniqueness scope, idempotency scope, canonical hash normalization, status mappings, failure taxonomy, reference TTL/backoff, and operational recovery for permanently failed messages. No business endpoints are exposed until these contracts are defined.
+Before application processing, finalize canonical hash normalization, HTTP status mappings, reference TTL/backoff, and operational recovery for permanently failed messages. The database reserves a globally unique idempotency key plus a unique (provider, external transaction ID) pair; the header remains the source of truth and provider-prefixed keys are recommended. Persisted original results are reserved in the transaction result JSONB column. Outbox retry starts at one second, doubles, and caps at five minutes; publication claims and jitter will be added with the worker. No business endpoints are exposed until their contracts are defined.

@@ -1,1 +1,1 @@
-Domain tests belong here: Money validation, wallet invariants, transaction transitions, reversal rules, currencies, and divergent idempotency payloads. No financial implementation exists yet.
+Run `bun run test:unit`. Tests cover exact Money arithmetic and invalid inputs, wallet invariants, balanced ledger entries, transaction transitions, reference validation, currencies, inbox lifecycle, event payload isolation, and outbox backoff. Persistent replay and divergent-payload conflict handling belong to the future application use case.

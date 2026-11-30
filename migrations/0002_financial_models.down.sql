@@ -1,0 +1,10 @@
+DROP TABLE wagering.outbox_messages;
+DROP TABLE wagering.inbox_messages;
+DROP TABLE wagering.wallet_ledger_entries;
+DROP TABLE wagering.wager_transactions;
+DROP TABLE wagering.wallets;
+DROP FUNCTION wagering.check_transaction_ledger();
+DROP FUNCTION wagering.check_wallet_ledger();
+DROP FUNCTION wagering.protect_transaction();
+DROP FUNCTION wagering.protect_wallet();
+DROP FUNCTION wagering.reject_ledger_mutation();
