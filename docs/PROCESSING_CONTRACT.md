@@ -1,6 +1,6 @@
 # Wager processing contract — version 1
 
-This is the agreed final contract. Request preparation, response types, HTTP mappings, reference scheduling, shared decisions, and atomic fresh-operation PostgreSQL persistence/locking are implemented and tested. Durable replay, wagering endpoints, and workers remain unimplemented. Until Step 4, the internal adapter fails closed with STORAGE_UNAVAILABLE on existing identities; that intermediate behavior is not the final conflict/replay API and is not exposed through HTTP/SQS. Authentication remains deferred.
+This is the agreed final contract. Request preparation, result types, HTTP mappings, reference scheduling, shared decisions, atomic PostgreSQL persistence/locking, and durable identity/replay resolution are implemented and tested. Full multi-process concurrency acceptance, wagering endpoints, and workers remain unimplemented. The adapter is internal until Step 5 acceptance passes. Authentication remains deferred.
 
 ## Input shared by HTTP and SQS
 
@@ -48,7 +48,7 @@ The database remains authoritative for both global idempotency-key uniqueness an
 | Different key, existing provider/external ID | 409 EXTERNAL_TRANSACTION_CONFLICT, even if the payload is identical; no key aliases |
 | No matching identity | Accept and execute once through the shared use case |
 
-If both uniqueness rules conflict, the existing-key check takes precedence. A hash includes provider/external ID, so reusing a key for another provider or operation is a conflict. An in-flight database uniqueness race must wait/reload the committed winner or fail transiently; it must never cause a second financial effect. Terminal results and their observed balances are immutable across restarts. Actual conflict resolution and locking belong to steps 3–4, not the request-preparation function.
+If both uniqueness rules conflict, the existing-key check takes precedence. A hash includes provider/external ID, so reusing a key for another provider or operation is a conflict. The adapter queries both identities in one database statement, prioritizes the key, and repeats resolution after acquiring the wallet lock. A cross-wallet uniqueness-race loser fully rolls back before reloading the committed winner in a fresh context. No winner visible after a constraint collision is a transient failure, never permission to apply again. Terminal results and observed balances are immutable across restarts. Resolution is implemented in the PostgreSQL adapter, not the request-preparation function.
 
 ## Results and HTTP mapping
 

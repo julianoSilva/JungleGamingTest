@@ -232,11 +232,11 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Atomic PostgreSQL wager process
       expect(await count('outbox_messages', wallet.id)).toBe('2');
     } finally { await removeFailure('wager_transactions'); await fixture.client.query('DROP SEQUENCE wagering.test_processing_attempts'); }
   });
-  test('identity collisions fail closed without another debit while replay is deferred to Step 4', async () => {
+  test('identical retries replay the saved outcome without another debit or event', async () => {
     const wallet = await open(); const input = request(wallet, 'BET', '20');
     const key = `provider-a:${input.externalTransactionId}`;
-    await processor.execute(input, key, { correlationId: wallet.id });
-    await expect(processor.execute(input, key, { correlationId: wallet.id })).rejects.toHaveProperty('code', 'STORAGE_UNAVAILABLE');
+    const original = await processor.execute(input, key, { correlationId: wallet.id });
+    expect(await processor.execute(input, key, { correlationId: wallet.id })).toEqual({ ...original, idempotentReplay: true });
     expect(await inspect(wallet.id)).toMatchObject({ balance: '80.00', version: 2 });
     expect(await count('wager_transactions', wallet.id)).toBe('2');
     expect(await count('wallet_ledger_entries', wallet.id)).toBe('2');

@@ -1,8 +1,9 @@
 import type { MoneyProps } from '../../../shared/domain/money';
 import type { WagerPayload } from './wager-request';
 
-export type WagerRejectionCode = 'INSUFFICIENT_FUNDS' | 'REVERSAL_INSUFFICIENT_FUNDS'
-  | 'BALANCE_LIMIT_EXCEEDED' | 'REFERENCE_MISMATCH' | 'REFERENCE_NOT_PROCESSED' | 'REFERENCE_EXPIRED' | 'ALREADY_REVERSED';
+export const WAGER_REJECTION_CODES = ['INSUFFICIENT_FUNDS', 'REVERSAL_INSUFFICIENT_FUNDS',
+  'BALANCE_LIMIT_EXCEEDED', 'REFERENCE_MISMATCH', 'REFERENCE_NOT_PROCESSED', 'REFERENCE_EXPIRED', 'ALREADY_REVERSED'] as const;
+export type WagerRejectionCode = typeof WAGER_REJECTION_CODES[number];
 interface ResultBase { readonly transactionId: string; readonly balance: Readonly<MoneyProps> }
 
 // Persist this outcome, without transport/replay metadata, in wager_transactions.result.

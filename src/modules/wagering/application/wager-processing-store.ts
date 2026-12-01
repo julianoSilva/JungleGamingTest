@@ -22,9 +22,9 @@ export interface WagerProcessingChanges {
 
 /**
  * The adapter loads state under the wallet lock and persists returned changes
- * inside one SQL transaction. Before external exposure it must also resolve
- * existing identities and return saved replays (Step 4). The current PostgreSQL
- * adapter fails closed on identity collisions and is not registered in Nest.
+ * inside one SQL transaction. Existing identities resolve to saved replays or
+ * precise conflicts before decide runs. The PostgreSQL adapter remains internal
+ * until the full concurrency acceptance milestone passes.
  */
 export interface WagerProcessingStore {
   run(request: PreparedWagerRequest,
