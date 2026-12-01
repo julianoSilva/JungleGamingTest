@@ -19,6 +19,7 @@ bun run test:system
 | --- | --- |
 | Unit | Exact money, transaction rules, canonical hashes, replay contracts, message validation and retry policies |
 | PostgreSQL schema and HTTP | Database-enforced financial invariants, atomic failures, validation, historical lookups, and HTTP behavior |
+| Reconciliation | Exact opening/empty/mixed-operation totals, signed and oversized diagnostic differences, read-only discrepancies, validation/storage errors, bounded SQL timeout, and snapshot consistency under concurrent commits |
 | Independent financial sequences | Three reproducible seeds, 75 mixed operations each, integer-cent balance/ledger oracle, historical replays, conflicts, event cardinality |
 | Three-process concurrency | 50 duplicate requests, competing bets, wallet independence, durable restart and lost-response replay |
 | SQS recovery/fleet | Atomic inbox, post-commit acknowledgement, DLQ, visibility races, uncertain confirmations, process death and bounded shutdown |

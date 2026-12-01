@@ -1,8 +1,9 @@
-import { Body, Controller, Get, Inject, Param, Post, Query } from '@nestjs/common';
+import { Body, Controller, Get, HttpCode, Inject, Param, Post, Query, Req, Res } from '@nestjs/common';
 import { ApplicationError } from '../../../shared/application/application-error';
 import { DomainError } from '../../../shared/domain/domain-error';
 import { WalletService } from '../application/wallet-service';
 import { uuidParameter } from '../../../shared/interfaces/http-input';
+import { ReconcileWallet } from '../application/reconcile-wallet';
 
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new ApplicationError('INVALID_INPUT', 'Expected a JSON object');
@@ -11,7 +12,26 @@ function object(value: unknown): Record<string, unknown> {
 
 @Controller('wallets')
 export class WalletController {
-  constructor(@Inject(WalletService) private readonly wallets: WalletService) {}
+  constructor(@Inject(WalletService) private readonly wallets: WalletService,
+    @Inject(ReconcileWallet) private readonly reconciliation: ReconcileWallet) {}
+
+  @Post(':walletId/reconciliation')
+  @HttpCode(200)
+  reconcile(@Param('walletId') walletId: string, @Body() body: unknown, @Query() query: Record<string, unknown>,
+    @Req() request: { rawHeaders: string[]; headers: Record<string, string | string[] | undefined> },
+    @Res({ passthrough: true }) response: { setHeader(name: string, value: string): unknown }) {
+    const count = request.rawHeaders.filter((value, index) => index % 2 === 0 && value.toLowerCase() === 'x-correlation-id').length;
+    const supplied = request.headers['x-correlation-id'];
+    if (count > 1 || Array.isArray(supplied) || (supplied !== undefined && !/^[!-~]{1,128}$/.test(supplied))) {
+      throw new ApplicationError('INVALID_INPUT', 'Invalid x-correlation-id header');
+    }
+    response.setHeader('X-Correlation-Id', supplied ?? crypto.randomUUID());
+    const unparsedBody = body === undefined && (Number(request.headers['content-length'] ?? 0) > 0 || request.headers['transfer-encoding'] !== undefined);
+    if (unparsedBody || Object.keys(query).length || (body !== undefined && Object.keys(object(body)).length)) {
+      throw new ApplicationError('INVALID_INPUT', 'Reconciliation accepts no parameters or body fields');
+    }
+    return this.reconciliation.execute(uuidParameter(walletId, 'walletId'));
+  }
 
   @Post()
   create(@Body() input: unknown) {

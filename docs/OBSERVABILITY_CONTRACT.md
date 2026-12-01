@@ -1,6 +1,6 @@
 # Reconciliation and observability contract — version 1
 
-MVP-11.1 fixes the behavior below. The reconciliation endpoint, shared logger, and metrics exporter are implementation work for MVP-11.2 through MVP-11.4; operational acceptance is MVP-11.5. Existing health endpoints and ad hoc JSON logs do not imply those later tasks are complete. Authentication follows completion of MVP-11 and MVP-12.
+MVP-11.1 fixes the behavior below. MVP-11.2 implements the read-only reconciliation endpoint; shared logging and metrics instrumentation/export follow in MVP-11.3/MVP-11.4, including discrepancy warnings/counters. Operational acceptance is MVP-11.5. Existing health endpoints and ad hoc JSON logs do not imply those later tasks are complete. Authentication follows completion of MVP-11 and MVP-12.
 
 ## Reconciliation HTTP contract
 

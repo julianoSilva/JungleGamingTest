@@ -9,13 +9,35 @@ Run `bun run dev` after applying migrations and provisioning local queues. Authe
 | POST | `/wallets` | Create a wallet, with atomic opening funding when positive; 201 |
 | GET | `/wallets/:walletId` | Current balance and version; 200 |
 | GET | `/wallets/:walletId/ledger?cursor=...&limit=50` | Stable cursor page `{ items, nextCursor }`; 200 |
+| POST | `/wallets/:walletId/reconciliation` | Read-only wallet/ledger audit, including discrepancy reports; 200 |
 | POST | `/wagering/transactions` | Submit through the shared HTTP/SQS processing use case |
 | GET | `/wagering/transactions/:transactionId` | Historical transaction by internal UUID; 200 |
 | GET | `/providers/:providerId/wagering/transactions/:externalTransactionId` | Historical transaction by provider/external identity; 200 |
 | GET | `/health/live` | Process liveness |
 | GET | `/health/ready` | PostgreSQL and configured SQS queue readiness; 200 or 503 |
 
-Wallet reconciliation is planned for MVP-11.2; its response, validation, error, and snapshot behavior are fixed in [OBSERVABILITY_CONTRACT.md](OBSERVABILITY_CONTRACT.md). The endpoint is not implemented yet.
+## Reconcile a wallet
+
+POST `/wallets/:walletId/reconciliation` with no body or `{}` and no query parameters. No Idempotency-Key is required or reserved. X-Correlation-Id is optional, validated as for wager submission, and returned in the response. Each call reads a fresh snapshot; it never repairs financial state.
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "http://localhost:3000/wallets/$($wallet.id)/reconciliation"
+```
+
+```json
+{
+  "walletId": "0192f291-27dd-7d3f-8071-5f8685deef37",
+  "storedBalance": { "amount": "100.00", "currency": "BRL" },
+  "calculatedBalance": { "amount": "100.00", "currency": "BRL" },
+  "difference": { "amount": "0.00", "currency": "BRL" },
+  "consistent": true,
+  "checkedEntries": 1
+}
+```
+
+The difference is stored minus calculated, serialized exactly with two decimal places, including a negative sign when needed. All ledger credits/debits count, including opening funding. An existing empty wallet returns zero balances and checkedEntries 0; a missing wallet returns 404 WALLET_NOT_FOUND. Both consistent and inconsistent reports return 200, with consistent false identifying a discrepancy. Invalid parameters return 400; storage errors return sanitized 500/503 errors, never partial reports.
+
+Wallet, ledger sum, and count share one read-only PostgreSQL statement snapshot without wallet write locks. The query timeout is five seconds; ORM pool acquisition is bounded at five seconds. Full logging/metric instrumentation follows in MVP-11.3/MVP-11.4. See [OBSERVABILITY_CONTRACT.md](OBSERVABILITY_CONTRACT.md).
 
 ## Submit a wager
 

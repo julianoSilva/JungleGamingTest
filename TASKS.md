@@ -15,7 +15,7 @@
 
 Task IDs follow the original proposed implementation order and remain stable when tasks are completed. MVP-06 and MVP-07 must be delivered together before financial processing is exposed.
 
-Completed: **MVP-01 through MVP-10, Step 5.5, and the MVP-11.1 contract**. Next is MVP-11.2 reconciliation implementation, followed by the remaining MVP-11 tasks and MVP-12 acceptance and delivery. Authentication begins only after both milestones are complete; its separate AUTH task sequence is below.
+Completed: **MVP-01 through MVP-10, Step 5.5, and MVP-11.1/MVP-11.2**. Next is MVP-11.3 shared structured logging, followed by the remaining MVP-11 tasks and MVP-12 acceptance and delivery. Authentication begins only after both milestones are complete; its separate AUTH task sequence is below.
 
 First vertical slice: create funded wallet → submit idempotent BET → persist ledger/outbox → reconcile balance.
 
@@ -35,7 +35,7 @@ Work through these steps one at a time, completing and verifying each before sta
 7. [x] **SQS consumption hardening (MVP-09):** three continuous consumer processes verify duplicate/competing deliveries; serialized receipt controls suppress stale actions after release; bounded/idempotent shutdown handles hung handlers/open SQL transactions; tests cover heartbeat/ACK/release races and uncertain ACK/DLQ confirmations. Compose worker stop grace is 40 seconds. Baseline consumer recovery remains covered by Step 5.5.
 8. [x] **Recovery workers (MVP-10):** durable reference retries preserve identity/deadline and complete under wallet locks; leased concurrent outbox publishers recover after failures and process death, preserving event IDs. Both run alongside SQS intake with bounded shutdown. PostgreSQL/LocalStack verification covers replay after resolution, competing workers, busy wallets, expiry, atomic failure rollback, broker backoff, stale lease fencing, and publisher kills before/after send.
 
-Then finish the MVP-11 and MVP-12 subtasks below before beginning AUTH-01. Next: **MVP-11.2 — Reconciliation use case and HTTP endpoint**.
+Then finish the MVP-11 and MVP-12 subtasks below before beginning AUTH-01. Next: **MVP-11.3 — Shared structured logging**.
 
 ## MVP-11 execution tasks — Reconciliation and observability
 
@@ -43,7 +43,7 @@ Complete these tasks in order. Keep the implementation small: a reconciliation u
 
 1. [x] **MVP-11.1 — Reconciliation and observability contract:** [OBSERVABILITY_CONTRACT.md](docs/OBSERVABILITY_CONTRACT.md) fixes reconciliation responses, signed exact difference, empty/missing-wallet behavior, safe storage errors, read-only snapshot semantics, JSON logging/context/redaction, and bounded Prometheus metrics. It defines post-commit versus attempt/replay counting, reference completion, DLQ uncertainty, worker/API export, durable gauge snapshots, restart limitations, and later implementation acceptance. Runtime endpoint/logger/exporter work remains MVP-11.2 through MVP-11.5.
 
-2. [ ] **MVP-11.2 — Reconciliation use case and HTTP endpoint:** implement the read port and PostgreSQL adapter using one consistent snapshot of the wallet and ledger, then expose the endpoint. Return exact stored/calculated balances, signed difference, entry count, and consistency; include opening funding in reconstruction. Report discrepancies without changing balances, ledger, transactions, or outbox. Add tests for funded/empty wallets, decimal arithmetic, missing wallets, concurrent processing without false discrepancies, and deliberate inconsistency confined to disposable test fixtures. **Done when:** the endpoint detects mismatches and stays read-only, and PostgreSQL/HTTP tests prove snapshot consistency.
+2. [x] **MVP-11.2 — Reconciliation use case and HTTP endpoint:** implemented ReconcileWallet, a read port, and a PostgreSQL adapter using one read-only statement snapshot with a five-second query timeout; ORM connection acquisition is bounded at five seconds. POST /wallets/:walletId/reconciliation returns exact stored/calculated balances, signed diagnostic differences, counts, and consistency without financial writes. Unit/PostgreSQL/HTTP tests cover empty/opening/mixed-operation totals, large/negative diagnostic values, deliberately inconsistent disposable fixtures, validation, safe failures, uncommitted writes, concurrent credits, and actual SQL timeout. Shared discrepancy logging/metrics remain MVP-11.3/MVP-11.4.
 
 3. [ ] **MVP-11.3 — Shared structured logging:** introduce a small logger abstraction and use it across HTTP processing, SQS intake, reference retries, outbox publication, reconciliation, and shutdown. Include correlationId, messageId, transactionId, walletId, and providerId when applicable; define explicit handling for fields unavailable at a lifecycle stage. Preserve correlation through asynchronous continuation and log failures with safe codes rather than raw SQL, credentials, tokens, or complete financial payloads. Emit business-success logs only after commit and distinguish them from broker acknowledgement/publication results. **Done when:** tests verify correlation, valid JSON, redaction, discrepancy logging, and correct rollback/replay reporting.
 
