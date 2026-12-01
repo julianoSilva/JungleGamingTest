@@ -15,7 +15,7 @@
 
 Task IDs follow the original proposed implementation order and remain stable when tasks are completed. MVP-06 and MVP-07 must be delivered together before financial processing is exposed.
 
-Completed: **MVP-01 through MVP-10 and Step 5.5**. Next is MVP-11 reconciliation and observability. Authentication stays deferred.
+Completed: **MVP-01 through MVP-10 and Step 5.5**. Next is MVP-11 reconciliation and observability, followed by MVP-12 acceptance and delivery. Authentication begins only after both are complete; its separate AUTH task sequence is below.
 
 First vertical slice: create funded wallet → submit idempotent BET → persist ledger/outbox → reconcile balance.
 
@@ -35,4 +35,24 @@ Work through these steps one at a time, completing and verifying each before sta
 7. [x] **SQS consumption hardening (MVP-09):** three continuous consumer processes verify duplicate/competing deliveries; serialized receipt controls suppress stale actions after release; bounded/idempotent shutdown handles hung handlers/open SQL transactions; tests cover heartbeat/ACK/release races and uncertain ACK/DLQ confirmations. Compose worker stop grace is 40 seconds. Baseline consumer recovery remains covered by Step 5.5.
 8. [x] **Recovery workers (MVP-10):** durable reference retries preserve identity/deadline and complete under wallet locks; leased concurrent outbox publishers recover after failures and process death, preserving event IDs. Both run alongside SQS intake with bounded shutdown. PostgreSQL/LocalStack verification covers replay after resolution, competing workers, busy wallets, expiry, atomic failure rollback, broker backoff, stale lease fencing, and publisher kills before/after send.
 
-Then finish MVP-11 observability/reconciliation and MVP-12 acceptance/delivery. Authentication remains deferred. Next: **MVP-11 — Reconciliation and observability**.
+Then finish MVP-11 observability/reconciliation and MVP-12 acceptance/delivery before beginning AUTH-01. Next: **MVP-11 — Reconciliation and observability**.
+
+## Authentication backlog and execution order
+
+Authentication is a separate phase after MVP-11 and MVP-12 are complete and verified. Use self-hosted Keycloak alongside the existing local Docker infrastructure. Work through AUTH-01 through AUTH-08 one at a time, completing and verifying each before starting the next. These IDs are independent of the MVP IDs and the earlier numbered implementation steps.
+
+1. [ ] **AUTH-01 — Authentication and authorization contract:** identify provider service accounts and human operators; define permissions such as transactions:submit, transactions:read, wallets:read, and wallets:create; map provider accounts to allowed providerId values. Define wallet access explicitly because player ownership does not establish provider access. Document every endpoint's policy, including lookups and idempotent replay, and distinguish 401 authentication failures from 403 permission failures. **Done when:** every endpoint and caller type has an agreed access policy.
+
+2. [ ] **AUTH-02 — Local Keycloak infrastructure:** add a pinned Keycloak container, health check, and persistent storage using a separate database/user in the existing PostgreSQL service. Configure a consistent issuer for host-based and container-based execution; update infrastructure startup and environment examples. **Done when:** local infrastructure starts reliably and Keycloak configuration persists across restarts.
+
+3. [ ] **AUTH-03 — Reproducible realm and client configuration:** provision a dedicated wagering realm, API audience, application roles, provider service accounts, and two development providers for isolation tests. Configure an operator client using Authorization Code with PKCE and provider accounts using client credentials. Include repeatable local account/credential provisioning and documented configuration updates. **Done when:** a fresh environment issues correctly scoped operator and provider access tokens.
+
+4. [ ] **AUTH-04 — NestJS token validation:** add a small authentication module and authenticated-principal model. Validate JWT signatures, issuer, audience, expiry, and allowed algorithms using cached Keycloak public signing keys with rotation support. Protect routes by default with explicitly public health endpoints, and define fail-closed behavior during identity-service/key-fetch outages. **Done when:** valid access tokens authenticate callers and invalid tokens consistently fail without bypasses.
+
+5. [ ] **AUTH-05 — Permissions and resource access:** enforce endpoint permissions, provider identity, transaction isolation for both lookup routes, and the AUTH-01 wallet-access policy. Reject impersonation through bodies or URL parameters; authorize access before returning saved idempotent outcomes. Keep identity integration outside financial domain models. **Done when:** callers can access only granted operations and resources.
+
+6. [ ] **AUTH-06 — Worker and SQS trust boundary:** authenticate queue transport with AWS IAM/queue policies and restrict MVP input-queue writes to trusted internal producers. Keep expiring bearer tokens out of durable messages. Document that direct external-provider queue access requires additional provider isolation or authenticated ingress. Preserve accepted work through retries and recovery after the initiating token expires. **Done when:** asynchronous processing has an explicit, tested source-of-trust model.
+
+7. [ ] **AUTH-07 — Authentication and isolation tests:** test real Keycloak-issued tokens, missing/expired/tampered tokens, wrong issuer/audience, insufficient permissions, and cross-provider/resource access. Verify unauthorized requests create no financial, inbox, or outbox effects. Cover signing-key rotation, restart, and unavailable-key behavior; adapt existing HTTP tests and test:system to include authentication. **Done when:** financial and authentication suites pass together against real local services.
+
+8. [ ] **AUTH-08 — Local demonstration and documentation:** document startup, local credentials, token acquisition, authenticated requests, token lifetimes, and configuration reset/update procedures. Demonstrate provider isolation and operator permissions, then verify fresh-volume setup and restart persistence. **Done when:** a new clone can run and demonstrate the secured system locally.
