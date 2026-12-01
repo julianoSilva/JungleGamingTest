@@ -2,12 +2,12 @@ import { IsolationLevel, LockMode } from '@mikro-orm/core';
 import { MikroORM, type EntityManager } from '@mikro-orm/postgresql';
 import { ApplicationError } from '../../../shared/application/application-error';
 import { DomainError } from '../../../shared/domain/domain-error';
-import { Money } from '../../../shared/domain/money';
 import { databaseErrorCode, isRetryableTransactionError, throwStorageError } from '../../../shared/infrastructure/persistence/database-errors';
-import { WalletEntity, WagerEntity, LedgerEntity, OutboxEntity, InboxEntity, type WagerRecord } from '../../../shared/infrastructure/persistence/entities';
+import { WalletEntity, WagerEntity, LedgerEntity, OutboxEntity, InboxEntity } from '../../../shared/infrastructure/persistence/entities';
 import { walletRecord, rehydrateWallet, rehydrateWager, newWagerRecord, ledgerRecord, newOutboxRecord } from '../../../shared/infrastructure/persistence/mappers';
 import type { PreparedWagerRequest } from '../application/wager-request';
-import { submissionResponse, WAGER_REJECTION_CODES, type ProcessingResult, type SubmissionResponse } from '../application/processing-result';
+import { submissionResponse, type SubmissionResponse } from '../application/processing-result';
+import { savedProcessingResult } from './saved-processing-result';
 import type { InboxDelivery, WagerProcessingStore, WagerProcessingChanges, WagerProcessingState } from '../application/wager-processing-store';
 
 const MAX_TRANSACTION_ATTEMPTS = 3;
@@ -95,7 +95,7 @@ export class PostgresWagerProcessingStore implements WagerProcessingStore {
     const keyed = rows.find((row) => row.idempotencyKey === request.idempotencyKey);
     if (keyed) {
       if (keyed.payloadHash !== request.payloadHash) throw new DomainError('IDEMPOTENCY_CONFLICT', 'Idempotency key is already used with another payload');
-      return submissionResponse(this.savedResult(keyed), true);
+      return submissionResponse(savedProcessingResult(keyed), true);
     }
     if (rows.length) throw new ApplicationError('EXTERNAL_TRANSACTION_CONFLICT', 'Provider transaction already exists under another key');
     return null;
@@ -134,22 +134,4 @@ export class PostgresWagerProcessingStore implements WagerProcessingStore {
     return response;
   }
 
-  private savedResult(row: WagerRecord): ProcessingResult {
-    const result = row.result;
-    const balance = result?.balance;
-    const validBalance = balance !== null && typeof balance === 'object' &&
-      'amount' in balance && typeof balance.amount === 'string' && /^(0|[1-9]\d*)\.\d{2}$/.test(balance.amount) &&
-      'currency' in balance && balance.currency === row.currency;
-    if (!result || result.transactionId !== row.id || result.status !== row.status || !validBalance ||
-      (row.status === 'REJECTED' || row.status === 'FAILED' ? result.failureCode !== row.failureCode || !row.failureCode : result.failureCode !== undefined) ||
-      (row.status === 'FAILED' && row.failureCode !== 'PERMANENT_INFRASTRUCTURE_FAILURE') ||
-      (row.status === 'REJECTED' && !WAGER_REJECTION_CODES.some((code) => code === row.failureCode))) {
-      throw new ApplicationError('STORAGE_FAILURE', 'Saved transaction outcome is missing or inconsistent');
-    }
-    try { Money.from(balance as { amount: string; currency: string }); }
-    catch { throw new ApplicationError('STORAGE_FAILURE', 'Saved transaction balance is invalid'); }
-    // Return only contract fields, even if transport metadata was accidentally stored previously.
-    return { transactionId: row.id, status: row.status, balance,
-      ...(row.failureCode ? { failureCode: row.failureCode } : {}) } as ProcessingResult;
-  }
 }

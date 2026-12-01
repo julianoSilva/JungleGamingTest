@@ -14,7 +14,7 @@ Domain classes contain financial rules without NestJS or persistence imports. Ap
 - Integration events use a separate `wager-events.fifo` queue. Downstream consumers must deduplicate stable event IDs because publication is at-least-once.
 - Workers will claim durable work with bounded leases or database locking; no in-memory guarantee is sufficient across instances.
 
-Models, schema/mappings, wallet HTTP use cases, and PostgreSQL atomic processing/replay are implemented and tested. Three-process core acceptance and real SQS consumer crash/redelivery recovery pass. Wagering HTTP endpoints, reference/outbox workers, metrics, and fleet/publisher hardening remain future work.
+Models, schema/mappings, wallet/wagering HTTP use cases, both transaction lookup routes, and PostgreSQL atomic processing/replay are implemented and tested. Three-process acceptance and real SQS consumer crash/redelivery recovery pass. Reference/outbox workers, reconciliation/metrics, and remaining fleet/publisher hardening remain future work.
 
 ## Model and schema decisions
 
@@ -50,11 +50,11 @@ External identity-provider integration is deferred as permitted by the challenge
 
 ## Processing contract
 
-[docs/PROCESSING_CONTRACT.md](docs/PROCESSING_CONTRACT.md) fixes hashing, identity/replay, statuses, references, TTL, and retry policies. The core processing/concurrency milestone is accepted. Step 5.5 also implements consumer/inbox recovery before HTTP, as detailed in [SQS_RECOVERY.md](docs/SQS_RECOVERY.md). Reference/outbox workers remain later work.
+[docs/PROCESSING_CONTRACT.md](docs/PROCESSING_CONTRACT.md) fixes hashing, identity/replay, statuses, references, TTL, and retries. The core milestone is accepted and exposed through HTTP/SQS. API details are in [HTTP_API.md](docs/HTTP_API.md), and consumer recovery is in [SQS_RECOVERY.md](docs/SQS_RECOVERY.md). Reference/outbox workers remain later work.
 
 ## Shared wager use case
 
-`ProcessWager` is independent of NestJS, ORM, and broker APIs. It normalizes input and supplies a decision callback to WagerProcessingStore. Optional InboxDelivery metadata carries consumer/message identity and hash without embedding SDK types in application/domain code. PostgreSQL claims the inbox before resolving transaction identity, locking the wallet, and saving the complete bundle. IDs use an injected function; the store supplies database time. The Nest SQS worker wires this adapter; HTTP registration remains Step 6.
+`ProcessWager` is independent of NestJS, ORM, and broker APIs. It normalizes input and supplies a decision callback to WagerProcessingStore. Optional InboxDelivery metadata carries consumer/message identity/hash without SDK types in application/domain code. PostgreSQL claims inbox first when present, resolves transaction identity, locks the wallet, and saves the full bundle. IDs use an injected function and database time. Both Nest HTTP and SQS modules wire this same processor/adapter.
 
 The callback copies the loaded wallet before applying a movement. Expected financial/reference violations produce REJECTED plus a rejection event; missing/nonterminal references produce PENDING_REFERENCE plus an initial retry schedule/event. Successful operations produce a processed event, adding a ledger entry and balance-changed event only when money moves. References are validated before movement, duplicate reversal checks apply only to REFUND/ROLLBACK, and credit capacity overflow has a distinct BALANCE_LIMIT_EXCEEDED code. No failure is silently converted into a business rejection: unexpected state/store errors propagate for the future transaction adapter to roll back and classify.
 
@@ -72,7 +72,7 @@ Existing key/provider-external identities are resolved before the wallet lock, s
 
 A unique-constraint collision across different wallets is handled only after transactional() has rolled back the losing work. A fresh transaction reads the committed winner and applies the same replay/conflict rules; it never queries the aborted transaction context or runs business decisions again. If resolution cannot find a winner, return a transient error. Existing snapshots are checked for matching transaction/status/failure metadata and valid exact money. Missing/inconsistent results return STORAGE_FAILURE, never a recomputed balance. No in-memory deduplication cache or global lock is used. Replaying PENDING_REFERENCE leaves its schedule and events unchanged; worker continuation remains separate.
 
-The SQS worker now invokes this adapter with inbox delivery metadata. Wagering HTTP exposure and pending-reference continuation remain their scheduled steps.
+The SQS worker invokes the adapter with inbox delivery metadata; the HTTP controller invokes it without delivery metadata. Pending-reference continuation remains its scheduled worker step.
 
 Integration tests verify every operation kind, competing bets/refunds through two independent connection pools, another wallet proceeding during an observed row-lock wait, bounded waits, and forced failures at transaction insertion, wallet update, ledger insertion, outbox insertion, and deferred commit. Nontransactional test sequences prove failure hooks were reached and retries occurred exactly three times. Test databases are disposable; the development database is not reset.
 
@@ -91,3 +91,11 @@ The consumer receives one message at a time, maintains visibility while processi
 The Nest worker owns polling, ORM, and SDK lifetime. Shutdown stops intake and drains current work; a bounded drain timer attempts visibility release before closing resources. Detailed policies and local run commands live in SQS_RECOVERY.md. JSON logs include available identities/statuses without money or payloads. Events stay in outbox until the publisher exists.
 
 Recovery tests use real PostgreSQL/LocalStack with isolated resources. They cover concurrent inbox duplicates, conflicting IDs, direct/queue identity sharing, pending-reference acceptance, all-record rollback on inbox completion failure, retry/DLQ, heartbeats/drain, and actual Nest lifecycle. Separate Bun consumers are killed before commit at a PostgreSQL lock checkpoint and after commit before acknowledgement. Original queue redelivery must apply once or replay without new effects. A local transport proxy exercises temporary broker unavailability while preserving the actual LocalStack queue. Fleet/shutdown edge cases and publisher/reference continuation remain later acceptance work.
+
+## Wagering HTTP boundary
+
+WagerModule registers ProcessWager and a narrow WagerTransactionReader port with explicit factories sharing PersistenceModule's ORM. Submission validates exactly one Idempotency-Key, rejects duplicate correlation headers, and returns the processor's committed result with status chosen from the fixed contract. The optional validated correlation header is propagated to events and echoed; otherwise a UUID is generated. There is no second financial implementation in the controller and no automatic key derivation.
+
+The PostgreSQL reader maps either internal UUID or provider/external ID to a TransactionView, reusing the same saved-result validation as replay. Lookups return 200 for every existing status and historical balance; they never substitute current wallet balance. OPENING is supported for audit reads but excluded from submission. Internal hashes/keys and transport replay flags are omitted. The domain remains decorator-free, and the reader port is independent of Nest/ORM.
+
+HttpModule provides one error filter and one status map for wallet/wagering routes. Known application/domain errors carry stable codes; parser errors and unexpected exceptions are sanitized without SQL or body fragments. Readiness preserves its dependency-check response. Common HTTP UUID/identifier parameter validation is shared, while the application normalizer remains transport independent. Tests cover the actual AppModule, raw duplicate headers, encoded IDs, concurrency, all outcome statuses, and cross-transport identity through real SQS. Authentication is still deferred.

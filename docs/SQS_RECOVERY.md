@@ -1,6 +1,6 @@
 # SQS consumption and recovery
 
-Step 5.5 brings consumer recovery forward before the wagering HTTP endpoints. The worker now consumes the real FIFO input queue using the same ProcessWager use case. Authentication remains deferred; queue transport is internal, but business/provider/reference validation is unchanged.
+Step 5.5 brought consumer recovery forward; Step 6 now exposes wagering HTTP endpoints over the same ProcessWager use case. The worker consumes the real FIFO input queue with unchanged business/provider/reference validation. Authentication remains deferred.
 
 ## Run locally
 
@@ -64,6 +64,6 @@ Separate Bun consumer processes are killed at observed PostgreSQL checkpoints be
 
 ## Remaining work
 
-Step 6 still adds wagering HTTP endpoints. Step 7 reviews consumer fleet operation and shutdown hardening. Step 8 adds automatic pending-reference continuation and concurrent outbox publication, including publisher crash recovery; accepted pending references currently remain scheduled until that worker exists. Metrics and the complete operational acceptance run remain later tasks.
+Step 6 wagering HTTP endpoints are implemented and tested against both PostgreSQL and SQS identity sharing. Step 7 reviews consumer fleet operation and shutdown hardening. Step 8 adds automatic pending-reference continuation and concurrent outbox publication, including publisher crash recovery; accepted pending references currently remain scheduled until that worker exists. Metrics and the complete operational acceptance run remain later tasks.
 
 For a DLQ redrive, fix the underlying cause and resend using the original valid business key and identities. Do not change a key to bypass an already accepted result, reopen terminal transactions, or edit ledger rows. Conflicting or permanently FAILED operations require investigation rather than blind retries.

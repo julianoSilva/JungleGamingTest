@@ -6,9 +6,9 @@ Backend scaffold for the [original challenge](CHALLENGE.md). The original docume
 
 Implemented: project structure, NestJS bootstrap, API/worker entry points, environment validation, health endpoints, local infrastructure, queue setup, reversible migrations, core domain models, five MikroORM entity mappings, financial schema constraints, and wallet creation/lookup/ledger endpoints.
 
-The shared wager use case handles BET, WIN, LOSS, REFUND, and ROLLBACK with atomic PostgreSQL persistence, ledger, inbox/outbox, and durable saved-result replay. Core concurrency acceptance passes with three independent Bun processes. The Nest SQS consumer now supports persistent inbox deduplication, post-commit acknowledgement, visibility heartbeats, retries/DLQ, graceful drain, and recovery after crashes before/after commit. Wagering HTTP endpoints, reconciliation, reference/outbox workers, metrics, and the remaining messaging fleet/publisher acceptance are still pending. Authentication is deferred.
+HTTP wager submission and both transaction lookups now use the shared BET/WIN/LOSS/REFUND/ROLLBACK processor with atomic PostgreSQL persistence and durable replay. Three-process concurrency acceptance passes. The Nest SQS consumer supports atomic inbox, post-commit acknowledgement, visibility heartbeats, retries/DLQ, drain, and consumer crash recovery. Reconciliation, reference/outbox workers, metrics, and remaining fleet/publisher acceptance are still pending. Authentication is deferred.
 
-The financial milestone follows [the processing contract](docs/PROCESSING_CONTRACT.md), [concurrency acceptance](tests/concurrency/README.md), and [SQS recovery protocol](docs/SQS_RECOVERY.md). Tests use real PostgreSQL and LocalStack, with disposable resources for recovery scenarios. Step 5.5 brings SQS recovery ahead of the wagering HTTP endpoints, which remain the next feature.
+See the [HTTP API and examples](docs/HTTP_API.md), [processing contract](docs/PROCESSING_CONTRACT.md), [concurrency acceptance](tests/concurrency/README.md), and [SQS recovery protocol](docs/SQS_RECOVERY.md). Tests use real PostgreSQL/LocalStack with disposable resources. Next is remaining consumer fleet/shutdown hardening, followed by reference/outbox workers.
 
 ## Requirements
 

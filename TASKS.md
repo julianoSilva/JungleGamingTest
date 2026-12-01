@@ -7,7 +7,7 @@
 - [x] **MVP-05 — Wallet use cases:** implement funded wallet creation, wallet lookup, and ledger pagination. HTTP/PostgreSQL tests cover atomic opening records, zero funding, duplicate creation races, input validation, pagination, and rollback on outbox failure.
 - [x] **MVP-06 — Transaction processing:** shared decisions, reference/reversal validation, and atomic fresh-operation PostgreSQL persistence are implemented and tested. External exposure still depends on MVP-07 replay/concurrency completion.
 - [x] **MVP-07 — Concurrency and idempotency:** locking, hashing, saved-result replay/conflicts, and three-process PostgreSQL concurrency acceptance pass, including 50 duplicates, competing bets, independent wallets, restart, and lost response after commit. Broker-specific recovery remains MVP-09/MVP-10/MVP-12.
-- [ ] **MVP-08 — HTTP API:** expose transaction submission and both lookup endpoints with validation and consistent status mappings.
+- [x] **MVP-08 — HTTP API:** submission and both transaction lookups use the shared processor/read port, with strict validation, exact saved replay, consistent status/error mapping, correlation headers, and real PostgreSQL HTTP tests plus HTTP/SQS identity verification.
 - [ ] **MVP-09 — SQS consumption:** core consumer, atomic inbox, visibility/retry/DLQ, drain, and crash recovery implemented in Step 5.5; Step 7 reviews remaining fleet/shutdown hardening.
 - [ ] **MVP-10 — Asynchronous workers:** implement reference retries and concurrent transactional-outbox publication.
 - [ ] **MVP-11 — Reconciliation and observability:** implement consistent reconciliation, structured processing logs, and metrics.
@@ -15,7 +15,7 @@
 
 Task IDs follow the original proposed implementation order and remain stable when tasks are completed. MVP-06 and MVP-07 must be delivered together before financial processing is exposed.
 
-Completed: **MVP-01 through MVP-07 and Step 5.5**. SQS recovery has been brought forward; next is wagering HTTP exposure (Step 6). Authentication stays deferred.
+Completed: **MVP-01 through MVP-08 and Step 5.5**. Next is remaining consumer fleet/shutdown hardening (Step 7). Authentication stays deferred.
 
 First vertical slice: create funded wallet → submit idempotent BET → persist ledger/outbox → reconcile balance.
 
@@ -31,8 +31,8 @@ Work through these steps one at a time, completing and verifying each before sta
 
 **5.5. [x] SQS recovery (brought forward from MVP-09/MVP-12):** Nest consumer reuses the shared use case with atomic inbox, post-commit acknowledgement, visibility heartbeats, retries/DLQ, and drain. Real PostgreSQL/LocalStack tests verify consumer kills before/after commit, original-message redelivery, duplicate/conflicting delivery identities, unchanged ledger/outbox on replay, inbox-completion rollback, direct/queue identity sharing, temporary broker transport outage, and runtime lifecycle. Concurrent outbox publishing and pending-reference continuation stay in Step 8.
 
-6. [ ] **Wagering HTTP endpoints (MVP-08):** expose submission and both transaction lookups only after the processing milestone passes.
+6. [x] **Wagering HTTP endpoints (MVP-08):** POST submission and both GET lookups are wired into AppModule, sharing processing/replay with SQS. PostgreSQL HTTP tests cover all operation kinds, historical balances, statuses, header/input validation, conflicts, concurrency, infrastructure errors, and opening audit; LocalStack tests verify cross-transport identity.
 7. [ ] **SQS consumption hardening (MVP-09):** review remaining fleet and forced-shutdown edge cases; the shared consumer/inbox/retry/DLQ/drain implementation and crash recovery were brought forward into Step 5.5.
 8. [ ] **Recovery workers (MVP-10):** implement durable reference retries and concurrent outbox publication/recovery.
 
-Then finish MVP-11 observability/reconciliation and MVP-12 acceptance/delivery. Authentication remains deferred. Next: **6 — Wagering HTTP endpoints**; it has not started. Step 7 will complete remaining consumer hardening.
+Then finish MVP-11 observability/reconciliation and MVP-12 acceptance/delivery. Authentication remains deferred. Next: **7 — SQS consumption hardening**; it has not started.

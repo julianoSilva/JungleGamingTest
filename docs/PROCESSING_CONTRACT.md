@@ -1,6 +1,6 @@
 # Wager processing contract — version 1
 
-This is the agreed final contract. Request preparation, result types, HTTP mappings, reference scheduling, atomic processing/replay, and three-process core concurrency acceptance are implemented and tested. Step 5.5 also wires the shared use case into the Nest SQS consumer with atomic inbox and real redelivery recovery. Wagering HTTP endpoints and reference/outbox workers remain unimplemented. See SQS_RECOVERY.md for consumer policies/tests. Authentication remains deferred.
+This is the agreed final contract. Request preparation, HTTP submission/lookups, reference scheduling, atomic processing/replay, and three-process acceptance are implemented and tested. The same use case powers the Nest SQS consumer with atomic inbox and real redelivery recovery. Reference/outbox workers remain unimplemented. See HTTP_API.md for endpoints and SQS_RECOVERY.md for consumer policies/tests. Authentication remains deferred.
 
 ## Input shared by HTTP and SQS
 
@@ -68,7 +68,7 @@ Persist `ProcessingResult` in the existing transaction result JSONB column in th
 
 Known request errors use `{ statusCode, code, message }`. Accepted outcomes use transactionId/status/balance/failureCode instead. In particular a 500 terminal FAILED body is distinguishable from a 500 STORAGE_FAILURE/INVALID_TRANSACTION_STATE error without an accepted result. Responses and logs must not expose SQL, raw financial payloads, secrets, or another operation's details.
 
-Both transaction lookup endpoints return 200 for an existing record regardless of its status, and 404 TRANSACTION_NOT_FOUND otherwise. TransactionView includes the normalized business fields, persisted result, resolved reference ID or null, and createdAt/processedAt ISO timestamps (processedAt is null unless PROCESSED). Lookups omit idempotentReplay. Current balance is retrieved from the wallet endpoint, not substituted into historical transaction results.
+Both transaction lookup endpoints return 200 for an existing record regardless of status, and 404 TRANSACTION_NOT_FOUND otherwise. TransactionView includes normalized business fields, saved outcome fields, resolved reference ID or null, and ISO timestamps (processedAt is null unless PROCESSED). Lookups omit idempotentReplay, idempotencyKey, payloadHash, and the raw result wrapper. Internal OPENING records are readable for audit; the view kind therefore includes OPENING while the submission payload excludes it. Current balance comes from the wallet endpoint, never a historical result substitution.
 
 For example, a BET processed at balance 75.00 continues to return 75.00 on replay after a later WIN raises the wallet to 100.00. Rejections likewise retain their original observed balance. Pending results are snapshots of the most recently committed lifecycle outcome: the acceptance snapshot can be replaced once by a later terminal outcome, after which it is immutable. A retry does not itself change status, reset a deadline, schedule another job, or emit another event. PENDING is reserved for a durably accepted asynchronous operation; ordinary synchronous execution begins PENDING internally and commits PROCESSED, REJECTED, or PENDING_REFERENCE.
 

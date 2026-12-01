@@ -1,5 +1,6 @@
 import type { MoneyProps } from '../../../shared/domain/money';
 import type { WagerPayload } from './wager-request';
+import type { WagerKind } from '../domain/wager-transaction';
 
 export const WAGER_REJECTION_CODES = ['INSUFFICIENT_FUNDS', 'REVERSAL_INSUFFICIENT_FUNDS',
   'BALANCE_LIMIT_EXCEEDED', 'REFERENCE_MISMATCH', 'REFERENCE_NOT_PROCESSED', 'REFERENCE_EXPIRED', 'ALREADY_REVERSED'] as const;
@@ -14,7 +15,8 @@ export type ProcessingResult = ResultBase & (
   | { readonly status: 'FAILED'; readonly failureCode: 'PERMANENT_INFRASTRUCTURE_FAILURE' }
 );
 export type SubmissionResponse = ProcessingResult & { readonly idempotentReplay: boolean };
-export type TransactionView = ProcessingResult & WagerPayload & {
+export type TransactionView = ProcessingResult & Omit<WagerPayload, 'kind'> & {
+  readonly kind: WagerKind;
   readonly referenceTransactionId: string | null;
   readonly createdAt: string;
   readonly processedAt: string | null;

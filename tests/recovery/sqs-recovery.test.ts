@@ -13,6 +13,7 @@ import { SqsWagerConsumer } from '../../src/modules/wagering/infrastructure/sqs-
 import { SqsWorkerRuntime } from '../../src/modules/wagering/infrastructure/sqs-worker-runtime';
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
+import { AppModule } from '../../src/app.module';
 
 describe.skipIf(!process.env.TEST_DATABASE_URL || !process.env.TEST_SQS_ENDPOINT)('SQS/PostgreSQL recovery acceptance', () => {
   let fixture: Awaited<ReturnType<typeof createRecoveryFixture>>;
@@ -114,6 +115,29 @@ describe.skipIf(!process.env.TEST_DATABASE_URL || !process.env.TEST_SQS_ENDPOINT
     expect(after).toMatchObject({ balance: '80.00', version: 2, transactions: '2', ledger: '2' });
     expect(await processor.execute(business, idempotencyKey, { correlationId: 'direct-replay' })).toEqual({ ...original, idempotentReplay: true });
     expect(await snapshot(wallet.id)).toEqual(after);
+  });
+  test('HTTP and SQS submissions converge on the same saved outcome without duplicate financial effects', async () => {
+    const wallet = await open(); const message = envelope(wallet);
+    const previous = process.env.DATABASE_URL;
+    let app: Awaited<ReturnType<typeof NestFactory.create>>;
+    try {
+      process.env.DATABASE_URL = fixture.url;
+      app = await NestFactory.create(AppModule, { logger: false }); await app.listen(0, '127.0.0.1');
+    } finally { if (previous === undefined) delete process.env.DATABASE_URL; else process.env.DATABASE_URL = previous; }
+    try {
+      const base = await app.getUrl(); const { idempotencyKey, ...body } = message.data;
+      const submit = () => fetch(`${base}/wagering/transactions`, { method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idempotencyKey }, body: JSON.stringify(body) });
+      const original = await submit(); expect(original.status).toBe(200);
+      const result = await original.json() as Record<string, unknown>;
+      await send(message); expect(await poll()).toBe('acknowledged');
+      const before = await snapshot(wallet.id);
+      expect(before).toMatchObject({ balance: '80.00', version: 2, transactions: '2', ledger: '2' });
+      expect(before.inbox).toHaveLength(1); expect(before.events).toHaveLength(4);
+      const replay = await submit(); expect(replay.status).toBe(200);
+      expect(await replay.json()).toEqual({ ...result, idempotentReplay: true });
+      expect(await snapshot(wallet.id)).toEqual(before); await emptySource();
+    } finally { await app.close(); }
   });
   test('reusing a processed message ID with another key goes to DLQ without changing its outcome', async () => {
     const wallet = await open(); const message = envelope(wallet); await send(message); await poll();
