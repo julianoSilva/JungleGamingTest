@@ -24,7 +24,7 @@ export interface WagerProcessingChanges {
  * The adapter loads state under the wallet lock and persists returned changes
  * inside one SQL transaction. Existing identities resolve to saved replays or
  * precise conflicts before decide runs. The PostgreSQL adapter remains internal
- * until the full concurrency acceptance milestone passes.
+ * until the wagering transport modules are added.
  */
 export interface WagerProcessingStore {
   run(request: PreparedWagerRequest,

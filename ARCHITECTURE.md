@@ -14,7 +14,7 @@ Domain classes contain financial rules without NestJS or persistence imports. Ap
 - Integration events use a separate `wager-events.fifo` queue. Downstream consumers must deduplicate stable event IDs because publication is at-least-once.
 - Workers will claim durable work with bounded leases or database locking; no in-memory guarantee is sufficient across instances.
 
-Models, mappings, the financial schema, wallet HTTP use cases, shared wager decisions, and PostgreSQL atomic persistence/locking/persistent replay are implemented and tested. Workers and wagering endpoints remain future work. Independent ORM instances and deterministic uniqueness races are tested; full multi-process wagering acceptance is not yet claimed.
+Models, mappings, the financial schema, wallet HTTP use cases, shared wager decisions, and PostgreSQL atomic persistence/locking/persistent replay are implemented and tested. Three-process core wagering acceptance passes. Workers, wagering endpoints, and broker/publisher crash-recovery acceptance remain future work.
 
 ## Model and schema decisions
 
@@ -50,7 +50,7 @@ External identity-provider integration is deferred as permitted by the challenge
 
 ## Processing contract
 
-[docs/PROCESSING_CONTRACT.md](docs/PROCESSING_CONTRACT.md) fixes canonical SHA-256 hashing v1, global key/external-ID uniqueness, saved terminal results and observed balances, pending lifecycle responses, preacceptance errors versus durable business rejections, HTTP status mapping, reference resolution, a 24-hour reference TTL, and bounded infrastructure/unbounded outbox retry policies. Request preparation, result contracts, decision logic, atomic persistence, and persistent replay/conflict resolution are implemented. Full concurrency verification remains Step 5; no wagering endpoints or workers are exposed yet.
+[docs/PROCESSING_CONTRACT.md](docs/PROCESSING_CONTRACT.md) fixes canonical SHA-256 hashing v1, global key/external-ID uniqueness, saved terminal results and observed balances, pending lifecycle responses, preacceptance errors versus durable business rejections, HTTP status mapping, reference resolution, a 24-hour reference TTL, and bounded infrastructure/unbounded outbox retry policies. The core processing/concurrency milestone is implemented and accepted. Wagering HTTP endpoints are the next step; workers remain later work.
 
 ## Shared wager use case
 
@@ -58,7 +58,7 @@ External identity-provider integration is deferred as permitted by the challenge
 
 The callback copies the loaded wallet before applying a movement. Expected financial/reference violations produce REJECTED plus a rejection event; missing/nonterminal references produce PENDING_REFERENCE plus an initial retry schedule/event. Successful operations produce a processed event, adding a ledger entry and balance-changed event only when money moves. References are validated before movement, duplicate reversal checks apply only to REFUND/ROLLBACK, and credit capacity overflow has a distinct BALANCE_LIMIT_EXCEEDED code. No failure is silently converted into a business rejection: unexpected state/store errors propagate for the future transaction adapter to roll back and classify.
 
-Unit tests use a test-only decision adapter to verify exact movements, all operation kinds and rollback directions, no movement for LOSS/rejections/waiting references, ownership/currency checks, reference state/mismatch precedence, retry plans, event context, and unchanged loaded aggregates after exceptions. Real PostgreSQL tests verify transaction atomicity, retries, row-lock concurrency, and saved-result replay/conflicts; full multi-process acceptance follows.
+Unit decision tests supplement real PostgreSQL integration and three-process acceptance tests. They cover exact movements, all kinds/directions, no movement for LOSS/rejections/waiting references, identity checks, reference precedence, retry plans, events, and unchanged source aggregates after exceptions. Database suites cover transaction atomicity, retries, lock scope, replay/conflicts, simultaneous requests, restart, and lost response after commit.
 
 ## Atomic PostgreSQL wager adapter
 
@@ -72,6 +72,12 @@ Existing key/provider-external identities are resolved before the wallet lock, s
 
 A unique-constraint collision across different wallets is handled only after transactional() has rolled back the losing work. A fresh transaction reads the committed winner and applies the same replay/conflict rules; it never queries the aborted transaction context or runs business decisions again. If resolution cannot find a winner, return a transient error. Existing snapshots are checked for matching transaction/status/failure metadata and valid exact money. Missing/inconsistent results return STORAGE_FAILURE, never a recomputed balance. No in-memory deduplication cache or global lock is used. Replaying PENDING_REFERENCE leaves its schedule and events unchanged; worker continuation remains separate.
 
-The adapter remains internal pending full Step 5 concurrency acceptance. Inbox integration and pending-reference continuation remain their scheduled steps.
+The adapter remains internal until Step 6 adds wagering HTTP endpoints. Inbox integration and pending-reference continuation remain their scheduled steps.
 
 Integration tests verify every operation kind, competing bets/refunds through two independent connection pools, another wallet proceeding during an observed row-lock wait, bounded waits, and forced failures at transaction insertion, wallet update, ledger insertion, outbox insertion, and deferred commit. Nontransactional test sequences prove failure hooks were reached and retries occurred exactly three times. Test databases are disposable; the development database is not reset.
+
+## Multi-process acceptance
+
+The Step 5 suite spawns three independent Bun processes with separate MikroORM instances and PostgreSQL connections. It verifies unique OS/backend PIDs and uses IPC prepare/release barriers, Promise.all submissions, and observed database row-lock waits. Fifty copies of a bet produce one original result and 49 replays; competing 80.00 BRL bets against 100.00 BRL produce one debit and 20.00 BRL remaining. Separate-wallet workloads verify exact final balances/versions, and a blocked-wallet scenario proves other processes make progress without releasing its lock. Conflicting payload races produce one effect and precise conflicts.
+
+All three processes are stopped/restarted before replaying a historical result after later wallet activity. Another case kills a child at a test-only checkpoint after committed processing but before returning the outcome, then replaces it and replays safely. This verifies lost-client-response recovery; SQS commit-before-ack recovery remains a later broker-specific test. Every scenario audits all wallets against their ledgers and checks ledger cardinality against transaction state. Child processes and randomly named test databases are cleaned up; production data is untouched. A single connection per test process gives observable backend ownership, not a throughput benchmark.

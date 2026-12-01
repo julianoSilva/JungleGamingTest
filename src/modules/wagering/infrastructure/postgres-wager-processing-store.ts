@@ -15,7 +15,7 @@ const IDENTITY_CONSTRAINTS = new Set([
   'wager_transactions_idempotency_key_key', 'wager_transactions_provider_id_external_transaction_id_key',
 ]);
 
-/** Internal adapter; external exposure awaits the full concurrency acceptance milestone. */
+/** Shared PostgreSQL adapter; HTTP and SQS transport modules are added separately. */
 export class PostgresWagerProcessingStore implements WagerProcessingStore {
   constructor(private readonly orm: MikroORM) {}
 

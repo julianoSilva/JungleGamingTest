@@ -1,6 +1,6 @@
 # Wager processing contract — version 1
 
-This is the agreed final contract. Request preparation, result types, HTTP mappings, reference scheduling, shared decisions, atomic PostgreSQL persistence/locking, and durable identity/replay resolution are implemented and tested. Full multi-process concurrency acceptance, wagering endpoints, and workers remain unimplemented. The adapter is internal until Step 5 acceptance passes. Authentication remains deferred.
+This is the agreed final contract. Request preparation, result types, HTTP mappings, reference scheduling, shared decisions, atomic PostgreSQL persistence/locking, durable identity/replay resolution, and three-process core concurrency acceptance are implemented and tested. Wagering endpoints and messaging/recovery workers remain unimplemented. The adapter stays internal until Step 6 exposes HTTP. Authentication remains deferred.
 
 ## Input shared by HTTP and SQS
 

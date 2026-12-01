@@ -6,9 +6,9 @@ Backend scaffold for the [original challenge](CHALLENGE.md). The original docume
 
 Implemented: project structure, NestJS bootstrap, API/worker entry points, environment validation, health endpoints, local infrastructure, queue setup, reversible migrations, core domain models, five MikroORM entity mappings, financial schema constraints, and wallet creation/lookup/ledger endpoints.
 
-The shared wager use case handles BET, WIN, LOSS, REFUND, and ROLLBACK. Its internal PostgreSQL adapter atomically stores outcomes, balance changes, ledger entries, retry schedules, and outbox events under a wallet row lock. Durable idempotency returns saved results and original observed balances on identical retries; changed payloads or new keys for existing external identities produce precise conflicts. Wagering endpoints, reconciliation, inbox/outbox workers, metrics, and multi-process/crash-recovery acceptance tests remain unimplemented. The adapter is not registered in the API until full concurrency acceptance passes. Authentication is deferred.
+The shared wager use case handles BET, WIN, LOSS, REFUND, and ROLLBACK. Its PostgreSQL adapter atomically stores outcomes, balance changes, ledger entries, retry schedules, and outbox events under a wallet row lock. Durable idempotency returns saved results and original observed balances; changed payloads or new keys for existing external identities produce precise conflicts. Core concurrency acceptance now passes with three independent Bun processes, including 50 duplicate bets, competing bets, parallel wallets, restarts, and lost responses after commit. Wagering endpoints, reconciliation, inbox/outbox workers, metrics, and messaging crash-recovery acceptance remain unimplemented. The adapter stays unregistered until the next wagering HTTP step. Authentication is deferred.
 
-The financial milestone follows [the version 1 processing contract](docs/PROCESSING_CONTRACT.md). Request normalization/hashing, result types, HTTP mappings, reference scheduling, and use-case decisions are unit tested. Real PostgreSQL tests verify atomic persistence, competing bets/reversals through independent ORM instances, wallet-level lock scope, retries/rollback, saved-result replay after later activity and fresh ORM initialization, and forced uniqueness races. Wager submission remains unavailable until the full concurrency milestone is completed.
+The financial milestone follows [the version 1 processing contract](docs/PROCESSING_CONTRACT.md). Unit and real PostgreSQL tests cover normalization, atomic persistence, rollback, replay, uniqueness races, and [multi-process concurrency acceptance](tests/concurrency/README.md). The next step exposes wager submission and transaction lookups through HTTP; those endpoints are not implemented yet.
 
 ## Requirements
 
@@ -53,6 +53,7 @@ This currently demonstrates process startup only; concurrency correctness will b
 | `bun run typecheck` | Strict TypeScript checking |
 | `bun run test:unit` | Run domain tests |
 | `bun run test:integration` | Run opt-in PostgreSQL schema tests |
+| `bun run test:concurrency` | Run opt-in three-process PostgreSQL acceptance tests |
 | `bun run db:migrate` | Apply pending SQL migrations |
 | `bun run db:rollback` | Revert the most recent migration |
 | `bun run infra:down` | Stop local infrastructure, retaining database volume |
