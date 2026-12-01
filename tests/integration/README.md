@@ -8,4 +8,6 @@ Wallet HTTP tests also exercise the real NestJS application with PostgreSQL: fun
 
 `wager-idempotency.test.ts` verifies historical balances after later activity and fresh ORM initialization, normalization-equivalent replay, changed-field conflicts, external-ID/key precedence, rejected/pending/FAILED replay, unchanged reference deadlines, missing-result fail-closed behavior, same-wallet simultaneous requests, and retry after rollback. A test-only PostgreSQL advisory gate forces two different-wallet requests past preflight into real uniqueness races; losing transactions must roll back and return the correct conflict with no extra financial records/events. This gate is not a production lock. The three-process/50-replay acceptance suite is available separately as `bun run test:concurrency`; see ../concurrency/README.md.
 
-Still required: real SQS inbox redelivery, use-case atomicity across all financial records, concurrent publishers, retry/DLQ, and restart recovery. Database tests are skipped unless TEST_DATABASE_URL is explicitly set.
+Database tests are skipped unless TEST_DATABASE_URL is explicitly set. Concurrent publishers and reference-worker recovery remain scheduled work.
+
+Real SQS inbox/redelivery, all-record rollback, retry/DLQ, broker transport outage, and consumer crash/restart coverage now live in `tests/recovery` (see `/docs/SQS_RECOVERY.md`). They require TEST_DATABASE_URL and TEST_SQS_ENDPOINT. Publisher/reference-worker recovery and remaining fleet hardening are still scheduled work.

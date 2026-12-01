@@ -83,6 +83,11 @@ export function prepareWagerRequest(input: unknown, key: unknown): PreparedWager
 
 /** v1: recursively sorted JSON keys; all leaves in the validated payload are strings. */
 export function canonicalWagerPayload(payload: WagerPayload): string {
+  return canonicalStringObject(payload);
+}
+
+/** Canonical JSON for validated objects whose leaves are strings (business/inbox contracts). */
+export function canonicalStringObject(value: object): string {
   function serialize(value: unknown): string {
     if (typeof value === 'string') return JSON.stringify(value);
     if (value && typeof value === 'object' && !Array.isArray(value)) {
@@ -91,5 +96,5 @@ export function canonicalWagerPayload(payload: WagerPayload): string {
     }
     throw new TypeError('Canonical business payload contains an unsupported value');
   }
-  return serialize(payload);
+  return serialize(value);
 }

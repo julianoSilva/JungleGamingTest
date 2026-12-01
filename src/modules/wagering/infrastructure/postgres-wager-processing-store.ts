@@ -4,11 +4,11 @@ import { ApplicationError } from '../../../shared/application/application-error'
 import { DomainError } from '../../../shared/domain/domain-error';
 import { Money } from '../../../shared/domain/money';
 import { databaseErrorCode, isRetryableTransactionError, throwStorageError } from '../../../shared/infrastructure/persistence/database-errors';
-import { WalletEntity, WagerEntity, LedgerEntity, OutboxEntity, type WagerRecord } from '../../../shared/infrastructure/persistence/entities';
+import { WalletEntity, WagerEntity, LedgerEntity, OutboxEntity, InboxEntity, type WagerRecord } from '../../../shared/infrastructure/persistence/entities';
 import { walletRecord, rehydrateWallet, rehydrateWager, newWagerRecord, ledgerRecord, newOutboxRecord } from '../../../shared/infrastructure/persistence/mappers';
 import type { PreparedWagerRequest } from '../application/wager-request';
-import { submissionResponse, WAGER_REJECTION_CODES, type ProcessingResult } from '../application/processing-result';
-import type { WagerProcessingStore, WagerProcessingChanges, WagerProcessingState } from '../application/wager-processing-store';
+import { submissionResponse, WAGER_REJECTION_CODES, type ProcessingResult, type SubmissionResponse } from '../application/processing-result';
+import type { InboxDelivery, WagerProcessingStore, WagerProcessingChanges, WagerProcessingState } from '../application/wager-processing-store';
 
 const MAX_TRANSACTION_ATTEMPTS = 3;
 const IDENTITY_CONSTRAINTS = new Set([
@@ -19,7 +19,7 @@ const IDENTITY_CONSTRAINTS = new Set([
 export class PostgresWagerProcessingStore implements WagerProcessingStore {
   constructor(private readonly orm: MikroORM) {}
 
-  async run(request: PreparedWagerRequest, decide: (state: WagerProcessingState) => WagerProcessingChanges) {
+  async run(request: PreparedWagerRequest, decide: (state: WagerProcessingState) => WagerProcessingChanges, delivery?: InboxDelivery) {
     for (let attempt = 1; attempt <= MAX_TRANSACTION_ATTEMPTS; attempt++) {
       try {
         // A fresh identity map on every attempt prevents using state from a rolled-back transaction.
@@ -27,12 +27,14 @@ export class PostgresWagerProcessingStore implements WagerProcessingStore {
           await em.execute("SET LOCAL lock_timeout = '2s'");
           await em.execute("SET LOCAL statement_timeout = '10s'");
           await em.execute("SET LOCAL application_name = 'wager-processor'");
+          const processedInbox = await this.claimInbox(em, delivery);
           const replay = await this.resolveExisting(em, request);
-          if (replay) return replay;
+          if (replay) return this.finishInbox(em, replay, delivery);
+          if (processedInbox) throw new ApplicationError('STORAGE_FAILURE', 'Processed inbox has no matching transaction');
           const row = await em.findOne(WalletEntity, { id: request.payload.walletId }, { lockMode: LockMode.PESSIMISTIC_WRITE });
           // A same-wallet winner may have committed while this request waited for the lock.
           const winner = await this.resolveExisting(em, request);
-          if (winner) return winner;
+          if (winner) return this.finishInbox(em, winner, delivery);
 
           const reference = request.payload.referenceExternalTransactionId === undefined ? null :
             await em.findOne(WagerEntity, { providerId: request.payload.providerId,
@@ -66,7 +68,7 @@ export class PostgresWagerProcessingStore implements WagerProcessingStore {
           for (const event of changes.events) em.persist(em.create(OutboxEntity, newOutboxRecord(event)));
           await em.flush();
           // transactional() commits and evaluates deferred constraints before run() resolves.
-          return submissionResponse(changes.result, false);
+          return this.finishInbox(em, submissionResponse(changes.result, false), delivery);
         }, { isolationLevel: IsolationLevel.READ_COMMITTED });
       } catch (error) {
         if (error instanceof ApplicationError || error instanceof DomainError) throw error;
@@ -76,7 +78,7 @@ export class PostgresWagerProcessingStore implements WagerProcessingStore {
         }
         const constraint = error && typeof error === 'object' && 'constraint' in error ? error.constraint : undefined;
         if (databaseErrorCode(error) === '23505' && typeof constraint === 'string' && IDENTITY_CONSTRAINTS.has(constraint)) {
-          return this.resolveCollision(request);
+          return this.resolveCollision(request, delivery);
         }
         throwStorageError(error, 'wager', { walletId: request.payload.walletId, providerId: request.payload.providerId });
       }
@@ -99,19 +101,37 @@ export class PostgresWagerProcessingStore implements WagerProcessingStore {
     return null;
   }
 
-  private async resolveCollision(request: PreparedWagerRequest) {
+  private async resolveCollision(request: PreparedWagerRequest, delivery?: InboxDelivery) {
     try {
       // The losing SQL transaction is already rolled back. Never query its aborted context.
       return await this.orm.em.fork().transactional(async (em) => {
         await em.execute("SET LOCAL statement_timeout = '10s'");
+        await em.execute("SET LOCAL lock_timeout = '2s'");
+        await this.claimInbox(em, delivery);
         const result = await this.resolveExisting(em, request);
         if (!result) throw new ApplicationError('STORAGE_UNAVAILABLE', 'Transaction identity could not be resolved; retry the same request');
-        return result;
+        return this.finishInbox(em, result, delivery);
       }, { isolationLevel: IsolationLevel.READ_COMMITTED });
     } catch (error) {
       if (error instanceof ApplicationError || error instanceof DomainError) throw error;
       throwStorageError(error, 'wager', { walletId: request.payload.walletId, providerId: request.payload.providerId });
     }
+  }
+
+  private async claimInbox(em: EntityManager, delivery: InboxDelivery | undefined): Promise<boolean> {
+    if (!delivery) return false;
+    await em.execute(`INSERT INTO wagering.inbox_messages(consumer_name,message_id,payload_hash,received_at)
+      VALUES (?,?,?,clock_timestamp()) ON CONFLICT (consumer_name,message_id) DO NOTHING`,
+    [delivery.consumerName, delivery.messageId, delivery.payloadHash]);
+    const inbox = await em.findOneOrFail(InboxEntity, { consumerName: delivery.consumerName, messageId: delivery.messageId },
+      { lockMode: LockMode.PESSIMISTIC_WRITE });
+    if (inbox.payloadHash !== delivery.payloadHash) throw new ApplicationError('INBOX_CONFLICT', 'Message identity was reused with another payload');
+    return inbox.processedAt !== null;
+  }
+  private async finishInbox(em: EntityManager, response: SubmissionResponse, delivery: InboxDelivery | undefined) {
+    if (delivery) await em.execute(`UPDATE wagering.inbox_messages SET processed_at=clock_timestamp()
+      WHERE consumer_name=? AND message_id=? AND processed_at IS NULL`, [delivery.consumerName, delivery.messageId]);
+    return response;
   }
 
   private savedResult(row: WagerRecord): ProcessingResult {

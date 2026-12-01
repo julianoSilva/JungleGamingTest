@@ -24,4 +24,4 @@ For contention scenarios the parent temporarily holds the wallet row(s), release
 
 After every scenario, audit every wallet in the isolated database against its complete ledger and verify exactly one ledger entry per processed financial transaction, none for LOSS/nonprocessed transactions. Tests check actual process/backend PID uniqueness and close or kill every child before dropping only the disposable database.
 
-These tests passed on Windows x64 using Bun 1.4.5 and the Compose PostgreSQL 17 service. They make no load/latency claim. SQS commit-before-ack redelivery, concurrent outbox publishers, and automatic out-of-order reference recovery are still separate messaging/worker acceptance work; the lost-response checkpoint is not an SQS acknowledgement test.
+These tests passed on Windows x64 using Bun 1.4.5 and the Compose PostgreSQL 17 service. They make no load/latency claim. The separate Step 5.5 suite (`bun run test:sqs`) now covers actual SQS commit-before-ack redelivery. Concurrent publishers and automatic out-of-order reference recovery remain Step 8; this suite's lost-response checkpoint is not itself a broker acknowledgement test.

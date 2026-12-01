@@ -6,9 +6,9 @@ Backend scaffold for the [original challenge](CHALLENGE.md). The original docume
 
 Implemented: project structure, NestJS bootstrap, API/worker entry points, environment validation, health endpoints, local infrastructure, queue setup, reversible migrations, core domain models, five MikroORM entity mappings, financial schema constraints, and wallet creation/lookup/ledger endpoints.
 
-The shared wager use case handles BET, WIN, LOSS, REFUND, and ROLLBACK. Its PostgreSQL adapter atomically stores outcomes, balance changes, ledger entries, retry schedules, and outbox events under a wallet row lock. Durable idempotency returns saved results and original observed balances; changed payloads or new keys for existing external identities produce precise conflicts. Core concurrency acceptance now passes with three independent Bun processes, including 50 duplicate bets, competing bets, parallel wallets, restarts, and lost responses after commit. Wagering endpoints, reconciliation, inbox/outbox workers, metrics, and messaging crash-recovery acceptance remain unimplemented. The adapter stays unregistered until the next wagering HTTP step. Authentication is deferred.
+The shared wager use case handles BET, WIN, LOSS, REFUND, and ROLLBACK with atomic PostgreSQL persistence, ledger, inbox/outbox, and durable saved-result replay. Core concurrency acceptance passes with three independent Bun processes. The Nest SQS consumer now supports persistent inbox deduplication, post-commit acknowledgement, visibility heartbeats, retries/DLQ, graceful drain, and recovery after crashes before/after commit. Wagering HTTP endpoints, reconciliation, reference/outbox workers, metrics, and the remaining messaging fleet/publisher acceptance are still pending. Authentication is deferred.
 
-The financial milestone follows [the version 1 processing contract](docs/PROCESSING_CONTRACT.md). Unit and real PostgreSQL tests cover normalization, atomic persistence, rollback, replay, uniqueness races, and [multi-process concurrency acceptance](tests/concurrency/README.md). The next step exposes wager submission and transaction lookups through HTTP; those endpoints are not implemented yet.
+The financial milestone follows [the processing contract](docs/PROCESSING_CONTRACT.md), [concurrency acceptance](tests/concurrency/README.md), and [SQS recovery protocol](docs/SQS_RECOVERY.md). Tests use real PostgreSQL and LocalStack, with disposable resources for recovery scenarios. Step 5.5 brings SQS recovery ahead of the wagering HTTP endpoints, which remain the next feature.
 
 ## Requirements
 
@@ -27,7 +27,7 @@ bun scripts/setup-queues.ts
 bun run dev
 ```
 
-In another terminal, `bun run dev:worker` starts the worker scaffold.
+In another terminal, `bun run dev:worker` starts the SQS consumer. It processes input messages; reference retry and outbox publication workers are not implemented yet.
 
 - `GET http://localhost:3000/health/live`: process is alive.
 - `GET http://localhost:3000/health/ready`: PostgreSQL and all three SQS queues are reachable; returns 503 otherwise.
@@ -44,7 +44,7 @@ The setup service runs migrations and creates queues before API and worker start
 docker compose --profile app up --build --scale worker=3
 ```
 
-This currently demonstrates process startup only; concurrency correctness will be tested once financial processing exists.
+This starts three real SQS consumers sharing PostgreSQL. Core financial concurrency and broker redelivery are tested; further consumer fleet/shutdown and outbox publisher acceptance remain scheduled work.
 
 ## Commands
 
@@ -54,6 +54,7 @@ This currently demonstrates process startup only; concurrency correctness will b
 | `bun run test:unit` | Run domain tests |
 | `bun run test:integration` | Run opt-in PostgreSQL schema tests |
 | `bun run test:concurrency` | Run opt-in three-process PostgreSQL acceptance tests |
+| `bun run test:sqs` | Run opt-in real LocalStack/PostgreSQL recovery tests |
 | `bun run db:migrate` | Apply pending SQL migrations |
 | `bun run db:rollback` | Revert the most recent migration |
 | `bun run infra:down` | Stop local infrastructure, retaining database volume |
@@ -69,6 +70,8 @@ Remove-Item Env:TEST_DATABASE_URL
 ```
 
 The test role needs permission to create a disposable database. Tests remove that database afterward and do not reset the application database.
+
+For SQS recovery, also set `$env:TEST_SQS_ENDPOINT = 'http://localhost:4566'` before `bun run test:sqs` or the full `bun test`. Without both test variables, the recovery suite is skipped. It creates/deletes its own test queue pairs rather than purging application queues.
 
 ## Wallet API
 

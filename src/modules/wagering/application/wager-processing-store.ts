@@ -11,6 +11,11 @@ export interface WagerProcessingState {
   readonly reversalAlreadyProcessed: boolean;
   readonly now: Date;
 }
+export interface InboxDelivery {
+  readonly consumerName: string;
+  readonly messageId: string;
+  readonly payloadHash: string;
+}
 export interface WagerProcessingChanges {
   readonly wallet: Wallet;
   readonly transaction: WagerTransaction;
@@ -28,5 +33,5 @@ export interface WagerProcessingChanges {
  */
 export interface WagerProcessingStore {
   run(request: PreparedWagerRequest,
-    decide: (state: WagerProcessingState) => WagerProcessingChanges): Promise<SubmissionResponse>;
+    decide: (state: WagerProcessingState) => WagerProcessingChanges, delivery?: InboxDelivery): Promise<SubmissionResponse>;
 }

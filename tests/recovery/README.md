@@ -1,0 +1,1 @@
+See `/docs/SQS_RECOVERY.md` for setup, policies, and test coverage. Run `bun run test:sqs` with both TEST_DATABASE_URL and TEST_SQS_ENDPOINT pointing to local PostgreSQL/LocalStack. Each scenario creates and removes an isolated database and FIFO queue pair. The fixtures folder contains test-only subprocess entry points, never production worker code.

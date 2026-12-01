@@ -9,16 +9,16 @@ import { WalletBalanceChanged, WagerTransactionPendingReference, WagerTransactio
 import { prepareWagerRequest, type PreparedWagerRequest } from './wager-request';
 import type { WagerRejectionCode, ProcessingResult } from './processing-result';
 import { planReferenceRetry } from './reference-retry-policy';
-import type { WagerProcessingChanges, WagerProcessingState, WagerProcessingStore } from './wager-processing-store';
+import type { InboxDelivery, WagerProcessingChanges, WagerProcessingState, WagerProcessingStore } from './wager-processing-store';
 
-export interface WagerExecutionContext { readonly correlationId: string; readonly causationId?: string }
+export interface WagerExecutionContext { readonly correlationId: string; readonly causationId?: string; readonly delivery?: InboxDelivery }
 
 export class ProcessWager {
   constructor(private readonly store: WagerProcessingStore, private readonly newId: () => string = () => crypto.randomUUID()) {}
 
   execute(input: unknown, idempotencyKey: unknown, context: WagerExecutionContext) {
     const request = prepareWagerRequest(input, idempotencyKey);
-    return this.store.run(request, (state) => this.decide(request, state, context));
+    return this.store.run(request, (state) => this.decide(request, state, context), context.delivery);
   }
 
   private decide(request: PreparedWagerRequest, state: WagerProcessingState,

@@ -1,1 +1,3 @@
-Persistent inbox, transactional outbox, SQS consumer, publisher claims, backoff, reference retries, and shutdown handling belong here. Acknowledge input only after commit; publish output only after commit.
+`sqs-client.ts` configures bounded AWS SDK timeouts for the local or configured endpoint. The wagering consumer and Nest worker lifecycle live in `/src/modules/wagering/infrastructure`; envelope parsing lives in its interfaces folder. Inbox claims/completion participate in the financial PostgreSQL adapter's SQL transaction.
+
+The consumer acknowledges only after commit and supports visibility heartbeats, retries/DLQ, graceful drain, and redelivery. Outbox publisher claims/publication and reference continuation remain Step 8. No integration events are published directly from financial processing. See `/docs/SQS_RECOVERY.md`.

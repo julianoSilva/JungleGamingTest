@@ -1,6 +1,6 @@
 # Wager processing contract — version 1
 
-This is the agreed final contract. Request preparation, result types, HTTP mappings, reference scheduling, shared decisions, atomic PostgreSQL persistence/locking, durable identity/replay resolution, and three-process core concurrency acceptance are implemented and tested. Wagering endpoints and messaging/recovery workers remain unimplemented. The adapter stays internal until Step 6 exposes HTTP. Authentication remains deferred.
+This is the agreed final contract. Request preparation, result types, HTTP mappings, reference scheduling, atomic processing/replay, and three-process core concurrency acceptance are implemented and tested. Step 5.5 also wires the shared use case into the Nest SQS consumer with atomic inbox and real redelivery recovery. Wagering HTTP endpoints and reference/outbox workers remain unimplemented. See SQS_RECOVERY.md for consumer policies/tests. Authentication remains deferred.
 
 ## Input shared by HTTP and SQS
 
@@ -80,6 +80,7 @@ For example, a BET processed at balance 75.00 continues to return 75.00 on repla
 | CURRENCY_MISMATCH | Operation/wallet or unsupported input currency; 400 before acceptance; reference currency mismatch uses REFERENCE_MISMATCH |
 | WALLET_NOT_FOUND, TRANSACTION_NOT_FOUND | Missing resource; 404 |
 | IDEMPOTENCY_CONFLICT, EXTERNAL_TRANSACTION_CONFLICT | Identity conflict; 409, no new outcome |
+| INBOX_CONFLICT | Existing consumer/message ID has a different canonical envelope-data hash; permanent delivery conflict, transferred to DLQ |
 | INSUFFICIENT_FUNDS | BET cannot be debited; durable REJECTED, 422 |
 | REVERSAL_INSUFFICIENT_FUNDS | Reversal debit would make balance negative; durable REJECTED, 422 |
 | BALANCE_LIMIT_EXCEEDED | Otherwise valid credit exceeds NUMERIC(20,2) balance capacity; durable REJECTED, 422; never truncate/round |
