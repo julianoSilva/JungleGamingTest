@@ -54,7 +54,7 @@ PostgreSQL uses a named volume. The demo proves application restart with databas
 
 LocalStack queue/message state is **ephemeral**: no LocalStack persistence volume or persistence mode is configured. The supported restart demonstration restarts API/worker processes while the same PostgreSQL and broker containers stay alive. Recreating LocalStack creates a new broker state; rerun queue provisioning before restarting applications. Previously published messages are not reconstructed automatically from already-marked outbox rows. The demo recreates both database and broker together on each fresh run; it does not claim broker-replacement durability or cloud IAM coverage.
 
-See [runtime acceptance](RUNTIME_ACCEPTANCE.md) for multi-instance/crash/signal scenarios and [the test guide](TESTING.md) for component regression commands. Final documentation/runbook completion and revision sign-off remain MVP-12.4/MVP-12.5.
+See [runtime acceptance](RUNTIME_ACCEPTANCE.md) for multi-instance/crash/signal scenarios and [the test guide](TESTING.md) for component regression commands. Documentation/runbook and final local acceptance are complete; see [MVP_SIGNOFF.md](MVP_SIGNOFF.md).
 
 ## Recorded verification
 

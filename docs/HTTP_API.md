@@ -65,7 +65,7 @@ $encodedExternal = [uri]::EscapeDataString($externalId)
 Invoke-RestMethod -Uri "http://localhost:3000/providers/provider-a/wagering/transactions/$encodedExternal"
 ```
 
-Submission returns transactionId, status, balance, and idempotentReplay, with failureCode for a terminal rejection/failure. Exact retries retain the original terminal balance even after other wallet activity. Repeating a pending operation returns its saved pending outcome without rescheduling; reference continuation remains the later worker's job.
+Submission returns transactionId, status, balance, and idempotentReplay, with failureCode for a terminal rejection/failure. Exact retries retain the original terminal balance even after other wallet activity. Repeating a pending operation returns its saved pending outcome without rescheduling; reference continuation is performed by the running reference worker.
 
 | Submission status/error | HTTP |
 |---|---|
@@ -87,7 +87,7 @@ Both lookup routes return the same TransactionView for the same record. An exist
 
 The view includes normalized business fields, the saved historical balance/status/failureCode, resolved referenceTransactionId or null, createdAt, and processedAt (null unless PROCESSED). It omits idempotency keys, payload hashes, raw result JSON, and idempotentReplay. Internal OPENING records are readable for ledger auditing by either route, including the reserved `__internal__` provider lookup; submission remains prohibited. Missing/inconsistent saved results fail closed with STORAGE_FAILURE instead of reconstructing an outcome from the current wallet.
 
-The current balance is available from the wallet endpoint. Outbox events are persisted but publication remains Step 8. Pending references are durable but not automatically resumed until the reference worker is implemented.
+The current balance is available from the wallet endpoint. The worker publishes committed outbox events asynchronously and automatically resumes due pending references. See [RECOVERY_WORKERS.md](RECOVERY_WORKERS.md) and the [operations runbook](OPERATIONS.md).
 
 ## Verification
 

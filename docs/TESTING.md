@@ -24,12 +24,12 @@ The historical test:sqs name covers the entire tests/recovery directory, not jus
 | Item | Observed result |
 | --- | --- |
 | Date | 2026-12-01 |
-| Code revision | MVP-12.3 working tree on top of `174c913`; changes uncommitted |
+| Code revision | MVP-12.5 working tree on top of `962ac71`; changes uncommitted; [source fingerprint and sign-off](MVP_SIGNOFF.md) |
 | Command | `bun run test:system` with both local TEST_* settings |
 | Runtime | Bun 1.4.5 on Windows x64; real local PostgreSQL/LocalStack |
 | Type checking | Passed |
 | Tests | 398 passed, 0 failed, no service-dependent skips; 25 test files |
-| Duration | 131.18 seconds for the test runner, excluding preflight/type checking |
+| Duration | 146.84 seconds for the test runner, excluding preflight/type checking |
 
 This is a recorded run, not a permanently fixed test-count requirement. Additions change the baseline; concurrent polling can change assertion totals and execution time without changing the number of test cases.
 

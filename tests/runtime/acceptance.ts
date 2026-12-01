@@ -76,8 +76,8 @@ export async function runRuntimeAcceptance() {
       MessageBody: JSON.stringify({ messageId, type: 'WagerTransactionRequested', occurredAt: new Date().toISOString(), correlationId: `queue-${messageId}`,
         data: { ...body, idempotencyKey: body.externalTransactionId } }) })); return messageId;
   }
-  async function drainEvents() {
-    await until(async () => (await sql!.query('SELECT count(*) FROM wagering.outbox_messages WHERE published_at IS NULL')).rows[0].count === '0', 'outbox drain', 20_000);
+  async function drainEvents(timeout = 20_000) {
+    await until(async () => (await sql!.query('SELECT count(*) FROM wagering.outbox_messages WHERE published_at IS NULL')).rows[0].count === '0', 'outbox drain', timeout);
     const rows = (await sql!.query('SELECT id,payload FROM wagering.outbox_messages')).rows;
     const expected = new Map(rows.map(row => [row.id as string, row.payload]));
     await until(async () => {
@@ -198,15 +198,24 @@ export async function runRuntimeAcceptance() {
       await assert.rejects(fetch(`${oldEndpoint}/metrics`, { signal: AbortSignal.timeout(1000) })); return { stopDurationMs, workers: evidence };
     });
     await scenario('kill after commit before ACK redelivers original message and replays once', async () => {
-      const wallet = await open(); await control({ gateAck: true }); await docker.command(['start', workers[0]!]); await readyWorker(workers[0]!);
+      const wallet = await open(); await control({ gateAck: true, gateSend: true }); await docker.command(['start', workers[0]!]); await readyWorker(workers[0]!);
       const body = wager(wallet); const messageId = await send(body);
       await until(async () => (await control()).waiting.some(item => item.action === 'DeleteMessage'), 'ACK held after commit', 25_000);
+      await until(async () => (await control()).waiting.some(item => item.action === 'SendMessage'), 'same worker holds an outbox claim before crash', 4000);
+      const claims = (await sql!.query('SELECT id,leased_until::text FROM wagering.outbox_messages WHERE published_at IS NULL AND lease_token IS NOT NULL')).rows;
+      assert.ok(claims.length > 0);
       const before = await snapshot(wallet); const inbox = (await sql!.query('SELECT processed_at::text AS stamp FROM wagering.inbox_messages WHERE message_id=$1', [messageId])).rows[0]; assert.ok(inbox?.stamp);
-      await docker.command(['kill', '--signal', 'KILL', workers[0]!]); await control({ gateAck: false });
+      await docker.command(['kill', '--signal', 'KILL', workers[0]!]);
+      await until(async () => (await control()).waiting.every(item => !['DeleteMessage', 'SendMessage'].includes(item.action)), 'dead worker transport requests aborted', 5000);
+      await control({ gateAck: false, gateSend: false });
       await docker.command(['start', workers[1]!]); await readyWorker(workers[1]!);
       await until(async () => (await logs(workers[1]!)).some(record => record.event === 'sqs_acknowledged' && record.messageId === messageId && record.idempotentReplay === true), 'natural original-message redelivery', 40_000);
       assert.deepEqual(await snapshot(wallet), before); assert.equal((await sql!.query('SELECT processed_at::text AS stamp FROM wagering.inbox_messages WHERE message_id=$1', [messageId])).rows[0].stamp, inbox.stamp);
-      await reconcile(wallet, '80.00'); await drainEvents(); await auditAll(); return { messageId, originalInboxTimestampPreserved: true, visibility: 'natural 30-second expiry' };
+      // One production worker owns both consumer and publisher loops. Its death
+      // also abandons a 60-second claim; a 20-second drain cannot prove recovery.
+      await reconcile(wallet, '80.00'); await drainEvents(75_000); await auditAll();
+      return { messageId, originalInboxTimestampPreserved: true, visibility: 'natural 30-second expiry',
+        abandonedOutboxClaims: claims, leaseRecovery: 'natural 60-second expiry, no timestamp edits' };
     });
     await scenario('publisher death after broker send recovers expired lease with stable duplicate event ID', async () => {
       await drainEvents(); await stopWorkers(); await control({ gateSendAfter: true, bypassDedup: true });
@@ -251,6 +260,7 @@ export async function runRuntimeAcceptance() {
     report.status = 'passed'; console.log(`Runtime acceptance passed: ${scenarios.length} scenarios.`);
   } catch (error) {
     try { if (proxyUrl) report.transport = await control(); } catch { /* Keep the primary error. */ }
+    try { if (sql) report.pendingOutbox = (await sql.query('SELECT id,attempts,leased_until,next_attempt_at FROM wagering.outbox_messages WHERE published_at IS NULL ORDER BY id')).rows; } catch { /* Keep the primary error. */ }
     report.status = 'failed'; report.error = error instanceof Error ? error.message : 'Unknown failure'; throw error;
   } finally {
     if (created) {

@@ -35,7 +35,7 @@ If transaction uniqueness wins on another wallet, the losing SQL transaction fir
 | Fifth processing failure | Move to DLQ with RETRY_EXHAUSTED; never invent a terminal FAILED record merely because retries ran out |
 | Lost acknowledgement / crash after commit | Visibility expiry redelivers; persistent inbox/transaction replay causes no duplicate financial effect or event |
 
-A failed or uncertain DeleteMessage confirmation is a transport acknowledgement failure, not a processing rejection. It logs sqs_ack_failure and attempts a short safe redelivery delay; it never explicitly creates a new DLQ copy of a committed outcome. The original message may already be gone. Broker redrive remains the final retry bound if deletion keeps failing, and any later operational redrive must still preserve the original business identity.
+A failed or uncertain DeleteMessage confirmation is a transport acknowledgement failure, not a processing rejection. It logs sqs_ack_failed and attempts a short safe redelivery delay; it never explicitly creates a new DLQ copy of a committed outcome. The original message may already be gone. Broker redrive remains the final retry bound if deletion keeps failing, and any later operational redrive must still preserve the original business identity.
 
 The provisioned broker redrive policy is also maxReceiveCount 5. Explicit DLQ transfer retains the original body/group and uses the original broker MessageId as FIFO deduplication ID, reducing duplicate DLQ copies if transfer succeeds but source deletion fails. DLQ handling remains at-least-once, so operational redrive must preserve business identities.
 
@@ -72,8 +72,8 @@ Step 7 adds three continuous consumer subprocesses, each with independent ORM/SD
 
 Hardening cases force a never-settling post-commit handler and an open blocked SQL transaction through bounded Nest shutdown, prove another consumer can safely replay/apply the returned receipt, and verify graceful stop drains its current message without taking the next same-group message. SDK middleware injects lost/delayed confirmations around actual LocalStack requests, covering heartbeat/release/completion races, an already in-flight acknowledgement, lost deletion before/after the broker accepts it, and DLQ transfer failure before/after confirmation. Original messages must remain recoverable and no duplicate financial effects or spurious DLQ records may appear. This is correctness/failure testing, not a throughput benchmark.
 
-## Remaining work
+## Delivery status and DLQ recovery
 
-Steps 6–8 are complete, including automatic pending-reference continuation and concurrent outbox publication with publisher crash recovery. Reconciliation/metrics and the complete operational acceptance run remain later tasks.
+Steps 6–8 are complete, including automatic pending-reference continuation and concurrent outbox publication with publisher crash recovery. Reconciliation, metrics and combined operational acceptance are complete. Actual multi-instance/container-signal checks and the fresh demo passed in MVP-12.2/MVP-12.3. Final revision sign-off remains MVP-12.5; see [OPERATIONS.md](OPERATIONS.md) for DLQ inspection and controlled replay.
 
 For a DLQ redrive, fix the underlying cause and resend using the original valid business key and identities. Do not change a key to bypass an already accepted result, reopen terminal transactions, or edit ledger rows. Conflicting or permanently FAILED operations require investigation rather than blind retries.

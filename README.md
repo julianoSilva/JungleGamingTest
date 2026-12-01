@@ -1,109 +1,87 @@
 # Distributed Wagering Processor
 
-Backend scaffold for the [original challenge](CHALLENGE.md). The original document is preserved verbatim for reference.
+A local, self-contained wagering backend using Bun, NestJS, PostgreSQL, MikroORM and SQS through LocalStack. The [original challenge](CHALLENGE.md) is preserved for reference.
 
-## Status
+HTTP and SQS share atomic financial processing, wallet row locks and durable idempotency. The worker consumes queued requests, resumes pending references and publishes committed outbox events. Read-only reconciliation, structured logs and API/worker metrics are implemented. The local MVP is complete and verified; see [final sign-off](docs/MVP_SIGNOFF.md) for the tested revision, results and accepted limits. Self-hosted Keycloak follows afterward; HTTP authentication is not active yet.
 
-Implemented: project structure, NestJS bootstrap, API/worker entry points, environment validation, health endpoints, local infrastructure, queue setup, reversible migrations, core domain models, five MikroORM entity mappings, financial schema constraints, and wallet creation/lookup/ledger endpoints.
+## Quick start: isolated demonstration
 
-HTTP submission/lookups use the shared processor with atomic PostgreSQL persistence and durable replay. The Nest worker hosts SQS consumption, durable reference retries, and leased outbox publication. Tests cover three-process financial/SQS concurrency, bounded shutdown, reference rollback, and publisher crash recovery. Reconciliation/metrics and final delivery remain pending. Authentication is deferred.
+Install **Bun 1.4.5** and start **Docker Desktop with Linux containers and Docker Compose**. From the repository root:
 
-See the [HTTP API and examples](docs/HTTP_API.md), [processing contract](docs/PROCESSING_CONTRACT.md), [concurrency acceptance](tests/concurrency/README.md), [SQS recovery protocol](docs/SQS_RECOVERY.md), and [background workers](docs/RECOVERY_WORKERS.md). Tests use real PostgreSQL/LocalStack with disposable resources.
+```powershell
+bun install --frozen-lockfile
+bun run demo
+```
 
-Use `bun run test:system` for complete verification with required service settings; see [testing instructions and coverage](docs/TESTING.md). This command fails if infrastructure settings are missing, so it cannot silently produce a unit-only acceptance run.
+The demo builds pinned images, creates fresh PostgreSQL/LocalStack services on random localhost ports, verifies migration/queue reruns, and walks through wallet funding, BET/replay, pending REFUND recovery, API/worker restart, event delivery and final reconciliation at 85.00 BRL. It cleans up its own containers/volume and leaves existing development data intact. Use `bun run demo --no-cache` for a clean application/dependency build. Results and logs go to `.demo/`.
 
-Read-only wallet reconciliation, [shared structured logging](docs/LOGGING.md), and [API/worker metrics](docs/METRICS.md) complete MVP-11. [Combined operational acceptance and diagnosis](docs/OPERATIONAL_ACCEPTANCE.md) cover contention, outages, recovery, hard deadlines, and observability failures. Next is MVP-12 delivery acceptance.
-
-The [requirements and acceptance checklist](docs/ACCEPTANCE_CHECKLIST.md) maps implemented behavior to tests and tracks the remaining delivery gaps. Run `bun run test:runtime` for isolated Docker acceptance with three APIs and three workers; see [runtime acceptance](docs/RUNTIME_ACCEPTANCE.md). Run `bun run demo` for the [reproducible local demonstration](docs/LOCAL_DEMO.md), including migration/queue reruns, reference recovery, restart and reconciliation.
-
-MVP-12.1 through MVP-12.3 are complete. Next is MVP-12.4: delivery documentation and runbook.
-
-## Requirements
-
-- Bun 1.4.5 (matching packageManager and the pinned Docker image)
-- Docker with Docker Compose
+See [LOCAL_DEMO.md](docs/LOCAL_DEMO.md) for the scenario, evidence and persistence limits. LocalStack state is ephemeral; the restart exercise keeps the broker running.
 
 ## Local development
 
 ```powershell
-Copy-Item .env.example .env
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 bun install --frozen-lockfile
 bun run infra:up
-# Wait for PostgreSQL and LocalStack to become healthy.
 bun run db:migrate
 bun scripts/setup-queues.ts
 bun run dev
 ```
 
-In another terminal, `bun run dev:worker` starts SQS intake, reference retries, and outbox publication. Provision all three queues first. Multiple worker instances may share the same database and queues.
+In another terminal, run `bun run dev:worker`. Bun loads `.env`; the example uses PostgreSQL 5432, LocalStack 4566, API 3000 and worker metrics 3001. Give additional host workers distinct WORKER_METRICS_PORT values. `infra:status` and `infra:logs` show dependency health/startup errors.
 
-- `GET http://localhost:3000/health/live`: process is alive.
-- `GET http://localhost:3000/health/ready`: PostgreSQL and all three SQS queues are reachable; returns 503 otherwise.
+To run the application in regular Compose instead of host Bun processes:
 
-## Containerized application
-
-```sh
-docker compose --profile app up --build
+```powershell
+docker compose --profile app up -d --build --wait --wait-timeout 180
 ```
 
-The setup service runs migrations and creates queues before API and worker startup. To start three worker processes:
+Setup applies migrations and provisions input, DLQ and integration-event queues before API/worker startup. Add `--scale worker=3` for three workers; each exporter gets a random localhost port. Regular Compose uses fixed API/database/broker ports. The isolated runtime command below starts three APIs and three workers without those conflicts.
 
-```sh
-docker compose --profile app up --build --scale worker=3
-```
+## API and diagnostics
 
-This starts three real SQS consumers sharing PostgreSQL. Core concurrency, broker redelivery, continuous fleet operation, and shutdown/receipt races are tested. Compose gives workers 40 seconds to stop; the application uses a 25-second drain plus two five-second cleanup bounds. Outbox publisher acceptance remains scheduled work.
+| Endpoint | Purpose |
+| --- | --- |
+| POST /wallets | Create a wallet, optionally with atomic opening funds |
+| GET /wallets/:walletId | Current balance and wallet version |
+| GET /wallets/:walletId/ledger | Cursor-paginated immutable ledger |
+| POST /wallets/:walletId/reconciliation | Read-only wallet/ledger snapshot; inspect consistent/difference |
+| POST /wagering/transactions | BET, WIN, LOSS, REFUND or ROLLBACK; requires Idempotency-Key |
+| GET /wagering/transactions/:transactionId | Saved transaction and historical result |
+| GET /providers/:providerId/wagering/transactions/:externalTransactionId | Lookup by external business identity |
+| GET /health/live | Process liveness; no dependency calls |
+| GET /health/ready | PostgreSQL and all three queues reachable |
+| GET /metrics | API process observations and snapshot-consistent database gauges |
 
-## Commands
+The host API defaults to http://localhost:3000. Worker metrics have a separate listener; discover a Compose replica with `docker compose port --index 1 worker 3001`. All endpoints currently require no token. Provider/wallet/reference consistency is validated independently of the deferred [authentication boundary](docs/AUTHENTICATION_BOUNDARY.md).
+
+Money inputs are decimal strings in BRL; outputs always have two decimal places. Exact wager retries return their saved result/historical balance, not the current wallet balance. Malformed requests/conflicting identities are distinct from durable business rejections. Pending references resume asynchronously. Outbox publication is at least once to wager-events.fifo; consumers need durable eventId deduplication. See [HTTP examples and status codes](docs/HTTP_API.md) and the [processing contract](docs/PROCESSING_CONTRACT.md).
+
+## Verification commands
 
 | Command | Purpose |
-|---|---|
-| `bun run demo` | Run an isolated Docker demonstration, record evidence and clean up |
-| `bun run demo --no-cache` | Run the demo with an uncached frozen Docker build |
-| `bun run test:runtime` | Verify production entry points, multi-instance/crash/signal recovery in Docker |
-| `bun run test:system` | Require real test services, type-check and run the complete test suite |
+| --- | --- |
+| `bun run demo` / `bun run demo --no-cache` | Fresh disposable setup and financial/recovery walkthrough |
+| `bun run test:system` | Require test services, run strict TypeScript and all discovered tests |
+| `bun run test:runtime` | Isolated Docker multi-instance/crash/signal acceptance |
 | `bun run typecheck` | Strict TypeScript checking |
-| `bun run test:unit` | Run domain tests |
-| `bun run test:integration` | Run opt-in PostgreSQL schema tests |
-| `bun run test:concurrency` | Run opt-in three-process PostgreSQL acceptance tests |
-| `bun run test:sqs` | Run opt-in real LocalStack/PostgreSQL recovery tests |
-| `bun run db:migrate` | Apply pending SQL migrations |
-| `bun run db:rollback` | Revert the most recent migration |
-| `bun run infra:down` | Stop local infrastructure, retaining database volume |
+| `bun run test:unit` | Domain, application, transport/observability and command-guard tests |
+| `bun run test:integration` | Real PostgreSQL schema, processing, HTTP and reconciliation tests |
+| `bun run test:concurrency` | Three-process financial contention/restart tests |
+| `bun run test:sqs` | Real PostgreSQL/LocalStack recovery and operational tests |
 
-The committed `bun.lock` is used for frozen host/container installs. Bun, PostgreSQL and LocalStack Docker images are pinned by digest. See [demo setup and persistence scope](docs/LOCAL_DEMO.md) for clean setup, safe reruns and ephemeral broker behavior.
-
-For database tests, start PostgreSQL and run:
+For full component verification after starting local infrastructure:
 
 ```powershell
-$env:TEST_DATABASE_URL = 'postgresql://wagering:wagering@localhost:5432/wagering'
-bun run test:integration
-Remove-Item Env:TEST_DATABASE_URL
+$env:TEST_DATABASE_URL = 'postgresql://wagering:wagering@127.0.0.1:5432/wagering'
+$env:TEST_SQS_ENDPOINT = 'http://127.0.0.1:4566'
+bun run test:system
 ```
 
-The test role needs permission to create a disposable database. Tests remove that database afterward and do not reset the application database.
+The test database role needs create/drop database permission. Fixtures use randomly named disposable databases/queues. Plain `bun test` permits service-dependent suites to skip if settings are absent; `test:system` fails instead. The demo/runtime commands create their own Docker services and need no TEST_* settings. See [TESTING.md](docs/TESTING.md) for coverage, evidence and targeted commands.
 
-For SQS recovery, also set `$env:TEST_SQS_ENDPOINT = 'http://localhost:4566'` before `bun run test:sqs` or the full `bun test`. Without both test variables, the recovery suite is skipped. It creates/deletes its own test queue pairs rather than purging application queues.
+## Operations and design
 
-## Wallet API
+The [operations runbook](docs/OPERATIONS.md) covers environment variables, migration/queue lifecycle, health, metrics/log diagnosis, reconciliation, DLQ inspection/replay, restart and shutdown. Normal `infra:down` retains the PostgreSQL named volume, while recreated LocalStack loses broker state. Reprovisioning queues does not reconstruct already-published events.
 
-The API exposes these endpoints without authentication during this MVP stage:
-
-| Method | Path | Behavior |
-|---|---|---|
-| POST | `/wallets` | Create a wallet; funded openings atomically record OPENING, ledger credit, and two outbox events |
-| GET | `/wallets/:walletId` | Return player, exact balance, and wallet version |
-| GET | `/wallets/:walletId/ledger?limit=50&cursor=...` | Return `{ items, nextCursor }`; limit 1–100 |
-
-```powershell
-$body = @{ playerId = [guid]::NewGuid().ToString(); initialBalance = @{ amount = '100.00'; currency = 'BRL' } } | ConvertTo-Json
-$wallet = Invoke-RestMethod -Method Post -Uri http://localhost:3000/wallets -ContentType application/json -Body $body
-Invoke-RestMethod -Uri "http://localhost:3000/wallets/$($wallet.id)"
-Invoke-RestMethod -Uri "http://localhost:3000/wallets/$($wallet.id)/ledger"
-```
-
-Only BRL is accepted at the HTTP boundary. Monetary input is a decimal string with at most two fractional digits; output always uses two. Zero funding creates no transaction, ledger entry, or event. Duplicate player/currency returns 409. Invalid input/cursor returns 400, missing wallet 404, transient storage failure 503, and unexpected storage failure 500. Error bodies include stable `code` values and no database details.
-
-Ledger cursors are opaque, versioned, and bound to the wallet. Pass `nextCursor` back unchanged. Ordering is ascending by creation timestamp then entry ID, with exact timestamp comparison in PostgreSQL. Paging is over the live ledger rather than a frozen multi-request snapshot. Outbox rows are durable but remain unpublished until the publisher worker is implemented.
-
-See [ARCHITECTURE.md](ARCHITECTURE.md) for boundaries and [TASKS.md](TASKS.md) for the implementation backlog.
+The [architecture](ARCHITECTURE.md) explains Money mappings, READ COMMITTED wallet/inbox locks, persistent replay, database invariants, retries, reference schedules, outbox leases and operational trade-offs. Detailed references: [SQS recovery](docs/SQS_RECOVERY.md), [background workers](docs/RECOVERY_WORKERS.md), [logging](docs/LOGGING.md), [metrics](docs/METRICS.md), [runtime acceptance](docs/RUNTIME_ACCEPTANCE.md) and the [requirements audit](docs/ACCEPTANCE_CHECKLIST.md). [TASKS.md](TASKS.md) keeps the agreed delivery/authentication order.
