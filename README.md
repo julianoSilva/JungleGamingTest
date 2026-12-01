@@ -6,9 +6,9 @@ Backend scaffold for the [original challenge](CHALLENGE.md). The original docume
 
 Implemented: project structure, NestJS bootstrap, API/worker entry points, environment validation, health endpoints, local infrastructure, queue setup, reversible migrations, core domain models, five MikroORM entity mappings, financial schema constraints, and wallet creation/lookup/ledger endpoints.
 
-HTTP wager submission and both transaction lookups now use the shared BET/WIN/LOSS/REFUND/ROLLBACK processor with atomic PostgreSQL persistence and durable replay. Three-process concurrency acceptance passes. The Nest SQS consumer supports atomic inbox, post-commit acknowledgement, visibility heartbeats, retries/DLQ, drain, and consumer crash recovery. Reconciliation, reference/outbox workers, metrics, and remaining fleet/publisher acceptance are still pending. Authentication is deferred.
+HTTP submission/lookups use the shared processor with atomic PostgreSQL persistence and durable replay. The Nest SQS consumer supports atomic inbox, post-commit acknowledgement, retries/DLQ, serialized receipt controls, bounded shutdown, and crash recovery. Three-process financial and SQS fleet acceptance pass. Reference/outbox workers, reconciliation/metrics, and publisher recovery acceptance remain pending. Authentication is deferred.
 
-See the [HTTP API and examples](docs/HTTP_API.md), [processing contract](docs/PROCESSING_CONTRACT.md), [concurrency acceptance](tests/concurrency/README.md), and [SQS recovery protocol](docs/SQS_RECOVERY.md). Tests use real PostgreSQL/LocalStack with disposable resources. Next is remaining consumer fleet/shutdown hardening, followed by reference/outbox workers.
+See the [HTTP API and examples](docs/HTTP_API.md), [processing contract](docs/PROCESSING_CONTRACT.md), [concurrency acceptance](tests/concurrency/README.md), and [SQS recovery protocol](docs/SQS_RECOVERY.md). Tests use real PostgreSQL/LocalStack with disposable resources. Next are reference retry and outbox publishing workers.
 
 ## Requirements
 
@@ -44,7 +44,7 @@ The setup service runs migrations and creates queues before API and worker start
 docker compose --profile app up --build --scale worker=3
 ```
 
-This starts three real SQS consumers sharing PostgreSQL. Core financial concurrency and broker redelivery are tested; further consumer fleet/shutdown and outbox publisher acceptance remain scheduled work.
+This starts three real SQS consumers sharing PostgreSQL. Core concurrency, broker redelivery, continuous fleet operation, and shutdown/receipt races are tested. Compose gives workers 40 seconds to stop; the application uses a 25-second drain plus two five-second cleanup bounds. Outbox publisher acceptance remains scheduled work.
 
 ## Commands
 

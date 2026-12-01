@@ -1,6 +1,6 @@
 # SQS consumption and recovery
 
-Step 5.5 brought consumer recovery forward; Step 6 now exposes wagering HTTP endpoints over the same ProcessWager use case. The worker consumes the real FIFO input queue with unchanged business/provider/reference validation. Authentication remains deferred.
+Step 5.5 brought consumer recovery forward, Step 6 exposes wagering HTTP over the same ProcessWager use case, and Step 7 hardens the fleet and bounded shutdown/receipt lifecycle. Business/provider/reference validation is unchanged. Authentication remains deferred.
 
 ## Run locally
 
@@ -32,8 +32,10 @@ If transaction uniqueness wins on another wallet, the losing SQL transaction fir
 | PENDING_REFERENCE | Commit inbox and durable retry schedule, then acknowledge; continuation belongs to the later reference worker |
 | Invalid envelope/business input, missing wallet, identity/inbox conflict | Send the original message to DLQ with a FailureCode attribute; acknowledge source only after DLQ send succeeds |
 | Transient or unexpected storage/processing fault | Roll back; do not acknowledge; schedule visibility backoff |
-| Fifth unsuccessful receive | Move to DLQ with RETRY_EXHAUSTED; never invent a terminal FAILED record merely because retries ran out |
+| Fifth processing failure | Move to DLQ with RETRY_EXHAUSTED; never invent a terminal FAILED record merely because retries ran out |
 | Lost acknowledgement / crash after commit | Visibility expiry redelivers; persistent inbox/transaction replay causes no duplicate financial effect or event |
+
+A failed or uncertain DeleteMessage confirmation is a transport acknowledgement failure, not a processing rejection. It logs sqs_ack_failure and attempts a short safe redelivery delay; it never explicitly creates a new DLQ copy of a committed outcome. The original message may already be gone. Broker redrive remains the final retry bound if deletion keeps failing, and any later operational redrive must still preserve the original business identity.
 
 The provisioned broker redrive policy is also maxReceiveCount 5. Explicit DLQ transfer retains the original body/group and uses the original broker MessageId as FIFO deduplication ID, reducing duplicate DLQ copies if transfer succeeds but source deletion fails. DLQ handling remains at-least-once, so operational redrive must preserve business identities.
 
@@ -41,7 +43,11 @@ The provisioned broker redrive policy is also maxReceiveCount 5. Explicit DLQ tr
 
 Production defaults are one active message per consumer instance, 20-second long polling, 30-second initial visibility, and a heartbeat every ten seconds while processing. Retry visibility doubles from one second and caps at five minutes. Receipt-control/DLQ operations have bounded request timeouts; errors are logged without financial payloads or SQL.
 
-Shutdown aborts intake/long polling while allowing current processing to commit and acknowledge. The Nest runtime allows a 25-second drain period; on expiry it attempts to stop visibility heartbeats, release the receipt, and close resources. If the broker is unreachable, visibility expiry remains the recovery path. Acknowledgement never precedes commit. A broker poll outage keeps the loop alive with bounded delay rather than silently stopping consumption.
+Shutdown aborts intake/long polling while allowing current processing to commit and acknowledge. The Nest runtime allows a 25-second drain period. On expiry it abandons the current receipt and attempts visibility release with a separate five-second cleanup bound, then destroys the SDK client and gives database close its own five-second bound. It does not await an unresolved handler again after the deadline. Shutdown is idempotent. Docker Compose gives workers 40 seconds to accommodate the normal maximum 35-second application shutdown budget. If the broker cannot confirm release, natural visibility expiry remains the recovery path.
+
+One SqsReceipt object owns each delivery's heartbeat, retry visibility, acknowledgement, and release. Operations are serialized. Release sets the abandoned flag synchronously and stops new heartbeats; queued/later acknowledgement, retry, or DLQ handling from the old handler is suppressed. A heartbeat already in flight finishes before visibility is returned to zero. If an acknowledgement was already sent and succeeds, release does not manipulate the deleted receipt. Work finishing or throwing after abandonment cannot acknowledge or dead-letter a delivery another consumer now owns. Only one poll is allowed per consumer instance; fleet concurrency uses separate instances/processes.
+
+Acknowledgement never precedes commit. A broker poll outage keeps the loop alive with bounded delay rather than silently stopping consumption. Linux deployment uses Nest's enabled shutdown signal hooks; Windows subprocess tests request application close over IPC to exercise the same actual Nest lifecycle with short test deadlines.
 
 Structured success/retry/DLQ logs include available correlationId, application messageId, brokerMessageId, walletId, providerId, and transactionId/status for acknowledged outcomes. No amount, full payload, SQL parameters, or credentials are logged. Full metrics remain MVP-11.
 
@@ -58,12 +64,16 @@ Remove-Item Env:TEST_DATABASE_URL, Env:TEST_SQS_ENDPOINT
 
 Tests opt in only when both variables are present. The database role needs CREATE DATABASE. Recovery tests require a localhost LocalStack endpoint, create random `wager_test_*` databases and `wager-test-*.fifo` queues, and clean them up. They do not purge the application database or queues. Test visibility/retry caps are shortened to keep execution bounded; production defaults remain unchanged.
 
-Coverage includes atomic commit/ack, simultaneous duplicate application IDs delivered under different FIFO groups, distinct deliveries of one operation, direct/queue identity sharing, inbox conflicts, malformed input versus business rejection, pending-reference acceptance, failure at inbox completion rolling back all financial records, retry exhaustion/DLQ, heartbeat and graceful drain, and the actual Nest runtime lifecycle. A localhost fault-injection proxy temporarily returns an unavailable response before forwarding requests to real LocalStack, exercising broker transport recovery without stopping the user's service.
+Baseline coverage includes atomic commit/ack, duplicate application IDs under different FIFO groups, distinct deliveries of one operation, direct/HTTP/queue identity sharing, inbox conflicts, malformed input versus business rejection, pending-reference acceptance, rollback at inbox completion, retry exhaustion/DLQ, heartbeat/drain, and the actual Nest runtime lifecycle. A localhost fault-injection proxy temporarily returns unavailable before forwarding to real LocalStack, exercising transport recovery without stopping the user's service.
 
 Separate Bun consumer processes are killed at observed PostgreSQL checkpoints before commit and after commit/before acknowledgement. The original SQS message then becomes visible and a replacement consumer receives it from the actual queue. Every final wallet is audited against its ledger; committed inbox timestamps and outbox IDs must remain unchanged on post-commit redelivery.
 
+Step 7 adds three continuous consumer subprocesses, each with independent ORM/SDK resources, processing 50 duplicate deliveries and competing bets on distinct wallets. All three processes must be observed in real database contention before the duplicate workload is released; distinct FIFO groups and random broker deduplication IDs prevent reliance on broker ordering/deduplication. Tests audit wallet/ledger equality, transaction ledger cardinality, and no incomplete inbox records after every scenario.
+
+Hardening cases force a never-settling post-commit handler and an open blocked SQL transaction through bounded Nest shutdown, prove another consumer can safely replay/apply the returned receipt, and verify graceful stop drains its current message without taking the next same-group message. SDK middleware injects lost/delayed confirmations around actual LocalStack requests, covering heartbeat/release/completion races, an already in-flight acknowledgement, lost deletion before/after the broker accepts it, and DLQ transfer failure before/after confirmation. Original messages must remain recoverable and no duplicate financial effects or spurious DLQ records may appear. This is correctness/failure testing, not a throughput benchmark.
+
 ## Remaining work
 
-Step 6 wagering HTTP endpoints are implemented and tested against both PostgreSQL and SQS identity sharing. Step 7 reviews consumer fleet operation and shutdown hardening. Step 8 adds automatic pending-reference continuation and concurrent outbox publication, including publisher crash recovery; accepted pending references currently remain scheduled until that worker exists. Metrics and the complete operational acceptance run remain later tasks.
+Steps 6–7 are complete. Step 8 adds automatic pending-reference continuation and concurrent outbox publication, including publisher crash recovery; accepted pending references currently remain scheduled until that worker exists. Reconciliation/metrics and the complete operational acceptance run remain later tasks.
 
 For a DLQ redrive, fix the underlying cause and resend using the original valid business key and identities. Do not change a key to bypass an already accepted result, reopen terminal transactions, or edit ledger rows. Conflicting or permanently FAILED operations require investigation rather than blind retries.

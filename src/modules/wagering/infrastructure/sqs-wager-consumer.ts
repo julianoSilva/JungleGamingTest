@@ -1,9 +1,10 @@
-import { ChangeMessageVisibilityCommand, DeleteMessageCommand, ReceiveMessageCommand, SendMessageCommand,
+import { ReceiveMessageCommand, SendMessageCommand,
   type Message, type SQSClient } from '@aws-sdk/client-sqs';
 import { ApplicationError } from '../../../shared/application/application-error';
 import { DomainError } from '../../../shared/domain/domain-error';
 import type { ProcessWager } from '../application/process-wager';
 import { parseSqsWagerMessage } from '../interfaces/sqs-wager-message';
+import { SqsReceipt } from './sqs-receipt';
 
 export interface ConsumerOptions {
   inputQueueUrl: string; dlqUrl: string;
@@ -18,8 +19,8 @@ export class SqsWagerConsumer {
   private readonly wait: number;
   private readonly attempts: number;
   private readonly retryMaximum: number;
-  private receipt: string | undefined;
-  private stopVisibility: (() => Promise<void>) | undefined;
+  private receipt: SqsReceipt | undefined;
+  private polling = false;
   constructor(private readonly sqs: SQSClient, private readonly processor: Pick<ProcessWager, 'execute'>,
     private readonly options: ConsumerOptions) {
     this.visibility = options.visibilitySeconds ?? 30;
@@ -49,56 +50,57 @@ export class SqsWagerConsumer {
   }
 
   async pollOnce(signal?: AbortSignal): Promise<PollResult> {
+    if (this.polling) throw new Error('Only one poll may run per consumer instance');
+    this.polling = true;
+    try { return await this.poll(signal); }
+    finally { this.polling = false; }
+  }
+
+  private async poll(signal?: AbortSignal): Promise<PollResult> {
     const response = await this.sqs.send(new ReceiveMessageCommand({ QueueUrl: this.options.inputQueueUrl,
       MaxNumberOfMessages: 1, WaitTimeSeconds: this.wait, VisibilityTimeout: this.visibility,
       MessageSystemAttributeNames: ['ApproximateReceiveCount', 'MessageGroupId'] }), signal ? { abortSignal: signal } : {});
     const message = response.Messages?.[0];
     if (!message) return 'empty';
-    if (!message.ReceiptHandle) throw new Error('SQS did not return a receipt handle');
-    this.receipt = message.ReceiptHandle;
-    if (signal?.aborted) { await this.releaseInFlight(); this.receipt = undefined; return 'retry'; }
-    let heartbeat: Promise<unknown> | undefined;
-    const timer = setInterval(() => {
-      if (!heartbeat) heartbeat = this.visibilityFor(message.ReceiptHandle!, this.visibility)
-        .catch((error) => console.error(JSON.stringify({ event: 'sqs_visibility_failure', code: this.code(error), brokerMessageId: message.MessageId })))
-        .finally(() => { heartbeat = undefined; });
-    }, Math.max(1000, Math.floor(this.visibility * 1000 / 3)));
-    const stopHeartbeat = async () => { clearInterval(timer); await heartbeat; };
-    this.stopVisibility = stopHeartbeat;
+    const receipt = new SqsReceipt(this.sqs, this.options.inputQueueUrl, message, this.visibility);
+    this.receipt = receipt;
     let identifiers: Record<string, string> = { brokerMessageId: message.MessageId ?? 'unknown' };
     try {
+      if (signal?.aborted) { await receipt.release(); return 'retry'; }
       const parsed = parseSqsWagerMessage(message.Body);
       identifiers = { ...identifiers, correlationId: parsed.correlationId, messageId: parsed.delivery.messageId,
         walletId: parsed.request.payload.walletId, providerId: parsed.request.payload.providerId };
       const result = await this.processor.execute(parsed.request.payload, parsed.request.idempotencyKey,
         { correlationId: parsed.correlationId, causationId: parsed.delivery.messageId, delivery: parsed.delivery });
-      await stopHeartbeat();
-      await this.ack(message);
+      await receipt.stopHeartbeat();
+      if (receipt.abandoned) return 'retry';
+      try {
+        if (!await receipt.acknowledge()) return 'retry';
+      } catch (error) {
+        // The broker may already have deleted it. Do not create a DLQ copy of a committed outcome.
+        console.warn(JSON.stringify({ event: 'sqs_ack_failure', ...identifiers, code: this.code(error) }));
+        await receipt.retry(1).catch(() => {});
+        return 'retry';
+      }
       console.info(JSON.stringify({ event: 'sqs_acknowledged', ...identifiers, transactionId: result.transactionId,
         status: result.status, idempotentReplay: result.idempotentReplay }));
       return 'acknowledged';
     } catch (error) {
-      await stopHeartbeat();
+      await receipt.stopHeartbeat();
+      if (receipt.abandoned) return 'retry';
       const count = Number(message.Attributes?.ApproximateReceiveCount ?? '1');
       const permanent = (error instanceof ApplicationError || error instanceof DomainError) && PERMANENT_CODES.has(error.code);
       if (permanent || count >= this.attempts) {
         await this.deadLetter(message, permanent ? this.code(error) : 'RETRY_EXHAUSTED', identifiers);
-        await this.ack(message);
-        return 'dlq';
+        return await receipt.acknowledge() ? 'dlq' : 'retry';
       }
-      await this.visibilityFor(message.ReceiptHandle, Math.min(this.retryMaximum, 2 ** Math.min(Math.max(count - 1, 0), 9)));
+      await receipt.retry(Math.min(this.retryMaximum, 2 ** Math.min(Math.max(count - 1, 0), 9)));
       console.warn(JSON.stringify({ event: 'sqs_retry', ...identifiers, attempt: count, code: this.code(error) }));
       return 'retry';
-    } finally { await stopHeartbeat(); this.stopVisibility = undefined; this.receipt = undefined; }
+    } finally { await receipt.stopHeartbeat(); this.receipt = undefined; }
   }
 
-  async releaseInFlight() { await this.stopVisibility?.(); if (this.receipt) await this.visibilityFor(this.receipt, 0); }
-  private visibilityFor(receipt: string, seconds: number) {
-    return this.sqs.send(new ChangeMessageVisibilityCommand({ QueueUrl: this.options.inputQueueUrl, ReceiptHandle: receipt, VisibilityTimeout: seconds }), { requestTimeout: 5000 });
-  }
-  private ack(message: Message) {
-    return this.sqs.send(new DeleteMessageCommand({ QueueUrl: this.options.inputQueueUrl, ReceiptHandle: message.ReceiptHandle! }), { requestTimeout: 5000 });
-  }
+  async releaseInFlight() { await this.receipt?.release(); }
   private async deadLetter(message: Message, code: string, identifiers: Record<string, string>) {
     await this.sqs.send(new SendMessageCommand({ QueueUrl: this.options.dlqUrl, MessageBody: message.Body ?? 'null',
       MessageGroupId: message.Attributes?.MessageGroupId ?? 'invalid-message', MessageDeduplicationId: message.MessageId ?? crypto.randomUUID(),

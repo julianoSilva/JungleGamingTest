@@ -14,7 +14,7 @@ Domain classes contain financial rules without NestJS or persistence imports. Ap
 - Integration events use a separate `wager-events.fifo` queue. Downstream consumers must deduplicate stable event IDs because publication is at-least-once.
 - Workers will claim durable work with bounded leases or database locking; no in-memory guarantee is sufficient across instances.
 
-Models, schema/mappings, wallet/wagering HTTP use cases, both transaction lookup routes, and PostgreSQL atomic processing/replay are implemented and tested. Three-process acceptance and real SQS consumer crash/redelivery recovery pass. Reference/outbox workers, reconciliation/metrics, and remaining fleet/publisher hardening remain future work.
+Models, schema/mappings, wallet/wagering HTTP, both lookups, and atomic processing/replay are tested. Three-process financial/SQS fleet acceptance, crash/redelivery recovery, and bounded shutdown/receipt race tests pass. Reference/outbox workers, reconciliation/metrics, and publisher recovery remain future work.
 
 ## Model and schema decisions
 
@@ -88,9 +88,17 @@ SQS envelope parsing extracts the explicit key and invokes the shared request no
 
 The consumer receives one message at a time, maintains visibility while processing, and deletes only after commit. Durable business outcomes and scheduled references are acknowledged. Permanent input/identity conflicts are transferred to DLQ before source deletion. Other failures roll back, use visibility backoff, and reach DLQ at five receives without fabricated FAILED records. Failed DLQ transfer/deletion leaves redelivery safe. The broker redrive policy is a second bounded-retry defense, not a financial consistency guarantee.
 
-The Nest worker owns polling, ORM, and SDK lifetime. Shutdown stops intake and drains current work; a bounded drain timer attempts visibility release before closing resources. Detailed policies and local run commands live in SQS_RECOVERY.md. JSON logs include available identities/statuses without money or payloads. Events stay in outbox until the publisher exists.
+The Nest worker owns polling, ORM, and SDK lifetime. It stops intake, drains work for 25 seconds, and bounds receipt-release/database cleanup separately at five seconds each. It never awaits a stuck handler again after expiry. Shutdown is idempotent; Compose stop grace is 40 seconds. Detailed policies and commands live in SQS_RECOVERY.md. JSON logs include available identities/statuses without money or payloads. Events stay in outbox until the publisher exists.
 
-Recovery tests use real PostgreSQL/LocalStack with isolated resources. They cover concurrent inbox duplicates, conflicting IDs, direct/queue identity sharing, pending-reference acceptance, all-record rollback on inbox completion failure, retry/DLQ, heartbeats/drain, and actual Nest lifecycle. Separate Bun consumers are killed before commit at a PostgreSQL lock checkpoint and after commit before acknowledgement. Original queue redelivery must apply once or replay without new effects. A local transport proxy exercises temporary broker unavailability while preserving the actual LocalStack queue. Fleet/shutdown edge cases and publisher/reference continuation remain later acceptance work.
+Recovery tests use real PostgreSQL/LocalStack with isolated resources. They cover duplicates/conflicts, cross-transport identity, pending-reference acceptance, inbox-completion rollback, retry/DLQ, heartbeats/drain, and actual Nest lifecycle. Consumers are killed before commit at a database checkpoint and after commit before acknowledgement; real redelivery must apply once or replay without new effects. A local proxy exercises temporary broker outage. Three continuous subprocesses also process duplicate/competing workloads while their actual database contention is observed. Publisher/reference continuation remains later work.
+
+## SQS receipt and shutdown hardening
+
+SqsReceipt serializes heartbeat, retry visibility, acknowledgement, and release per delivery. Release synchronously marks the handler abandoned before awaiting anything, preventing a late completion/failure from deleting, delaying, or dead-lettering a message another consumer can own. Pending heartbeat confirmation is drained before release-to-zero; already confirmed deletion suppresses later visibility operations. Only one poll may be active per consumer instance. Different instances/processes provide fleet parallelism.
+
+Acknowledgement uncertainty after committed processing is handled separately from processing errors. It schedules safe replay when possible but does not explicitly manufacture a DLQ copy of a committed outcome; broker redrive remains the last-resort bound. DLQ transfer must confirm before source deletion. Tests inject lost confirmations both before and after real broker acceptance, proving safe original-message recovery and stable broker-ID DLQ deduplication.
+
+The old drain timer could still await an unresolved handler indefinitely after closing resources. The runtime now races drain/release/close against explicit deadlines and shares one shutdown promise. Late task rejections are observed. Tests use actual Nest application close in separate Windows Bun subprocesses, with short test deadlines, for a deliberately never-resolving post-commit handler and an open blocked SQL transaction. Both workers exit within the test deadline and another consumer safely replays/applies the receipt. Graceful drain renews visibility and does not take the next FIFO-group message. Linux deployment uses the enabled Nest signal hooks; the Windows harness drives the same lifecycle over IPC.
 
 ## Wagering HTTP boundary
 

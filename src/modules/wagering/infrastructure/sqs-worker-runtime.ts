@@ -11,7 +11,13 @@ import { SqsWagerConsumer } from './sqs-wager-consumer';
 export class SqsWorkerRuntime implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly controller = new AbortController();
   private task: Promise<void> | undefined;
-  private constructor(private readonly orm: MikroORM, private readonly sqs: SQSClient, private readonly consumer: SqsWagerConsumer) {}
+  private shutdown: Promise<void> | undefined;
+  constructor(private readonly orm: MikroORM, private readonly sqs: SQSClient, private readonly consumer: SqsWagerConsumer,
+    private readonly shutdownOptions: { graceMs?: number; cleanupMs?: number } = {}) {
+    for (const duration of [shutdownOptions.graceMs ?? 25_000, shutdownOptions.cleanupMs ?? 5000]) {
+      if (!Number.isSafeInteger(duration) || duration < 1 || duration > 60_000) throw new Error('Invalid worker shutdown deadline');
+    }
+  }
   static async create() {
     const environment = loadEnvironment();
     const orm = await createOrm(environment.databaseUrl); const sqs = createSqsClient(environment);
@@ -24,15 +30,28 @@ export class SqsWorkerRuntime implements OnApplicationBootstrap, OnModuleDestroy
       return new SqsWorkerRuntime(orm, sqs, consumer);
     } catch (error) { sqs.destroy(); await orm.close(true); throw error; }
   }
-  onApplicationBootstrap() { this.task = this.consumer.run(this.controller.signal); }
-  async onModuleDestroy() {
+  onApplicationBootstrap() { this.task ??= this.consumer.run(this.controller.signal); }
+  onModuleDestroy() { this.shutdown ??= this.stop(); return this.shutdown; }
+  private async stop() {
     this.controller.abort();
-    const deadline = setTimeout(() => {
-      void this.consumer.releaseInFlight().catch(() => {}).finally(() => {
-        this.sqs.destroy(); void this.orm.close(true);
-      });
-    }, 25_000);
-    try { await this.task; }
-    finally { clearTimeout(deadline); this.sqs.destroy(); await this.orm.close(true); }
+    const grace = this.shutdownOptions.graceMs ?? 25_000;
+    const cleanup = this.shutdownOptions.cleanupMs ?? 5000;
+    if (!await this.within(this.task ?? Promise.resolve(), grace, 'drain')) {
+      console.warn(JSON.stringify({ event: 'sqs_forced_shutdown' }));
+      await this.within(this.consumer.releaseInFlight(), cleanup, 'release');
+    }
+    this.sqs.destroy();
+    await this.within(this.orm.close(true), cleanup, 'database_close');
+  }
+  private async within(task: Promise<unknown>, milliseconds: number, phase: string): Promise<boolean> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    try {
+      return await Promise.race([
+        task.then(() => true, () => { console.warn(JSON.stringify({ event: 'sqs_shutdown_failure', phase })); return false; }),
+        new Promise<false>((resolve) => { timer = setTimeout(() => {
+          console.warn(JSON.stringify({ event: 'sqs_shutdown_timeout', phase })); resolve(false);
+        }, milliseconds); }),
+      ]);
+    } finally { clearTimeout(timer); }
   }
 }
