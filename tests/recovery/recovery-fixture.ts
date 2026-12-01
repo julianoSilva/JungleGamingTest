@@ -26,6 +26,8 @@ export async function createRecoveryFixture() {
       RedrivePolicy: JSON.stringify({ deadLetterTargetArn: arn, maxReceiveCount: 5 }),
     } }));
     if (!input.QueueUrl) throw new Error('No test input URL'); urls.push(input.QueueUrl);
-    return { ...database, sqs, endpoint, inputUrl: input.QueueUrl, dlqUrl: dlq.QueueUrl, dispose };
+    const events = await sqs.send(new CreateQueueCommand({ QueueName: `${name}-events.fifo`, Attributes: { FifoQueue: 'true' } }));
+    if (!events.QueueUrl) throw new Error('No test events URL'); urls.push(events.QueueUrl);
+    return { ...database, sqs, endpoint, inputUrl: input.QueueUrl, dlqUrl: dlq.QueueUrl, eventsUrl: events.QueueUrl, dispose };
   } catch (error) { await dispose(); throw error; }
 }

@@ -215,9 +215,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL || !process.env.TEST_SQS_ENDPOINT
     } finally { finish(); controller.abort(); await running; }
   }, 15_000);
   test('the Nest worker runtime polls real queues and shuts down cleanly with its database resources', async () => {
-    const wallet = await open(); await send(envelope(wallet));
+    const wallet = await open(); const message = envelope(wallet);
+    const { idempotencyKey: _key, ...business } = message.data;
+    const pending = await processor.execute({ ...business, kind: 'REFUND', externalTransactionId: crypto.randomUUID(),
+      referenceExternalTransactionId: business.externalTransactionId }, crypto.randomUUID(), { correlationId: wallet.id });
+    expect(pending.status).toBe('PENDING_REFERENCE'); await send(message);
     const settings = { DATABASE_URL: fixture.url, SQS_ENDPOINT: fixture.endpoint,
       SQS_INPUT_QUEUE_NAME: fixture.inputUrl.split('/').at(-1)!, SQS_DLQ_NAME: fixture.dlqUrl.split('/').at(-1)!,
+      SQS_EVENTS_QUEUE_NAME: fixture.eventsUrl.split('/').at(-1)!,
       AWS_REGION: 'us-east-1', AWS_ACCESS_KEY_ID: 'test', AWS_SECRET_ACCESS_KEY: 'test' };
     const previous = Object.fromEntries(Object.keys(settings).map((key) => [key, process.env[key]]));
     let runtime: SqsWorkerRuntime;
@@ -230,12 +235,15 @@ describe.skipIf(!process.env.TEST_DATABASE_URL || !process.env.TEST_SQS_ENDPOINT
       let processed = false; const deadline = Date.now() + 5000;
       while (Date.now() < deadline) {
         const state = await snapshot(wallet.id);
-        if (state.inbox.length === 1 && state.inbox[0].processed_at !== null) { processed = true; break; }
+        const recovered = await fixture.client.query(`SELECT status FROM wagering.wager_transactions WHERE id=$1`, [pending.transactionId]);
+        const unpublished = await fixture.client.query('SELECT count(*) FROM wagering.outbox_messages WHERE published_at IS NULL');
+        if (state.inbox.length === 1 && state.inbox[0].processed_at !== null &&
+          recovered.rows[0].status === 'PROCESSED' && unpublished.rows[0].count === '0') { processed = true; break; }
         await Bun.sleep(20);
       }
       expect(processed).toBe(true);
     } finally { await app.close(); }
-    expect(await snapshot(wallet.id)).toMatchObject({ balance: '80.00', transactions: '2', ledger: '2' });
+    expect(await snapshot(wallet.id)).toMatchObject({ balance: '100.00', transactions: '3', ledger: '3' });
     await emptySource();
   }, 15_000);
   test('a temporary broker outage leaves the message queued and the polling loop recovers', async () => {

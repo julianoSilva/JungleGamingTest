@@ -9,13 +9,13 @@
 - [x] **MVP-07 — Concurrency and idempotency:** locking, hashing, saved-result replay/conflicts, and three-process PostgreSQL concurrency acceptance pass, including 50 duplicates, competing bets, independent wallets, restart, and lost response after commit. Broker-specific recovery remains MVP-09/MVP-10/MVP-12.
 - [x] **MVP-08 — HTTP API:** submission and both transaction lookups use the shared processor/read port, with strict validation, exact saved replay, consistent status/error mapping, correlation headers, and real PostgreSQL HTTP tests plus HTTP/SQS identity verification.
 - [x] **MVP-09 — SQS consumption:** atomic inbox, post-commit acknowledgement, retry/DLQ, visibility and crash recovery pass; three-process fleet tests and serialized receipts/bounded shutdown hardening complete Step 7.
-- [ ] **MVP-10 — Asynchronous workers:** implement reference retries and concurrent transactional-outbox publication.
+- [x] **MVP-10 — Asynchronous workers:** durable reference continuation shares financial decisions and wallet locking; concurrent outbox publishers use expiring token-fenced leases, stable event IDs, and persistent backoff. Real PostgreSQL/LocalStack tests cover atomic rollback, competing workers, and publisher process crashes.
 - [ ] **MVP-11 — Reconciliation and observability:** implement consistent reconciliation, structured processing logs, and metrics.
 - [ ] **MVP-12 — Acceptance and delivery:** verify real-container integration, three-process concurrency, redelivery, crash recovery, and complete the demonstration and documentation.
 
 Task IDs follow the original proposed implementation order and remain stable when tasks are completed. MVP-06 and MVP-07 must be delivered together before financial processing is exposed.
 
-Completed: **MVP-01 through MVP-09 and Step 5.5**. Next is recovery workers (Step 8). Authentication stays deferred.
+Completed: **MVP-01 through MVP-10 and Step 5.5**. Next is MVP-11 reconciliation and observability. Authentication stays deferred.
 
 First vertical slice: create funded wallet → submit idempotent BET → persist ledger/outbox → reconcile balance.
 
@@ -33,6 +33,6 @@ Work through these steps one at a time, completing and verifying each before sta
 
 6. [x] **Wagering HTTP endpoints (MVP-08):** POST submission and both GET lookups are wired into AppModule, sharing processing/replay with SQS. PostgreSQL HTTP tests cover all operation kinds, historical balances, statuses, header/input validation, conflicts, concurrency, infrastructure errors, and opening audit; LocalStack tests verify cross-transport identity.
 7. [x] **SQS consumption hardening (MVP-09):** three continuous consumer processes verify duplicate/competing deliveries; serialized receipt controls suppress stale actions after release; bounded/idempotent shutdown handles hung handlers/open SQL transactions; tests cover heartbeat/ACK/release races and uncertain ACK/DLQ confirmations. Compose worker stop grace is 40 seconds. Baseline consumer recovery remains covered by Step 5.5.
-8. [ ] **Recovery workers (MVP-10):** implement durable reference retries and concurrent outbox publication/recovery.
+8. [x] **Recovery workers (MVP-10):** durable reference retries preserve identity/deadline and complete under wallet locks; leased concurrent outbox publishers recover after failures and process death, preserving event IDs. Both run alongside SQS intake with bounded shutdown. PostgreSQL/LocalStack verification covers replay after resolution, competing workers, busy wallets, expiry, atomic failure rollback, broker backoff, stale lease fencing, and publisher kills before/after send.
 
-Then finish MVP-11 observability/reconciliation and MVP-12 acceptance/delivery. Authentication remains deferred. Next: **8 — Recovery workers**; it has not started.
+Then finish MVP-11 observability/reconciliation and MVP-12 acceptance/delivery. Authentication remains deferred. Next: **MVP-11 — Reconciliation and observability**.

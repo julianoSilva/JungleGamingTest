@@ -7,13 +7,17 @@ import { createSqsClient } from '../../../shared/infrastructure/messaging/sqs-cl
 import { ProcessWager } from '../application/process-wager';
 import { PostgresWagerProcessingStore } from './postgres-wager-processing-store';
 import { SqsWagerConsumer } from './sqs-wager-consumer';
+import { ReferenceRetryWorker } from './reference-retry-worker';
+import { OutboxPublisher } from './outbox-publisher';
+import { runWorkerLoop } from '../../../shared/infrastructure/worker-loop';
 
 export class SqsWorkerRuntime implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly controller = new AbortController();
   private task: Promise<void> | undefined;
   private shutdown: Promise<void> | undefined;
   constructor(private readonly orm: MikroORM, private readonly sqs: SQSClient, private readonly consumer: SqsWagerConsumer,
-    private readonly shutdownOptions: { graceMs?: number; cleanupMs?: number } = {}) {
+    private readonly shutdownOptions: { graceMs?: number; cleanupMs?: number } = {},
+    private readonly background?: { references: ReferenceRetryWorker; outbox: OutboxPublisher }) {
     for (const duration of [shutdownOptions.graceMs ?? 25_000, shutdownOptions.cleanupMs ?? 5000]) {
       if (!Number.isSafeInteger(duration) || duration < 1 || duration > 60_000) throw new Error('Invalid worker shutdown deadline');
     }
@@ -22,15 +26,23 @@ export class SqsWorkerRuntime implements OnApplicationBootstrap, OnModuleDestroy
     const environment = loadEnvironment();
     const orm = await createOrm(environment.databaseUrl); const sqs = createSqsClient(environment);
     try {
-      const [input, dlq] = await Promise.all([environment.inputQueueName, environment.dlqName]
+      const [input, dlq, events] = await Promise.all([environment.inputQueueName, environment.dlqName, environment.eventsQueueName]
         .map((QueueName) => sqs.send(new GetQueueUrlCommand({ QueueName }))));
-      if (!input?.QueueUrl || !dlq?.QueueUrl) throw new Error('SQS queues must be provisioned before worker startup');
-      const consumer = new SqsWagerConsumer(sqs, new ProcessWager(new PostgresWagerProcessingStore(orm)),
+      if (!input?.QueueUrl || !dlq?.QueueUrl || !events?.QueueUrl) throw new Error('SQS queues must be provisioned before worker startup');
+      const processor = new ProcessWager(new PostgresWagerProcessingStore(orm));
+      const consumer = new SqsWagerConsumer(sqs, processor,
         { inputQueueUrl: input.QueueUrl, dlqUrl: dlq.QueueUrl });
-      return new SqsWorkerRuntime(orm, sqs, consumer);
+      return new SqsWorkerRuntime(orm, sqs, consumer, {}, {
+        references: new ReferenceRetryWorker(orm, processor), outbox: new OutboxPublisher(orm, sqs, events.QueueUrl),
+      });
     } catch (error) { sqs.destroy(); await orm.close(true); throw error; }
   }
-  onApplicationBootstrap() { this.task ??= this.consumer.run(this.controller.signal); }
+  onApplicationBootstrap() {
+    this.task ??= Promise.all([this.consumer.run(this.controller.signal),
+      ...(this.background ? [runWorkerLoop('reference_retry', () => this.background!.references.pollOnce(), this.controller.signal),
+        runWorkerLoop('outbox_publisher', async () => await this.background!.outbox.pollOnce() !== 'idle', this.controller.signal)] : []),
+    ]).then(() => {});
+  }
   onModuleDestroy() { this.shutdown ??= this.stop(); return this.shutdown; }
   private async stop() {
     this.controller.abort();

@@ -4,7 +4,7 @@ import { NestFactory } from '@nestjs/core';
 import { Module } from '@nestjs/common';
 import { SqsWorkerRuntime } from './modules/wagering/infrastructure/sqs-worker-runtime';
 
-// Reference retry and outbox publication remain separate later workers.
+// One runtime hosts SQS intake, reference retries, and leased outbox publication.
 @Module({ providers: [{ provide: SqsWorkerRuntime, useFactory: () => SqsWorkerRuntime.create() }] })
 class WorkerModule {}
 

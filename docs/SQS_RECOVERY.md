@@ -11,7 +11,7 @@ bun scripts/setup-queues.ts
 bun run dev:worker
 ```
 
-The Nest worker context owns its PostgreSQL ORM, SQS client, and polling loop. Start it after provisioning `wager-transactions.fifo` and `wager-transactions-dlq.fifo`. The event queue is provisioned too, but outbox publication remains Step 8. The existing Docker worker service runs this consumer entry point.
+The Nest worker context owns its PostgreSQL ORM, SQS client, and polling loops. Start it after provisioning input, DLQ, and event FIFO queues. Alongside intake it runs [reference retries and outbox publication](RECOVERY_WORKERS.md). The Docker worker service runs this entry point.
 
 Input uses the WagerTransactionRequested envelope in CHALLENGE.md: messageId, type, occurredAt, and data. occurredAt is a valid UTC ISO timestamp with milliseconds; it is transport metadata, never the authoritative financial clock. Optional correlationId is carried through logs/events. data.idempotencyKey is extracted separately; the remaining data is validated with the same request normalizer used by direct application submissions. Unknown fields and external OPENING/internal-provider identities are rejected.
 
@@ -29,7 +29,7 @@ If transaction uniqueness wins on another wallet, the losing SQL transaction fir
 | Outcome | Queue action |
 |---|---|
 | PROCESSED, REJECTED, FAILED | Commit inbox/outcome, then acknowledge |
-| PENDING_REFERENCE | Commit inbox and durable retry schedule, then acknowledge; continuation belongs to the later reference worker |
+| PENDING_REFERENCE | Commit inbox and durable retry schedule, then acknowledge; the reference worker owns continuation |
 | Invalid envelope/business input, missing wallet, identity/inbox conflict | Send the original message to DLQ with a FailureCode attribute; acknowledge source only after DLQ send succeeds |
 | Transient or unexpected storage/processing fault | Roll back; do not acknowledge; schedule visibility backoff |
 | Fifth processing failure | Move to DLQ with RETRY_EXHAUSTED; never invent a terminal FAILED record merely because retries ran out |
@@ -74,6 +74,6 @@ Hardening cases force a never-settling post-commit handler and an open blocked S
 
 ## Remaining work
 
-Steps 6–7 are complete. Step 8 adds automatic pending-reference continuation and concurrent outbox publication, including publisher crash recovery; accepted pending references currently remain scheduled until that worker exists. Reconciliation/metrics and the complete operational acceptance run remain later tasks.
+Steps 6–8 are complete, including automatic pending-reference continuation and concurrent outbox publication with publisher crash recovery. Reconciliation/metrics and the complete operational acceptance run remain later tasks.
 
 For a DLQ redrive, fix the underlying cause and resend using the original valid business key and identities. Do not change a key to bypass an already accepted result, reopen terminal transactions, or edit ledger rows. Conflicting or permanently FAILED operations require investigation rather than blind retries.

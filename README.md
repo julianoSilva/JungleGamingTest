@@ -6,9 +6,9 @@ Backend scaffold for the [original challenge](CHALLENGE.md). The original docume
 
 Implemented: project structure, NestJS bootstrap, API/worker entry points, environment validation, health endpoints, local infrastructure, queue setup, reversible migrations, core domain models, five MikroORM entity mappings, financial schema constraints, and wallet creation/lookup/ledger endpoints.
 
-HTTP submission/lookups use the shared processor with atomic PostgreSQL persistence and durable replay. The Nest SQS consumer supports atomic inbox, post-commit acknowledgement, retries/DLQ, serialized receipt controls, bounded shutdown, and crash recovery. Three-process financial and SQS fleet acceptance pass. Reference/outbox workers, reconciliation/metrics, and publisher recovery acceptance remain pending. Authentication is deferred.
+HTTP submission/lookups use the shared processor with atomic PostgreSQL persistence and durable replay. The Nest worker hosts SQS consumption, durable reference retries, and leased outbox publication. Tests cover three-process financial/SQS concurrency, bounded shutdown, reference rollback, and publisher crash recovery. Reconciliation/metrics and final delivery remain pending. Authentication is deferred.
 
-See the [HTTP API and examples](docs/HTTP_API.md), [processing contract](docs/PROCESSING_CONTRACT.md), [concurrency acceptance](tests/concurrency/README.md), and [SQS recovery protocol](docs/SQS_RECOVERY.md). Tests use real PostgreSQL/LocalStack with disposable resources. Next are reference retry and outbox publishing workers.
+See the [HTTP API and examples](docs/HTTP_API.md), [processing contract](docs/PROCESSING_CONTRACT.md), [concurrency acceptance](tests/concurrency/README.md), [SQS recovery protocol](docs/SQS_RECOVERY.md), and [background workers](docs/RECOVERY_WORKERS.md). Tests use real PostgreSQL/LocalStack with disposable resources.
 
 ## Requirements
 
@@ -27,7 +27,7 @@ bun scripts/setup-queues.ts
 bun run dev
 ```
 
-In another terminal, `bun run dev:worker` starts the SQS consumer. It processes input messages; reference retry and outbox publication workers are not implemented yet.
+In another terminal, `bun run dev:worker` starts SQS intake, reference retries, and outbox publication. Provision all three queues first. Multiple worker instances may share the same database and queues.
 
 - `GET http://localhost:3000/health/live`: process is alive.
 - `GET http://localhost:3000/health/ready`: PostgreSQL and all three SQS queues are reachable; returns 503 otherwise.

@@ -23,18 +23,29 @@ export class ProcessWager {
 
   private decide(request: PreparedWagerRequest, state: WagerProcessingState,
     context: WagerExecutionContext): WagerProcessingChanges {
-    const { payload } = request;
+    const transaction = WagerTransaction.create({ ...request.payload, id: this.newId(), idempotencyKey: request.idempotencyKey,
+      payloadHash: request.payloadHash, money: Money.from(request.payload.money), createdAt: state.now });
+    return this.apply(transaction, state, context);
+  }
+
+  resume(transaction: WagerTransaction, state: WagerProcessingState, context: WagerExecutionContext,
+    retry: { attempts: number; expiresAt: Date; savedResult: ProcessingResult }): WagerProcessingChanges {
+    if (transaction.status !== 'PENDING_REFERENCE' || retry.savedResult.status !== 'PENDING_REFERENCE' ||
+      retry.savedResult.transactionId !== transaction.id) throw new DomainError('INVALID_TRANSACTION_STATE', 'Only pending reference transactions can resume');
+    return this.apply(transaction, state, context, retry);
+  }
+
+  private apply(transaction: WagerTransaction, state: WagerProcessingState, context: WagerExecutionContext,
+    continuation?: { attempts: number; expiresAt: Date; savedResult: ProcessingResult }): WagerProcessingChanges {
     const loaded = state.wallet;
     if (!loaded) throw new ApplicationError('WALLET_NOT_FOUND', 'Wallet not found');
-    if (loaded.id !== payload.walletId || loaded.playerId !== payload.playerId) {
+    if (loaded.id !== transaction.walletId || loaded.playerId !== transaction.playerId) {
       throw new ApplicationError('INVALID_INPUT', 'Wallet does not belong to this player');
     }
-    if (loaded.currency !== payload.money.currency) throw new DomainError('CURRENCY_MISMATCH', 'Wallet currency must match');
+    if (loaded.currency !== transaction.money.currency) throw new DomainError('CURRENCY_MISMATCH', 'Wallet currency must match');
     // Work on a detached aggregate; exceptions cannot leak partial in-memory mutations to the adapter.
     const wallet = Wallet.rehydrate({ id: loaded.id, playerId: loaded.playerId, currency: loaded.currency,
       balance: loaded.balance, version: loaded.version, createdAt: loaded.createdAt, updatedAt: loaded.updatedAt });
-    const transaction = WagerTransaction.create({ ...payload, id: this.newId(), idempotencyKey: request.idempotencyKey,
-      payloadHash: request.payloadHash, money: Money.from(payload.money), createdAt: state.now });
     const reference = transaction.requiresReference() ? state.reference : null;
     const eventContext = { aggregateId: wallet.id, correlationId: context.correlationId,
       ...(context.causationId === undefined ? {} : { causationId: context.causationId }), occurredAt: state.now };
@@ -48,14 +59,19 @@ export class ProcessWager {
         ...eventContext, eventId: this.newId(), data: { ...eventData, failureCode } }))] };
     };
     const waitForReference = (): WagerProcessingChanges => {
-      const retry = planReferenceRetry(transaction.createdAt, 0, state.now);
+      const retry = planReferenceRetry(transaction.createdAt, continuation?.attempts ?? 0, state.now);
       if (retry.action === 'REJECT') return reject(retry.failureCode);
+      const firstWait = transaction.status !== 'PENDING_REFERENCE';
       transaction.markPendingReference();
-      return { wallet, transaction, result: { transactionId: transaction.id, status: 'PENDING_REFERENCE', balance: wallet.balance.toJSON() },
-        referenceRetry: { attempts: 0, nextAttemptAt: retry.nextAttemptAt, expiresAt: retry.expiresAt },
-        events: [OutboxMessage.enqueue(WagerTransactionPendingReference.create({ ...eventContext,
-          eventId: this.newId(), data: { ...eventData, referenceExternalTransactionId: transaction.referenceExternalTransactionId! } }))] };
+      const expiresAt = continuation?.expiresAt ?? retry.expiresAt;
+      return { wallet, transaction, result: continuation?.savedResult ?? { transactionId: transaction.id, status: 'PENDING_REFERENCE', balance: wallet.balance.toJSON() },
+        referenceRetry: { attempts: continuation?.attempts ?? 0,
+          nextAttemptAt: new Date(Math.min(retry.nextAttemptAt.getTime(), expiresAt.getTime())), expiresAt },
+        events: firstWait ? [OutboxMessage.enqueue(WagerTransactionPendingReference.create({ ...eventContext,
+          eventId: this.newId(), data: { ...eventData, referenceExternalTransactionId: transaction.referenceExternalTransactionId! } }))] : [] };
     };
+
+    if (continuation && state.now >= continuation.expiresAt) return reject('REFERENCE_EXPIRED');
 
     if (transaction.requiresReference()) {
       if (!reference) return waitForReference();
