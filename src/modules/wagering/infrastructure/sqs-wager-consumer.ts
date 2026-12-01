@@ -5,6 +5,7 @@ import { DomainError } from '../../../shared/domain/domain-error';
 import type { ProcessWager } from '../application/process-wager';
 import { parseSqsWagerMessage } from '../interfaces/sqs-wager-message';
 import { SqsReceipt } from './sqs-receipt';
+import { logger, safeErrorCode, withLogContext } from '../../../shared/infrastructure/observability/logger';
 
 export interface ConsumerOptions {
   inputQueueUrl: string; dlqUrl: string;
@@ -38,7 +39,7 @@ export class SqsWagerConsumer {
       try { await this.pollOnce(signal); }
       catch (error) {
         if (!signal.aborted) {
-          console.error(JSON.stringify({ event: 'sqs_poll_failure', code: this.code(error) }));
+          withLogContext({ service: 'worker' }, () => logger.log('error', 'sqs_poll_failed', { code: this.code(error) }));
           await new Promise<void>((resolve) => {
             const done = () => { clearTimeout(timer); signal.removeEventListener('abort', done); resolve(); };
             const timer = setTimeout(done, 1000); signal.addEventListener('abort', done, { once: true });
@@ -52,7 +53,7 @@ export class SqsWagerConsumer {
   async pollOnce(signal?: AbortSignal): Promise<PollResult> {
     if (this.polling) throw new Error('Only one poll may run per consumer instance');
     this.polling = true;
-    try { return await this.poll(signal); }
+    try { return await withLogContext({ service: 'worker', source: 'sqs', correlationId: crypto.randomUUID() }, () => this.poll(signal)); }
     finally { this.polling = false; }
   }
 
@@ -70,20 +71,24 @@ export class SqsWagerConsumer {
       const parsed = parseSqsWagerMessage(message.Body);
       identifiers = { ...identifiers, correlationId: parsed.correlationId, messageId: parsed.delivery.messageId,
         walletId: parsed.request.payload.walletId, providerId: parsed.request.payload.providerId };
-      const result = await this.processor.execute(parsed.request.payload, parsed.request.idempotencyKey,
-        { correlationId: parsed.correlationId, causationId: parsed.delivery.messageId, delivery: parsed.delivery });
+      receipt.setLogFields(identifiers);
+      const result = await withLogContext({ correlationId: parsed.correlationId, messageId: parsed.delivery.messageId,
+        walletId: parsed.request.payload.walletId, providerId: parsed.request.payload.providerId },
+      () => this.processor.execute(parsed.request.payload, parsed.request.idempotencyKey,
+        { correlationId: parsed.correlationId, causationId: parsed.delivery.messageId, delivery: parsed.delivery }));
+      identifiers.transactionId = result.transactionId;
+      receipt.setLogFields(identifiers);
       await receipt.stopHeartbeat();
       if (receipt.abandoned) return 'retry';
       try {
         if (!await receipt.acknowledge()) return 'retry';
       } catch (error) {
         // The broker may already have deleted it. Do not create a DLQ copy of a committed outcome.
-        console.warn(JSON.stringify({ event: 'sqs_ack_failure', ...identifiers, code: this.code(error) }));
-        await receipt.retry(1).catch(() => {});
+        logger.log('warn', 'sqs_ack_failed', { ...identifiers, code: this.code(error) });
+        if (await receipt.retry(1).catch(() => false)) logger.log('warn', 'retry_scheduled', { ...identifiers, stage: 'sqs' });
         return 'retry';
       }
-      console.info(JSON.stringify({ event: 'sqs_acknowledged', ...identifiers, transactionId: result.transactionId,
-        status: result.status, idempotentReplay: result.idempotentReplay }));
+      logger.log('info', 'sqs_acknowledged', { ...identifiers, status: result.status, idempotentReplay: result.idempotentReplay });
       return 'acknowledged';
     } catch (error) {
       await receipt.stopHeartbeat();
@@ -94,8 +99,9 @@ export class SqsWagerConsumer {
         await this.deadLetter(message, permanent ? this.code(error) : 'RETRY_EXHAUSTED', identifiers);
         return await receipt.acknowledge() ? 'dlq' : 'retry';
       }
-      await receipt.retry(Math.min(this.retryMaximum, 2 ** Math.min(Math.max(count - 1, 0), 9)));
-      console.warn(JSON.stringify({ event: 'sqs_retry', ...identifiers, attempt: count, code: this.code(error) }));
+      if (await receipt.retry(Math.min(this.retryMaximum, 2 ** Math.min(Math.max(count - 1, 0), 9)))) {
+        logger.log('warn', 'retry_scheduled', { ...identifiers, stage: 'sqs', attempt: count, code: this.code(error) });
+      }
       return 'retry';
     } finally { await receipt.stopHeartbeat(); this.receipt = undefined; }
   }
@@ -105,10 +111,9 @@ export class SqsWagerConsumer {
     await this.sqs.send(new SendMessageCommand({ QueueUrl: this.options.dlqUrl, MessageBody: message.Body ?? 'null',
       MessageGroupId: message.Attributes?.MessageGroupId ?? 'invalid-message', MessageDeduplicationId: message.MessageId ?? crypto.randomUUID(),
       MessageAttributes: { FailureCode: { DataType: 'String', StringValue: code } } }), { requestTimeout: 5000 });
-    console.warn(JSON.stringify({ event: 'sqs_dlq', ...identifiers, code }));
+    logger.log('warn', 'dlq_send_confirmed', { ...identifiers, code });
   }
   private code(error: unknown): string {
-    return error instanceof ApplicationError || error instanceof DomainError ? error.code :
-      error instanceof Error ? error.name : 'UNKNOWN_ERROR';
+    return safeErrorCode(error);
   }
 }

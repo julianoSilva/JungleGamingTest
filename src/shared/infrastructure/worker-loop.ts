@@ -1,12 +1,11 @@
-import { ApplicationError } from '../application/application-error';
+import { logger, safeErrorCode } from './observability/logger';
 
 export async function runWorkerLoop(name: string, poll: () => Promise<boolean>, signal: AbortSignal) {
   while (!signal.aborted) {
     let delay = 250;
     try { if (await poll()) continue; }
     catch (error) {
-      console.warn(JSON.stringify({ event: 'background_worker_failure', worker: name,
-        code: error instanceof ApplicationError ? error.code : error instanceof Error ? error.name : 'UNKNOWN_ERROR' }));
+      logger.log('warn', 'background_worker_failed', { stage: name, code: safeErrorCode(error) });
       delay = 1000;
     }
     if (signal.aborted) break;

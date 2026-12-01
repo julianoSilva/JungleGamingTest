@@ -2,6 +2,7 @@ import { MikroORM } from '@mikro-orm/postgresql';
 import { SendMessageCommand, type SQSClient } from '@aws-sdk/client-sqs';
 import { OutboxEntity } from '../../../shared/infrastructure/persistence/entities';
 import { rehydrateOutbox } from '../../../shared/infrastructure/persistence/mappers';
+import { logger, safeErrorCode, withLogContext } from '../../../shared/infrastructure/observability/logger';
 
 export type PublishResult = 'idle' | 'published' | 'retry' | 'superseded';
 export class OutboxPublisher {
@@ -10,6 +11,9 @@ export class OutboxPublisher {
     if (!Number.isSafeInteger(leaseMs) || leaseMs < 100 || leaseMs > 300_000) throw new Error('Invalid outbox lease duration');
   }
   async pollOnce(): Promise<PublishResult> {
+    return withLogContext({ service: 'worker', source: 'outbox' }, () => this.poll());
+  }
+  private async poll(): Promise<PublishResult> {
     const token = crypto.randomUUID();
     const claimed = await this.orm.em.fork().transactional(async (em) => {
       await em.execute("SET LOCAL statement_timeout='10s'");
@@ -23,6 +27,9 @@ export class OutboxPublisher {
     });
     if (!claimed) return 'idle';
     const message = rehydrateOutbox(claimed);
+    const data = message.payload.data as Record<string, unknown> | undefined;
+    const identifiers = { correlationId: message.payload.correlationId, causationId: message.payload.causationId,
+      eventId: message.id, walletId: message.aggregateId, transactionId: data?.transactionId, providerId: data?.providerId };
     try {
       const payload = message.payload;
       if (payload.eventId !== message.id || payload.eventType !== message.eventType || payload.aggregateId !== message.aggregateId ||
@@ -35,8 +42,10 @@ export class OutboxPublisher {
       const updated = await this.orm.em.fork().execute<{ id: string }[]>(`UPDATE wagering.outbox_messages
         SET published_at=clock_timestamp(),lease_token=NULL,leased_until=NULL
         WHERE id=? AND lease_token=? AND published_at IS NULL RETURNING id`, [message.id, token]);
+      if (updated.length) logger.log('info', 'outbox_published', identifiers);
       return updated.length ? 'published' : 'superseded';
     } catch (error) {
+      logger.log('warn', 'outbox_publish_failed', { ...identifiers, code: safeErrorCode(error) });
       // If recording the retry also fails, the lease remains reclaimable after expiry.
       const [clock] = await this.orm.em.fork().execute<{ now: string }[]>('SELECT clock_timestamp() AS now');
       message.scheduleRetry(new Date(clock!.now));
@@ -45,8 +54,7 @@ export class OutboxPublisher {
         WHERE id=? AND lease_token=? AND published_at IS NULL RETURNING id`,
       [message.attempts, message.nextAttemptAt!, message.id, token]);
       if (!updated.length) return 'superseded';
-      console.warn(JSON.stringify({ event: 'outbox_retry', eventId: message.id, eventType: message.eventType,
-        attempt: message.attempts, code: error instanceof Error ? error.name : 'UNKNOWN_ERROR' }));
+      logger.log('warn', 'retry_scheduled', { ...identifiers, stage: 'outbox', attempt: message.attempts, code: safeErrorCode(error) });
       return 'retry';
     }
   }

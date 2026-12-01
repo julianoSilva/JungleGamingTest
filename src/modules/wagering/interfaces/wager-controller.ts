@@ -4,6 +4,7 @@ import { uuidParameter, transactionParameter } from '../../../shared/interfaces/
 import { ProcessWager } from '../application/process-wager';
 import { WAGER_TRANSACTION_READER, type WagerTransactionReader } from '../application/wager-transaction-reader';
 import { SUBMISSION_HTTP_STATUS } from './wager-http-contract';
+import { logContext } from '../../../shared/infrastructure/observability/logger';
 
 interface RequestHeaders { rawHeaders: string[]; headers: Record<string, string | string[] | undefined> }
 interface ResponseStatus { status(code: number): unknown; setHeader(name: string, value: string): unknown }
@@ -27,7 +28,7 @@ export class WagerController {
     const key = header(request, 'idempotency-key', true);
     const supplied = header(request, 'x-correlation-id');
     if (supplied !== undefined && !/^[!-~]{1,128}$/.test(supplied)) throw new ApplicationError('INVALID_INPUT', 'Invalid x-correlation-id header');
-    const correlationId = supplied ?? crypto.randomUUID();
+    const correlationId = supplied ?? logContext().correlationId ?? crypto.randomUUID();
     response.setHeader('X-Correlation-Id', correlationId);
     const result = await this.processWager.execute(body, key, { correlationId });
     response.status(SUBMISSION_HTTP_STATUS[result.status]);

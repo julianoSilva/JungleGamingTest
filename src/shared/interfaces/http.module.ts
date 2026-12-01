@@ -1,5 +1,7 @@
 import { Catch, HttpException, Module, type ArgumentsHost, type ExceptionFilter } from '@nestjs/common';
-import { APP_FILTER } from '@nestjs/core';
+import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
+import { HttpLogContext } from './http-log-context';
+import { logger, safeErrorCode } from '../infrastructure/observability/logger';
 import { ApplicationError } from '../application/application-error';
 import { DomainError } from '../domain/domain-error';
 import { HTTP_ERROR_STATUS } from './http-error-status';
@@ -9,6 +11,8 @@ class HttpErrorFilter implements ExceptionFilter {
   catch(error: unknown, host: ArgumentsHost) {
     const response = host.switchToHttp().getResponse();
     if (!response.getHeader('X-Correlation-Id')) response.setHeader('X-Correlation-Id', crypto.randomUUID());
+    logger.log('warn', 'processing_failed', { stage: 'http', code: safeErrorCode(error),
+      correlationId: response.getHeader('X-Correlation-Id') });
     if (error instanceof ApplicationError || error instanceof DomainError) {
       const statusCode = HTTP_ERROR_STATUS[error.code];
       return response.status(statusCode).json({ statusCode, code: error.code, message: error.message });
@@ -22,11 +26,9 @@ class HttpErrorFilter implements ExceptionFilter {
       return response.status(statusCode).json({ statusCode, code,
         message: statusCode === 404 ? 'Route not found' : statusCode < 500 ? 'Invalid HTTP request' : 'Internal server error' });
     }
-    console.error(JSON.stringify({ event: 'http_unhandled_error', name: error instanceof Error ? error.name : 'UnknownError',
-      correlationId: response.getHeader('X-Correlation-Id') }));
     return response.status(500).json({ statusCode: 500, code: 'INTERNAL_ERROR', message: 'Internal server error' });
   }
 }
 
-@Module({ providers: [{ provide: APP_FILTER, useClass: HttpErrorFilter }] })
+@Module({ providers: [{ provide: APP_FILTER, useClass: HttpErrorFilter }, { provide: APP_INTERCEPTOR, useClass: HttpLogContext }] })
 export class HttpModule {}

@@ -6,10 +6,14 @@ import { isRetryableTransactionError, throwStorageError } from '../../../shared/
 import { REFERENCE_RETRY_POLICY } from '../application/reference-retry-policy';
 import type { ProcessWager } from '../application/process-wager';
 import { savedProcessingResult } from './saved-processing-result';
+import { logger, safeErrorCode, withLogContext } from '../../../shared/infrastructure/observability/logger';
 
 export class ReferenceRetryWorker {
   constructor(private readonly orm: MikroORM, private readonly processor: ProcessWager) {}
   async pollOnce(): Promise<boolean> {
+    return withLogContext({ service: 'worker', source: 'reference' }, () => this.poll());
+  }
+  private async poll(): Promise<boolean> {
     // One candidate per wallet prevents a busy wallet's backlog from hiding other wallets.
     const candidates = await this.orm.em.fork().execute<{ id: string; walletId: string }[]>(`
       SELECT id,wallet_id AS "walletId" FROM (
@@ -22,8 +26,10 @@ export class ReferenceRetryWorker {
   }
   private async process(id: string, walletId: string): Promise<boolean> {
     for (let attempt = 1; attempt <= 3; attempt++) {
+      let completed: Record<string, unknown> | undefined;
+      let identifiers: Record<string, string> = { transactionId: id, walletId };
       try {
-        return await this.orm.em.fork().transactional(async (em) => {
+        const handled = await this.orm.em.fork().transactional(async (em) => {
           await em.execute("SET LOCAL lock_timeout='2s'"); await em.execute("SET LOCAL statement_timeout='10s'");
           await em.execute("SET LOCAL application_name='reference-worker'");
           // Match the normal processor's wallet-first order; never hold two wallet locks.
@@ -40,6 +46,7 @@ export class ReferenceRetryWorker {
           const [context] = await em.execute<{ correlationId: string | null }[]>(`SELECT payload->>'correlationId' AS "correlationId"
             FROM wagering.outbox_messages WHERE aggregate_id=? AND event_type='WagerTransactionPendingReference'
               AND payload->'data'->>'transactionId'=? ORDER BY occurred_at,id LIMIT 1`, [walletId, row.id]);
+          identifiers = { ...identifiers, correlationId: context?.correlationId ?? row.id, causationId: row.id, providerId: row.providerId };
           const expiresAt = row.referenceExpiresAt ?? new Date(row.createdAt.getTime() + REFERENCE_RETRY_POLICY.ttlMs);
           const changes = this.processor.resume(rehydrateWager(row), { wallet: rehydrateWallet(wallet),
             reference: reference ? rehydrateWager(reference) : null, reversalAlreadyProcessed, now },
@@ -55,11 +62,22 @@ export class ReferenceRetryWorker {
           }
           for (const event of changes.events) em.persist(em.create(OutboxEntity, newOutboxRecord(event)));
           await em.flush();
+          completed = { ...identifiers, kind: row.kind, status: row.status, attempt: row.referenceAttempts,
+            source: 'reference' };
           return true;
         }, { isolationLevel: IsolationLevel.READ_COMMITTED });
+        if (handled && completed) {
+          logger.log('info', 'reference_checked', completed);
+          if (completed.status === 'PENDING_REFERENCE') logger.log('info', 'retry_scheduled', { ...completed, stage: 'reference' });
+          else logger.log('info', 'wager_committed', completed);
+        }
+        return handled;
       } catch (error) {
-        if (isRetryableTransactionError(error) && attempt < 3) { await Bun.sleep(25 + Math.floor(Math.random() * 76)); continue; }
-        throwStorageError(error, 'reference_worker', { transactionId: id, walletId });
+        if (isRetryableTransactionError(error) && attempt < 3) {
+          logger.log('warn', 'retry_scheduled', { ...identifiers, stage: 'sql', attempt: attempt + 1, code: safeErrorCode(error) });
+          await Bun.sleep(25 + Math.floor(Math.random() * 76)); continue;
+        }
+        throwStorageError(error, 'reference_worker', identifiers);
       }
     }
     return false;

@@ -11,7 +11,7 @@ import type { WalletStore, OpeningRecords } from './wallet-store';
 export class WalletService {
   constructor(private readonly store: WalletStore) {}
 
-  async create(playerId: string, initialBalance: MoneyProps) {
+  async create(playerId: string, initialBalance: MoneyProps, correlationId?: string) {
     const balance = Money.from(initialBalance);
     const at = new Date();
     const wallet = Wallet.open({ id: crypto.randomUUID(), playerId, initialBalance: balance, at });
@@ -28,7 +28,7 @@ export class WalletService {
       const ledger = WalletLedgerEntry.create({ id: crypto.randomUUID(), walletId: wallet.id,
         transactionId: transaction.id, direction: 'CREDIT', money: balance,
         balanceBefore: Money.zero(wallet.currency), balanceAfter: balance, createdAt: at });
-      const context = { aggregateId: wallet.id, correlationId: wallet.id, causationId: transaction.id, occurredAt: at };
+      const context = { aggregateId: wallet.id, correlationId: correlationId ?? wallet.id, causationId: transaction.id, occurredAt: at };
       records.transaction = transaction;
       records.ledger = ledger;
       records.events = [

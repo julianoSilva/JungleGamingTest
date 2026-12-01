@@ -18,7 +18,7 @@ export class ProcessWager {
 
   execute(input: unknown, idempotencyKey: unknown, context: WagerExecutionContext) {
     const request = prepareWagerRequest(input, idempotencyKey);
-    return this.store.run(request, (state) => this.decide(request, state, context), context.delivery);
+    return this.store.run(request, (state) => this.decide(request, state, context), context.delivery, context);
   }
 
   private decide(request: PreparedWagerRequest, state: WagerProcessingState,

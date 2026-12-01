@@ -33,5 +33,6 @@ export interface WagerProcessingChanges {
  */
 export interface WagerProcessingStore {
   run(request: PreparedWagerRequest,
-    decide: (state: WagerProcessingState) => WagerProcessingChanges, delivery?: InboxDelivery): Promise<SubmissionResponse>;
+    decide: (state: WagerProcessingState) => WagerProcessingChanges, delivery?: InboxDelivery,
+    context?: { correlationId: string; causationId?: string }): Promise<SubmissionResponse>;
 }

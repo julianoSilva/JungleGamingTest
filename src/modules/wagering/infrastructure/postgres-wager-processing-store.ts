@@ -8,6 +8,7 @@ import { walletRecord, rehydrateWallet, rehydrateWager, newWagerRecord, ledgerRe
 import type { PreparedWagerRequest } from '../application/wager-request';
 import { submissionResponse, type SubmissionResponse } from '../application/processing-result';
 import { savedProcessingResult } from './saved-processing-result';
+import { logger, logContext, safeErrorCode, withLogContext } from '../../../shared/infrastructure/observability/logger';
 import type { InboxDelivery, WagerProcessingStore, WagerProcessingChanges, WagerProcessingState } from '../application/wager-processing-store';
 
 const MAX_TRANSACTION_ATTEMPTS = 3;
@@ -19,11 +20,19 @@ const IDENTITY_CONSTRAINTS = new Set([
 export class PostgresWagerProcessingStore implements WagerProcessingStore {
   constructor(private readonly orm: MikroORM) {}
 
-  async run(request: PreparedWagerRequest, decide: (state: WagerProcessingState) => WagerProcessingChanges, delivery?: InboxDelivery) {
+  async run(request: PreparedWagerRequest, decide: (state: WagerProcessingState) => WagerProcessingChanges, delivery?: InboxDelivery,
+    context?: { correlationId: string; causationId?: string }) {
+    return withLogContext({ correlationId: context?.correlationId ?? logContext().correlationId,
+      causationId: context?.causationId, messageId: delivery?.messageId,
+      walletId: request.payload.walletId, providerId: request.payload.providerId,
+      ...(delivery ? { service: 'worker' as const, source: 'sqs' } : {}) }, () => this.runRequest(request, decide, delivery));
+  }
+
+  private async runRequest(request: PreparedWagerRequest, decide: (state: WagerProcessingState) => WagerProcessingChanges, delivery?: InboxDelivery) {
     for (let attempt = 1; attempt <= MAX_TRANSACTION_ATTEMPTS; attempt++) {
       try {
         // A fresh identity map on every attempt prevents using state from a rolled-back transaction.
-        return await this.orm.em.fork().transactional(async (em) => {
+        const result = await this.orm.em.fork().transactional(async (em) => {
           await em.execute("SET LOCAL lock_timeout = '2s'");
           await em.execute("SET LOCAL statement_timeout = '10s'");
           await em.execute("SET LOCAL application_name = 'wager-processor'");
@@ -70,20 +79,32 @@ export class PostgresWagerProcessingStore implements WagerProcessingStore {
           // transactional() commits and evaluates deferred constraints before run() resolves.
           return this.finishInbox(em, submissionResponse(changes.result, false), delivery);
         }, { isolationLevel: IsolationLevel.READ_COMMITTED });
+        this.logResult(request, result);
+        return result;
       } catch (error) {
         if (error instanceof ApplicationError || error instanceof DomainError) throw error;
         if (isRetryableTransactionError(error) && attempt < MAX_TRANSACTION_ATTEMPTS) {
+          logger.log('warn', 'retry_scheduled', { stage: 'sql', attempt: attempt + 1, code: safeErrorCode(error),
+            walletId: request.payload.walletId, providerId: request.payload.providerId });
           await Bun.sleep(25 + Math.floor(Math.random() * 76));
           continue;
         }
         const constraint = error && typeof error === 'object' && 'constraint' in error ? error.constraint : undefined;
         if (databaseErrorCode(error) === '23505' && typeof constraint === 'string' && IDENTITY_CONSTRAINTS.has(constraint)) {
-          return this.resolveCollision(request, delivery);
+          const result = await this.resolveCollision(request, delivery);
+          this.logResult(request, result); return result;
         }
         throwStorageError(error, 'wager', { walletId: request.payload.walletId, providerId: request.payload.providerId });
       }
     }
     throw new Error('Transaction retry loop exhausted without an outcome');
+  }
+
+  private logResult(request: PreparedWagerRequest, result: SubmissionResponse) {
+    logger.log('info', result.idempotentReplay ? 'wager_replayed' : 'wager_committed', {
+      transactionId: result.transactionId, walletId: request.payload.walletId, providerId: request.payload.providerId,
+      kind: request.payload.kind, status: result.status, idempotentReplay: result.idempotentReplay,
+      source: logContext().source ?? 'http' });
   }
 
   private async resolveExisting(em: EntityManager, request: PreparedWagerRequest) {

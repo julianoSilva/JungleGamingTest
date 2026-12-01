@@ -2,6 +2,7 @@ import { Controller, Get, Injectable, Module, ServiceUnavailableException } from
 import { GetQueueUrlCommand, SQSClient } from '@aws-sdk/client-sqs';
 import { Pool } from 'pg';
 import { loadEnvironment } from '../config/environment';
+import { logger } from '../shared/infrastructure/observability/logger';
 
 @Injectable()
 class ReadinessService {
@@ -29,6 +30,7 @@ class ReadinessService {
       sqs: results.slice(1).every((result) => result.status === 'fulfilled'),
     };
     if (!checks.postgres || !checks.sqs) {
+      logger.log('warn', 'dependency_check_failed', { stage: !checks.postgres ? 'postgres' : 'sqs', code: 'STORAGE_UNAVAILABLE' });
       throw new ServiceUnavailableException({ status: 'not_ready', checks });
     }
     return { status: 'ready', checks };

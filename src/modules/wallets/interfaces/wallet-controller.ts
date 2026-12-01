@@ -4,6 +4,7 @@ import { DomainError } from '../../../shared/domain/domain-error';
 import { WalletService } from '../application/wallet-service';
 import { uuidParameter } from '../../../shared/interfaces/http-input';
 import { ReconcileWallet } from '../application/reconcile-wallet';
+import { logger, logContext } from '../../../shared/infrastructure/observability/logger';
 
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new ApplicationError('INVALID_INPUT', 'Expected a JSON object');
@@ -17,7 +18,7 @@ export class WalletController {
 
   @Post(':walletId/reconciliation')
   @HttpCode(200)
-  reconcile(@Param('walletId') walletId: string, @Body() body: unknown, @Query() query: Record<string, unknown>,
+  async reconcile(@Param('walletId') walletId: string, @Body() body: unknown, @Query() query: Record<string, unknown>,
     @Req() request: { rawHeaders: string[]; headers: Record<string, string | string[] | undefined> },
     @Res({ passthrough: true }) response: { setHeader(name: string, value: string): unknown }) {
     const count = request.rawHeaders.filter((value, index) => index % 2 === 0 && value.toLowerCase() === 'x-correlation-id').length;
@@ -25,12 +26,17 @@ export class WalletController {
     if (count > 1 || Array.isArray(supplied) || (supplied !== undefined && !/^[!-~]{1,128}$/.test(supplied))) {
       throw new ApplicationError('INVALID_INPUT', 'Invalid x-correlation-id header');
     }
-    response.setHeader('X-Correlation-Id', supplied ?? crypto.randomUUID());
+    const correlationId = supplied ?? logContext().correlationId ?? crypto.randomUUID();
+    response.setHeader('X-Correlation-Id', correlationId);
     const unparsedBody = body === undefined && (Number(request.headers['content-length'] ?? 0) > 0 || request.headers['transfer-encoding'] !== undefined);
     if (unparsedBody || Object.keys(query).length || (body !== undefined && Object.keys(object(body)).length)) {
       throw new ApplicationError('INVALID_INPUT', 'Reconciliation accepts no parameters or body fields');
     }
-    return this.reconciliation.execute(uuidParameter(walletId, 'walletId'));
+    const id = uuidParameter(walletId, 'walletId');
+    const report = await this.reconciliation.execute(id);
+    logger.log(report.consistent ? 'info' : 'warn', report.consistent ? 'reconciliation_completed' : 'reconciliation_discrepancy',
+      { correlationId, walletId: id, consistent: report.consistent, checkedEntries: report.checkedEntries });
+    return report;
   }
 
   @Post()
@@ -44,7 +50,7 @@ export class WalletController {
       throw new ApplicationError('INVALID_INPUT', 'Expected playerId and initialBalance with decimal-string amount and currency');
     }
     if (initial.currency !== 'BRL') throw new DomainError('CURRENCY_MISMATCH', 'Only BRL is supported by the API');
-    return this.wallets.create(playerId, { amount: initial.amount, currency: initial.currency });
+    return this.wallets.create(playerId, { amount: initial.amount, currency: initial.currency }, logContext().correlationId);
   }
   @Get(':walletId')
   get(@Param('walletId') walletId: string) { return this.wallets.get(uuidParameter(walletId, 'walletId')); }

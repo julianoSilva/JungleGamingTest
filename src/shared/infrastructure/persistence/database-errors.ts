@@ -1,4 +1,5 @@
 import { ApplicationError } from '../../application/application-error';
+import { logger, safeErrorCode } from '../observability/logger';
 
 export function databaseErrorCode(error: unknown): string {
   return error && typeof error === 'object' && 'code' in error && typeof error.code === 'string' ? error.code : '';
@@ -15,7 +16,7 @@ export function isTransientDatabaseError(error: unknown): boolean {
 export function throwStorageError(error: unknown, operation: string, identifiers: Record<string, string> = {}): never {
   const transient = isTransientDatabaseError(error);
   // ORM exception messages can contain financial SQL parameters. Log only safe fields.
-  console.error(JSON.stringify({ event: `${operation}_storage_error`, code: databaseErrorCode(error), transient, ...identifiers }));
+  logger.log('error', 'processing_failed', { stage: operation, code: safeErrorCode(error), transient, ...identifiers });
   throw new ApplicationError(transient ? 'STORAGE_UNAVAILABLE' : 'STORAGE_FAILURE',
     transient ? 'Storage is temporarily unavailable' : 'Storage operation failed');
 }

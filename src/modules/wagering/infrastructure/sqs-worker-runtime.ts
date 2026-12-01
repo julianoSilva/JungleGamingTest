@@ -10,6 +10,7 @@ import { SqsWagerConsumer } from './sqs-wager-consumer';
 import { ReferenceRetryWorker } from './reference-retry-worker';
 import { OutboxPublisher } from './outbox-publisher';
 import { runWorkerLoop } from '../../../shared/infrastructure/worker-loop';
+import { logger, withLogContext } from '../../../shared/infrastructure/observability/logger';
 
 export class SqsWorkerRuntime implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly controller = new AbortController();
@@ -38,30 +39,32 @@ export class SqsWorkerRuntime implements OnApplicationBootstrap, OnModuleDestroy
     } catch (error) { sqs.destroy(); await orm.close(true); throw error; }
   }
   onApplicationBootstrap() {
-    this.task ??= Promise.all([this.consumer.run(this.controller.signal),
+    this.task ??= withLogContext({ service: 'worker' }, () => Promise.all([this.consumer.run(this.controller.signal),
       ...(this.background ? [runWorkerLoop('reference_retry', () => this.background!.references.pollOnce(), this.controller.signal),
         runWorkerLoop('outbox_publisher', async () => await this.background!.outbox.pollOnce() !== 'idle', this.controller.signal)] : []),
-    ]).then(() => {});
+    ])).then(() => {});
   }
-  onModuleDestroy() { this.shutdown ??= this.stop(); return this.shutdown; }
+  onModuleDestroy() { this.shutdown ??= withLogContext({ service: 'worker' }, () => this.stop()); return this.shutdown; }
   private async stop() {
+    logger.log('info', 'worker_shutdown', { phase: 'begin' });
     this.controller.abort();
     const grace = this.shutdownOptions.graceMs ?? 25_000;
     const cleanup = this.shutdownOptions.cleanupMs ?? 5000;
     if (!await this.within(this.task ?? Promise.resolve(), grace, 'drain')) {
-      console.warn(JSON.stringify({ event: 'sqs_forced_shutdown' }));
+      logger.log('warn', 'worker_shutdown', { phase: 'forced' });
       await this.within(this.consumer.releaseInFlight(), cleanup, 'release');
     }
     this.sqs.destroy();
     await this.within(this.orm.close(true), cleanup, 'database_close');
+    logger.log('info', 'worker_shutdown', { phase: 'end' });
   }
   private async within(task: Promise<unknown>, milliseconds: number, phase: string): Promise<boolean> {
     let timer: ReturnType<typeof setTimeout> | undefined;
     try {
       return await Promise.race([
-        task.then(() => true, () => { console.warn(JSON.stringify({ event: 'sqs_shutdown_failure', phase })); return false; }),
+        task.then(() => true, () => { logger.log('warn', 'worker_shutdown', { phase, status: 'failed' }); return false; }),
         new Promise<false>((resolve) => { timer = setTimeout(() => {
-          console.warn(JSON.stringify({ event: 'sqs_shutdown_timeout', phase })); resolve(false);
+          logger.log('warn', 'worker_shutdown', { phase, status: 'timeout' }); resolve(false);
         }, milliseconds); }),
       ]);
     } finally { clearTimeout(timer); }
