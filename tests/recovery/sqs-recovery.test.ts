@@ -223,6 +223,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL || !process.env.TEST_SQS_ENDPOINT
     const settings = { DATABASE_URL: fixture.url, SQS_ENDPOINT: fixture.endpoint,
       SQS_INPUT_QUEUE_NAME: fixture.inputUrl.split('/').at(-1)!, SQS_DLQ_NAME: fixture.dlqUrl.split('/').at(-1)!,
       SQS_EVENTS_QUEUE_NAME: fixture.eventsUrl.split('/').at(-1)!,
+      WORKER_METRICS_PORT: '0',
       AWS_REGION: 'us-east-1', AWS_ACCESS_KEY_ID: 'test', AWS_SECRET_ACCESS_KEY: 'test' };
     const previous = Object.fromEntries(Object.keys(settings).map((key) => [key, process.env[key]]));
     let runtime: SqsWorkerRuntime;

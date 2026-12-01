@@ -9,6 +9,7 @@ import type { PreparedWagerRequest } from '../application/wager-request';
 import { submissionResponse, type SubmissionResponse } from '../application/processing-result';
 import { savedProcessingResult } from './saved-processing-result';
 import { logger, logContext, safeErrorCode, withLogContext } from '../../../shared/infrastructure/observability/logger';
+import { metrics } from '../../../shared/infrastructure/observability/metrics';
 import type { InboxDelivery, WagerProcessingStore, WagerProcessingChanges, WagerProcessingState } from '../application/wager-processing-store';
 
 const MAX_TRANSACTION_ATTEMPTS = 3;
@@ -30,6 +31,8 @@ export class PostgresWagerProcessingStore implements WagerProcessingStore {
 
   private async runRequest(request: PreparedWagerRequest, decide: (state: WagerProcessingState) => WagerProcessingChanges, delivery?: InboxDelivery) {
     for (let attempt = 1; attempt <= MAX_TRANSACTION_ATTEMPTS; attempt++) {
+      if (attempt > 1) metrics.retry('sql');
+      let duplicateLayer: 'inbox' | 'transaction' = 'transaction';
       try {
         // A fresh identity map on every attempt prevents using state from a rolled-back transaction.
         const result = await this.orm.em.fork().transactional(async (em) => {
@@ -37,6 +40,7 @@ export class PostgresWagerProcessingStore implements WagerProcessingStore {
           await em.execute("SET LOCAL statement_timeout = '10s'");
           await em.execute("SET LOCAL application_name = 'wager-processor'");
           const processedInbox = await this.claimInbox(em, delivery);
+          if (processedInbox) duplicateLayer = 'inbox';
           const replay = await this.resolveExisting(em, request);
           if (replay) return this.finishInbox(em, replay, delivery);
           if (processedInbox) throw new ApplicationError('STORAGE_FAILURE', 'Processed inbox has no matching transaction');
@@ -80,8 +84,10 @@ export class PostgresWagerProcessingStore implements WagerProcessingStore {
           return this.finishInbox(em, submissionResponse(changes.result, false), delivery);
         }, { isolationLevel: IsolationLevel.READ_COMMITTED });
         this.logResult(request, result);
+        this.observeResult(request, result, duplicateLayer);
         return result;
       } catch (error) {
+        metrics.lockConflict('wager', databaseErrorCode(error));
         if (error instanceof ApplicationError || error instanceof DomainError) throw error;
         if (isRetryableTransactionError(error) && attempt < MAX_TRANSACTION_ATTEMPTS) {
           logger.log('warn', 'retry_scheduled', { stage: 'sql', attempt: attempt + 1, code: safeErrorCode(error),
@@ -92,12 +98,18 @@ export class PostgresWagerProcessingStore implements WagerProcessingStore {
         const constraint = error && typeof error === 'object' && 'constraint' in error ? error.constraint : undefined;
         if (databaseErrorCode(error) === '23505' && typeof constraint === 'string' && IDENTITY_CONSTRAINTS.has(constraint)) {
           const result = await this.resolveCollision(request, delivery);
-          this.logResult(request, result); return result;
+          this.logResult(request, result.response); this.observeResult(request, result.response, result.layer); return result.response;
         }
         throwStorageError(error, 'wager', { walletId: request.payload.walletId, providerId: request.payload.providerId });
       }
     }
     throw new Error('Transaction retry loop exhausted without an outcome');
+  }
+
+  private observeResult(request: PreparedWagerRequest, result: SubmissionResponse, layer: 'inbox' | 'transaction') {
+    const source = logContext().source ?? 'http';
+    if (result.idempotentReplay) metrics.replay(source, layer);
+    else metrics.committed(source, request.payload.kind, result.status);
   }
 
   private logResult(request: PreparedWagerRequest, result: SubmissionResponse) {
@@ -128,10 +140,10 @@ export class PostgresWagerProcessingStore implements WagerProcessingStore {
       return await this.orm.em.fork().transactional(async (em) => {
         await em.execute("SET LOCAL statement_timeout = '10s'");
         await em.execute("SET LOCAL lock_timeout = '2s'");
-        await this.claimInbox(em, delivery);
+        const processed = await this.claimInbox(em, delivery);
         const result = await this.resolveExisting(em, request);
         if (!result) throw new ApplicationError('STORAGE_UNAVAILABLE', 'Transaction identity could not be resolved; retry the same request');
-        return this.finishInbox(em, result, delivery);
+        return { response: await this.finishInbox(em, result, delivery), layer: processed ? 'inbox' as const : 'transaction' as const };
       }, { isolationLevel: IsolationLevel.READ_COMMITTED });
     } catch (error) {
       if (error instanceof ApplicationError || error instanceof DomainError) throw error;

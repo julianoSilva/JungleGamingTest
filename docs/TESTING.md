@@ -21,6 +21,7 @@ bun run test:system
 | PostgreSQL schema and HTTP | Database-enforced financial invariants, atomic failures, validation, historical lookups, and HTTP behavior |
 | Reconciliation | Exact opening/empty/mixed-operation totals, signed and oversized diagnostic differences, read-only discrepancies, validation/storage errors, bounded SQL timeout, and snapshot consistency under concurrent commits |
 | Structured logging | Context isolation, redaction, post-commit/replay/rollback semantics, retry/ACK/DLQ distinctions, durable correlation, discrepancy warnings, sanitized bootstrap failures, and financial safety when both log outputs fail |
+| Metrics | Post-commit counting, exclusive duplicate layers, durable retry/confirmation semantics, bounded labels, concurrent gauge snapshots, exporter failures/cleanup, publication fencing, and independent real worker counters/reset on restart |
 | Independent financial sequences | Three reproducible seeds, 75 mixed operations each, integer-cent balance/ledger oracle, historical replays, conflicts, event cardinality |
 | Three-process concurrency | 50 duplicate requests, competing bets, wallet independence, durable restart and lost-response replay |
 | SQS recovery/fleet | Atomic inbox, post-commit acknowledgement, DLQ, visibility races, uncertain confirmations, process death and bounded shutdown |

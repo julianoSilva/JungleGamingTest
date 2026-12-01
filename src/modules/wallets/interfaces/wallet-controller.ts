@@ -5,6 +5,7 @@ import { WalletService } from '../application/wallet-service';
 import { uuidParameter } from '../../../shared/interfaces/http-input';
 import { ReconcileWallet } from '../application/reconcile-wallet';
 import { logger, logContext } from '../../../shared/infrastructure/observability/logger';
+import { metrics } from '../../../shared/infrastructure/observability/metrics';
 
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new ApplicationError('INVALID_INPUT', 'Expected a JSON object');
@@ -33,7 +34,8 @@ export class WalletController {
       throw new ApplicationError('INVALID_INPUT', 'Reconciliation accepts no parameters or body fields');
     }
     const id = uuidParameter(walletId, 'walletId');
-    const report = await this.reconciliation.execute(id);
+    const report = await this.reconciliation.execute(id).catch(error => { metrics.reconcile('error'); throw error; });
+    metrics.reconcile(report.consistent ? 'consistent' : 'discrepancy');
     logger.log(report.consistent ? 'info' : 'warn', report.consistent ? 'reconciliation_completed' : 'reconciliation_discrepancy',
       { correlationId, walletId: id, consistent: report.consistent, checkedEntries: report.checkedEntries });
     return report;

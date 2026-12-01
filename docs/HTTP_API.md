@@ -15,6 +15,7 @@ Run `bun run dev` after applying migrations and provisioning local queues. Authe
 | GET | `/providers/:providerId/wagering/transactions/:externalTransactionId` | Historical transaction by provider/external identity; 200 |
 | GET | `/health/live` | Process liveness |
 | GET | `/health/ready` | PostgreSQL and configured SQS queue readiness; 200 or 503 |
+| GET | `/metrics` | Process observations plus snapshot-consistent database gauges in Prometheus text; 200 or sanitized 503 |
 
 ## Reconcile a wallet
 
@@ -37,7 +38,7 @@ Invoke-RestMethod -Method Post -Uri "http://localhost:3000/wallets/$($wallet.id)
 
 The difference is stored minus calculated, serialized exactly with two decimal places, including a negative sign when needed. All ledger credits/debits count, including opening funding. An existing empty wallet returns zero balances and checkedEntries 0; a missing wallet returns 404 WALLET_NOT_FOUND. Both consistent and inconsistent reports return 200, with consistent false identifying a discrepancy. Invalid parameters return 400; storage errors return sanitized 500/503 errors, never partial reports.
 
-Wallet, ledger sum, and count share one read-only PostgreSQL statement snapshot without wallet write locks. The query timeout is five seconds; ORM pool acquisition is bounded at five seconds. Shared logging records discrepancies without monetary amounts; metrics follow in MVP-11.4. See [OBSERVABILITY_CONTRACT.md](OBSERVABILITY_CONTRACT.md).
+Wallet, ledger sum, and count share one read-only PostgreSQL statement snapshot without wallet write locks. The query timeout is five seconds; ORM pool acquisition is bounded at five seconds. Shared logging records discrepancies without monetary amounts, and metrics count completed discrepancy checks. See [OBSERVABILITY_CONTRACT.md](OBSERVABILITY_CONTRACT.md) and [METRICS.md](METRICS.md).
 
 ## Submit a wager
 

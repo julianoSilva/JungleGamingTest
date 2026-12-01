@@ -7,6 +7,8 @@ import { REFERENCE_RETRY_POLICY } from '../application/reference-retry-policy';
 import type { ProcessWager } from '../application/process-wager';
 import { savedProcessingResult } from './saved-processing-result';
 import { logger, safeErrorCode, withLogContext } from '../../../shared/infrastructure/observability/logger';
+import { metrics } from '../../../shared/infrastructure/observability/metrics';
+import { databaseErrorCode } from '../../../shared/infrastructure/persistence/database-errors';
 
 export class ReferenceRetryWorker {
   constructor(private readonly orm: MikroORM, private readonly processor: ProcessWager) {}
@@ -25,7 +27,9 @@ export class ReferenceRetryWorker {
     return false;
   }
   private async process(id: string, walletId: string): Promise<boolean> {
+    const started = performance.now();
     for (let attempt = 1; attempt <= 3; attempt++) {
+      if (attempt > 1) metrics.retry('sql');
       let completed: Record<string, unknown> | undefined;
       let identifiers: Record<string, string> = { transactionId: id, walletId };
       try {
@@ -67,16 +71,23 @@ export class ReferenceRetryWorker {
           return true;
         }, { isolationLevel: IsolationLevel.READ_COMMITTED });
         if (handled && completed) {
+          metrics.processing('reference', String(completed.status).toLowerCase(), (performance.now() - started) / 1000);
           logger.log('info', 'reference_checked', completed);
-          if (completed.status === 'PENDING_REFERENCE') logger.log('info', 'retry_scheduled', { ...completed, stage: 'reference' });
-          else logger.log('info', 'wager_committed', completed);
+          if (completed.status === 'PENDING_REFERENCE') {
+            metrics.retry('reference'); logger.log('info', 'retry_scheduled', { ...completed, stage: 'reference' });
+          } else {
+            metrics.committed('reference', String(completed.kind), String(completed.status));
+            logger.log('info', 'wager_committed', completed);
+          }
         }
         return handled;
       } catch (error) {
+        metrics.lockConflict('reference', databaseErrorCode(error));
         if (isRetryableTransactionError(error) && attempt < 3) {
           logger.log('warn', 'retry_scheduled', { ...identifiers, stage: 'sql', attempt: attempt + 1, code: safeErrorCode(error) });
           await Bun.sleep(25 + Math.floor(Math.random() * 76)); continue;
         }
+        metrics.processing('reference', 'error', (performance.now() - started) / 1000);
         throwStorageError(error, 'reference_worker', identifiers);
       }
     }

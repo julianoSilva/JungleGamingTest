@@ -1,5 +1,6 @@
 export interface Environment {
   port: number;
+  workerMetricsPort: number;
   databaseUrl: string;
   awsRegion: string;
   sqsEndpoint: string | undefined;
@@ -20,8 +21,13 @@ export function loadEnvironment(env: NodeJS.ProcessEnv = process.env): Environme
     throw new Error('PORT must be an integer between 1 and 65535');
   }
   if (env.SQS_ENDPOINT) new URL(env.SQS_ENDPOINT);
+  const workerMetricsPort = Number(env.WORKER_METRICS_PORT ?? '3001');
+  if (!Number.isInteger(workerMetricsPort) || workerMetricsPort < 0 || workerMetricsPort > 65535) {
+    throw new Error('WORKER_METRICS_PORT must be an integer between 0 and 65535');
+  }
   return {
     port,
+    workerMetricsPort,
     databaseUrl,
     awsRegion: env.AWS_REGION ?? 'us-east-1',
     sqsEndpoint: env.SQS_ENDPOINT,

@@ -10,15 +10,26 @@ import { prepareWagerRequest, type PreparedWagerRequest } from './wager-request'
 import type { WagerRejectionCode, ProcessingResult } from './processing-result';
 import { planReferenceRetry } from './reference-retry-policy';
 import type { InboxDelivery, WagerProcessingChanges, WagerProcessingState, WagerProcessingStore } from './wager-processing-store';
+import type { WagerExecutionObserver } from './wager-execution-observer';
 
 export interface WagerExecutionContext { readonly correlationId: string; readonly causationId?: string; readonly delivery?: InboxDelivery }
 
 export class ProcessWager {
-  constructor(private readonly store: WagerProcessingStore, private readonly newId: () => string = () => crypto.randomUUID()) {}
+  constructor(private readonly store: WagerProcessingStore, private readonly newId: () => string = () => crypto.randomUUID(),
+    private readonly observer?: WagerExecutionObserver) {}
 
   execute(input: unknown, idempotencyKey: unknown, context: WagerExecutionContext) {
-    const request = prepareWagerRequest(input, idempotencyKey);
-    return this.store.run(request, (state) => this.decide(request, state, context), context.delivery, context);
+    const started = performance.now();
+    const observe = (outcome: string) => {
+      try { this.observer?.processing(context.delivery ? 'sqs' : 'http', outcome, (performance.now() - started) / 1000); }
+      catch { /* Telemetry cannot change financial outcomes. */ }
+    };
+    try {
+      const request = prepareWagerRequest(input, idempotencyKey);
+      return this.store.run(request, (state) => this.decide(request, state, context), context.delivery, context).then(result => {
+        observe(result.idempotentReplay ? 'replayed' : result.status.toLowerCase()); return result;
+      }, error => { observe('error'); throw error; });
+    } catch (error) { observe('error'); throw error; }
   }
 
   private decide(request: PreparedWagerRequest, state: WagerProcessingState,

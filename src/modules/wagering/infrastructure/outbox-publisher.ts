@@ -3,6 +3,7 @@ import { SendMessageCommand, type SQSClient } from '@aws-sdk/client-sqs';
 import { OutboxEntity } from '../../../shared/infrastructure/persistence/entities';
 import { rehydrateOutbox } from '../../../shared/infrastructure/persistence/mappers';
 import { logger, safeErrorCode, withLogContext } from '../../../shared/infrastructure/observability/logger';
+import { metrics } from '../../../shared/infrastructure/observability/metrics';
 
 export type PublishResult = 'idle' | 'published' | 'retry' | 'superseded';
 export class OutboxPublisher {
@@ -37,12 +38,15 @@ export class OutboxPublisher {
         throw new Error('Invalid integration-event envelope');
       }
       // Claim is already committed; never hold a financial SQL transaction over broker I/O.
-      await this.sqs.send(new SendMessageCommand({ QueueUrl: this.queueUrl, MessageBody: JSON.stringify(payload),
-        MessageGroupId: message.aggregateId, MessageDeduplicationId: message.id }), { requestTimeout: 5000 });
-      const updated = await this.orm.em.fork().execute<{ id: string }[]>(`UPDATE wagering.outbox_messages
+      try {
+        await this.sqs.send(new SendMessageCommand({ QueueUrl: this.queueUrl, MessageBody: JSON.stringify(payload),
+          MessageGroupId: message.aggregateId, MessageDeduplicationId: message.id }), { requestTimeout: 5000 });
+        metrics.send('confirmed');
+      } catch (error) { metrics.send('error'); throw error; }
+      const updated = await this.orm.em.fork().execute<{ id: string; delay: string }[]>(`UPDATE wagering.outbox_messages
         SET published_at=clock_timestamp(),lease_token=NULL,leased_until=NULL
-        WHERE id=? AND lease_token=? AND published_at IS NULL RETURNING id`, [message.id, token]);
-      if (updated.length) logger.log('info', 'outbox_published', identifiers);
+        WHERE id=? AND lease_token=? AND published_at IS NULL RETURNING id,extract(epoch FROM (published_at-occurred_at)) AS delay`, [message.id, token]);
+      if (updated.length) { metrics.published(Number(updated[0]!.delay)); logger.log('info', 'outbox_published', identifiers); }
       return updated.length ? 'published' : 'superseded';
     } catch (error) {
       logger.log('warn', 'outbox_publish_failed', { ...identifiers, code: safeErrorCode(error) });
@@ -54,6 +58,7 @@ export class OutboxPublisher {
         WHERE id=? AND lease_token=? AND published_at IS NULL RETURNING id`,
       [message.attempts, message.nextAttemptAt!, message.id, token]);
       if (!updated.length) return 'superseded';
+      metrics.retry('outbox');
       logger.log('warn', 'retry_scheduled', { ...identifiers, stage: 'outbox', attempt: message.attempts, code: safeErrorCode(error) });
       return 'retry';
     }

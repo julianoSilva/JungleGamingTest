@@ -5,6 +5,7 @@ import { WalletEntity, WagerEntity, LedgerEntity, OutboxEntity, type LedgerRecor
 import { walletRecord, newWagerRecord, ledgerRecord, newOutboxRecord, rehydrateWallet, rehydrateLedger } from '../../../shared/infrastructure/persistence/mappers';
 import type { OpeningRecords, WalletStore } from '../application/wallet-store';
 import { logger, logContext } from '../../../shared/infrastructure/observability/logger';
+import { metrics } from '../../../shared/infrastructure/observability/metrics';
 
 export class PostgresWalletStore implements WalletStore {
   constructor(private readonly orm: MikroORM) {}
@@ -27,6 +28,7 @@ export class PostgresWalletStore implements WalletStore {
       if (records.transaction) logger.log('info', 'wager_committed', { source: 'opening',
         correlationId: logContext().correlationId ?? records.wallet.id, walletId: records.wallet.id,
         transactionId: records.transaction.id, providerId: '__internal__', kind: 'OPENING', status: 'PROCESSED', idempotentReplay: false });
+      if (records.transaction) metrics.committed('opening', 'OPENING', 'PROCESSED');
     } catch (error) {
       const constraint = (error as { constraint?: string }).constraint;
       if (constraint === 'wallets_player_id_currency_key') {

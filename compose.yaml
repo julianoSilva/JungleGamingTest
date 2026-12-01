@@ -60,6 +60,8 @@ services:
     environment: *app-environment
     command: ["bun", "src/worker.ts"]
     stop_grace_period: 40s
+    ports:
+      - "127.0.0.1::3001"
     depends_on:
       setup:
         condition: service_completed_successfully

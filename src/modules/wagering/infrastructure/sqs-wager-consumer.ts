@@ -6,6 +6,7 @@ import type { ProcessWager } from '../application/process-wager';
 import { parseSqsWagerMessage } from '../interfaces/sqs-wager-message';
 import { SqsReceipt } from './sqs-receipt';
 import { logger, safeErrorCode, withLogContext } from '../../../shared/infrastructure/observability/logger';
+import { metrics } from '../../../shared/infrastructure/observability/metrics';
 
 export interface ConsumerOptions {
   inputQueueUrl: string; dlqUrl: string;
@@ -85,7 +86,9 @@ export class SqsWagerConsumer {
       } catch (error) {
         // The broker may already have deleted it. Do not create a DLQ copy of a committed outcome.
         logger.log('warn', 'sqs_ack_failed', { ...identifiers, code: this.code(error) });
-        if (await receipt.retry(1).catch(() => false)) logger.log('warn', 'retry_scheduled', { ...identifiers, stage: 'sqs' });
+        if (await receipt.retry(1).catch(() => false)) {
+          metrics.retry('sqs'); logger.log('warn', 'retry_scheduled', { ...identifiers, stage: 'sqs' });
+        }
         return 'retry';
       }
       logger.log('info', 'sqs_acknowledged', { ...identifiers, status: result.status, idempotentReplay: result.idempotentReplay });
@@ -100,6 +103,7 @@ export class SqsWagerConsumer {
         return await receipt.acknowledge() ? 'dlq' : 'retry';
       }
       if (await receipt.retry(Math.min(this.retryMaximum, 2 ** Math.min(Math.max(count - 1, 0), 9)))) {
+        metrics.retry('sqs');
         logger.log('warn', 'retry_scheduled', { ...identifiers, stage: 'sqs', attempt: count, code: this.code(error) });
       }
       return 'retry';
@@ -112,6 +116,7 @@ export class SqsWagerConsumer {
       MessageGroupId: message.Attributes?.MessageGroupId ?? 'invalid-message', MessageDeduplicationId: message.MessageId ?? crypto.randomUUID(),
       MessageAttributes: { FailureCode: { DataType: 'String', StringValue: code } } }), { requestTimeout: 5000 });
     logger.log('warn', 'dlq_send_confirmed', { ...identifiers, code });
+    metrics.deadLetter(code);
   }
   private code(error: unknown): string {
     return safeErrorCode(error);

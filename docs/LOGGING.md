@@ -1,6 +1,6 @@
 # Structured operational logging
 
-MVP-11.3 uses one shared JSON logger for HTTP processing, database failures, SQS intake/receipts, pending-reference checks, outbox publication, reconciliation, readiness failures, and worker shutdown. API and worker bootstrap/framework logs use the same format. Metrics/export remain MVP-11.4.
+MVP-11.3 uses one shared JSON logger for HTTP processing, database failures, SQS intake/receipts, pending-reference checks, outbox publication, reconciliation, readiness failures, and worker shutdown. API and worker bootstrap/framework logs use the same format. [Metrics/export](METRICS.md) complement these records in MVP-11.4.
 
 Each record is one JSON line. Normal output, including warning/error records, goes to stdout; the level field determines severity. If that sink throws, a minimal observability_failed record is attempted on stderr. Failure of either or both outputs is swallowed so observability cannot change financial processing or broker acknowledgement. This is best-effort operational output, not a durable audit ledger: a process killed between commit and logging may omit a record.
 
