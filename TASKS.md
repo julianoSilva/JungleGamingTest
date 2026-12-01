@@ -10,12 +10,12 @@
 - [x] **MVP-08 — HTTP API:** submission and both transaction lookups use the shared processor/read port, with strict validation, exact saved replay, consistent status/error mapping, correlation headers, and real PostgreSQL HTTP tests plus HTTP/SQS identity verification.
 - [x] **MVP-09 — SQS consumption:** atomic inbox, post-commit acknowledgement, retry/DLQ, visibility and crash recovery pass; three-process fleet tests and serialized receipts/bounded shutdown hardening complete Step 7.
 - [x] **MVP-10 — Asynchronous workers:** durable reference continuation shares financial decisions and wallet locking; concurrent outbox publishers use expiring token-fenced leases, stable event IDs, and persistent backoff. Real PostgreSQL/LocalStack tests cover atomic rollback, competing workers, and publisher process crashes.
-- [ ] **MVP-11 — Reconciliation and observability:** complete MVP-11.1 through MVP-11.5 below: consistent reconciliation, structured processing logs, metrics, and operational verification.
+- [x] **MVP-11 — Reconciliation and observability:** MVP-11.1 through MVP-11.5 complete: snapshot-consistent reconciliation, safe structured logs, process metrics/durable gauges, and combined operational acceptance with database/broker failure recovery.
 - [ ] **MVP-12 — Acceptance and delivery:** complete MVP-12.1 through MVP-12.5 below: requirements coverage, full-runtime acceptance, reproducible demonstration, documentation, and final verification.
 
 Task IDs follow the original proposed implementation order and remain stable when tasks are completed. MVP-06 and MVP-07 must be delivered together before financial processing is exposed.
 
-Completed: **MVP-01 through MVP-10, Step 5.5, and MVP-11.1 through MVP-11.4**. Next is MVP-11.5 operational integration verification, followed by MVP-12 acceptance and delivery. Authentication begins only after both milestones are complete; its separate AUTH task sequence is below.
+Completed: **MVP-01 through MVP-11 and Step 5.5**. Next is MVP-12.1 requirements and acceptance audit, followed by the remaining MVP-12 delivery tasks. Authentication begins only after MVP-12 is complete and verified; its separate AUTH task sequence is below.
 
 First vertical slice: create funded wallet → submit idempotent BET → persist ledger/outbox → reconcile balance.
 
@@ -35,7 +35,7 @@ Work through these steps one at a time, completing and verifying each before sta
 7. [x] **SQS consumption hardening (MVP-09):** three continuous consumer processes verify duplicate/competing deliveries; serialized receipt controls suppress stale actions after release; bounded/idempotent shutdown handles hung handlers/open SQL transactions; tests cover heartbeat/ACK/release races and uncertain ACK/DLQ confirmations. Compose worker stop grace is 40 seconds. Baseline consumer recovery remains covered by Step 5.5.
 8. [x] **Recovery workers (MVP-10):** durable reference retries preserve identity/deadline and complete under wallet locks; leased concurrent outbox publishers recover after failures and process death, preserving event IDs. Both run alongside SQS intake with bounded shutdown. PostgreSQL/LocalStack verification covers replay after resolution, competing workers, busy wallets, expiry, atomic failure rollback, broker backoff, stale lease fencing, and publisher kills before/after send.
 
-Then finish the MVP-11 and MVP-12 subtasks below before beginning AUTH-01. Next: **MVP-11.5 — Operational integration verification**.
+MVP-11 is complete. Finish the MVP-12 subtasks below before beginning AUTH-01. Next: **MVP-12.1 — Requirements and acceptance audit**.
 
 ## MVP-11 execution tasks — Reconciliation and observability
 
@@ -49,7 +49,7 @@ Complete these tasks in order. Keep the implementation small: a reconciliation u
 
 4. [x] **MVP-11.4 — Metrics instrumentation and export:** implemented bounded-label Prometheus counters/histograms for committed statuses, exclusive inbox/transaction replay, actual SQL retries, confirmed/durable retry schedules, DLQ confirmation, lock conflicts, processing duration, publication delay, and reconciliation. API /metrics and a separate worker listener expose process observations plus scrape-local, snapshot-consistent durable gauges using an independent bounded PostgreSQL pool. Tests cover failure/rollback/replay, reference retries/completion, delayed/leased backlog, failed and uncertain sends, fenced publication, discrepancy observations, concurrent scrapes, sanitized 503/query deadlines, failed instrumentation, listener cleanup, and independent actual worker processes/reset on restart. Configuration and aggregation guidance are in [METRICS.md](docs/METRICS.md).
 
-5. [ ] **MVP-11.5 — Operational integration verification:** verify reconciliation, logs, metrics, liveness, and readiness together during normal traffic, duplicates, contention, broker/database failures, and recovery. Confirm liveness remains independent of dependency health and readiness returns bounded, sanitized failures. Verify instrumentation failures cannot silently alter financial outcomes. Document metric scope/reset behavior across process restarts and example diagnosis using logs plus backlog/lag. **Done when:** targeted operational tests and the full system suite pass, observability usage is documented, and MVP-11's acceptance criteria are satisfied.
+5. [x] **MVP-11.5 — Operational integration verification:** nine combined API/worker tests verify contention/replay, reconciliation, logs/metrics, broker outage/recovery, idle database loss/reconnection, worker recovery, hard SDK deadlines, missing queues, discrepancy signals, and simultaneous observability failures. Fixed idle pg Pool error handling, enforced SQS request deadlines, and routed ORM/Knex diagnostics through safe JSON logging. All nine targeted tests and the complete 393-test system suite pass, including strict type checking. Metric scope/reset behavior and operational diagnosis are documented in [OPERATIONAL_ACCEPTANCE.md](docs/OPERATIONAL_ACCEPTANCE.md), [METRICS.md](docs/METRICS.md), and [LOGGING.md](docs/LOGGING.md). MVP-11 acceptance is satisfied; delivery acceptance remains MVP-12.
 
 ## MVP-12 execution tasks — Acceptance and delivery
 

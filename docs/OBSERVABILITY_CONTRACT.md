@@ -1,6 +1,6 @@
 # Reconciliation and observability contract — version 1
 
-MVP-11.1 fixes the behavior below. MVP-11.2 implements the read-only reconciliation endpoint, MVP-11.3 implements [shared logging](LOGGING.md), and MVP-11.4 implements [metrics instrumentation/export](METRICS.md), including discrepancy counters. Combined operational acceptance is MVP-11.5. Authentication follows completion of MVP-11 and MVP-12.
+MVP-11.1 fixes the behavior below. MVP-11.2 implements the read-only reconciliation endpoint, MVP-11.3 implements [shared logging](LOGGING.md), and MVP-11.4 implements [metrics instrumentation/export](METRICS.md), including discrepancy counters. [Combined operational acceptance](OPERATIONAL_ACCEPTANCE.md) completes MVP-11.5. Authentication follows completion of MVP-12.
 
 ## Reconciliation HTTP contract
 

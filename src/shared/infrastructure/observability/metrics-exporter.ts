@@ -8,6 +8,8 @@ export class MetricsExporter {
   constructor(databaseUrl: string, private readonly observations: OperationalMetrics = metrics) {
     this.pool = new Pool({ connectionString: databaseUrl, max: 2, connectionTimeoutMillis: 2000,
       statement_timeout: 2000, query_timeout: 2500, idleTimeoutMillis: 10_000 });
+    this.pool.on('error', error => logger.log('warn', 'dependency_check_failed',
+      { stage: 'metrics_pool', code: safeErrorCode(error) }));
   }
   get contentType() { return this.observations.registry.contentType; }
   async scrape(): Promise<string> {

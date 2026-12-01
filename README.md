@@ -12,7 +12,7 @@ See the [HTTP API and examples](docs/HTTP_API.md), [processing contract](docs/PR
 
 Use `bun run test:system` for complete verification with required service settings; see [testing instructions and coverage](docs/TESTING.md). This command fails if infrastructure settings are missing, so it cannot silently produce a unit-only acceptance run.
 
-MVP-11.1 defines the [reconciliation and observability contract](docs/OBSERVABILITY_CONTRACT.md). Read-only wallet reconciliation, [shared structured logging](docs/LOGGING.md), and [API/worker metrics](docs/METRICS.md) are implemented. Combined operational verification follows in MVP-11.5.
+Read-only wallet reconciliation, [shared structured logging](docs/LOGGING.md), and [API/worker metrics](docs/METRICS.md) complete MVP-11. [Combined operational acceptance and diagnosis](docs/OPERATIONAL_ACCEPTANCE.md) cover contention, outages, recovery, hard deadlines, and observability failures. Next is MVP-12 delivery acceptance.
 
 ## Requirements
 
