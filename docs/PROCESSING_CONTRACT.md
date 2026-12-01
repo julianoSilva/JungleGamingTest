@@ -1,6 +1,6 @@
 # Wager processing contract — version 1
 
-This is the agreed final contract. HTTP submission/lookups, atomic processing/replay, and three-process acceptance are implemented and tested. The same use case powers SQS with atomic inbox, fleet operation, crash recovery, serialized receipts, and bounded shutdown. Reference/outbox workers remain unimplemented. See HTTP_API.md and SQS_RECOVERY.md for transport details. Authentication remains deferred.
+This is the agreed final contract. HTTP submission/lookups, atomic processing/replay, and three-process acceptance are implemented and tested. The same use case powers SQS with atomic inbox, fleet operation, crash recovery, serialized receipts, and bounded shutdown. Reference/outbox workers are implemented; see RECOVERY_WORKERS.md. See HTTP_API.md and SQS_RECOVERY.md for transport details, and [OBSERVABILITY_CONTRACT.md](OBSERVABILITY_CONTRACT.md) for the planned reconciliation/logging/metrics behavior. Authentication remains deferred.
 
 ## Input shared by HTTP and SQS
 

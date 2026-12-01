@@ -15,7 +15,7 @@ Run `bun run dev` after applying migrations and provisioning local queues. Authe
 | GET | `/health/live` | Process liveness |
 | GET | `/health/ready` | PostgreSQL and configured SQS queue readiness; 200 or 503 |
 
-Wallet reconciliation is still a later task.
+Wallet reconciliation is planned for MVP-11.2; its response, validation, error, and snapshot behavior are fixed in [OBSERVABILITY_CONTRACT.md](OBSERVABILITY_CONTRACT.md). The endpoint is not implemented yet.
 
 ## Submit a wager
 

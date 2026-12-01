@@ -12,6 +12,8 @@ See the [HTTP API and examples](docs/HTTP_API.md), [processing contract](docs/PR
 
 Use `bun run test:system` for complete verification with required service settings; see [testing instructions and coverage](docs/TESTING.md). This command fails if infrastructure settings are missing, so it cannot silently produce a unit-only acceptance run.
 
+MVP-11.1 defines the [reconciliation and observability contract](docs/OBSERVABILITY_CONTRACT.md). Implementation of its endpoint, shared logging, and metrics follows in MVP-11.2 through MVP-11.5.
+
 ## Requirements
 
 - Bun 1.x

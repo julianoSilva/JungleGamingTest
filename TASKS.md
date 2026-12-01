@@ -15,7 +15,7 @@
 
 Task IDs follow the original proposed implementation order and remain stable when tasks are completed. MVP-06 and MVP-07 must be delivered together before financial processing is exposed.
 
-Completed: **MVP-01 through MVP-10 and Step 5.5**. Next is MVP-11 reconciliation and observability, followed by MVP-12 acceptance and delivery. Authentication begins only after both are complete; its separate AUTH task sequence is below.
+Completed: **MVP-01 through MVP-10, Step 5.5, and the MVP-11.1 contract**. Next is MVP-11.2 reconciliation implementation, followed by the remaining MVP-11 tasks and MVP-12 acceptance and delivery. Authentication begins only after both milestones are complete; its separate AUTH task sequence is below.
 
 First vertical slice: create funded wallet → submit idempotent BET → persist ledger/outbox → reconcile balance.
 
@@ -35,13 +35,13 @@ Work through these steps one at a time, completing and verifying each before sta
 7. [x] **SQS consumption hardening (MVP-09):** three continuous consumer processes verify duplicate/competing deliveries; serialized receipt controls suppress stale actions after release; bounded/idempotent shutdown handles hung handlers/open SQL transactions; tests cover heartbeat/ACK/release races and uncertain ACK/DLQ confirmations. Compose worker stop grace is 40 seconds. Baseline consumer recovery remains covered by Step 5.5.
 8. [x] **Recovery workers (MVP-10):** durable reference retries preserve identity/deadline and complete under wallet locks; leased concurrent outbox publishers recover after failures and process death, preserving event IDs. Both run alongside SQS intake with bounded shutdown. PostgreSQL/LocalStack verification covers replay after resolution, competing workers, busy wallets, expiry, atomic failure rollback, broker backoff, stale lease fencing, and publisher kills before/after send.
 
-Then finish the MVP-11 and MVP-12 subtasks below before beginning AUTH-01. Next: **MVP-11.1 — Reconciliation and observability contract**.
+Then finish the MVP-11 and MVP-12 subtasks below before beginning AUTH-01. Next: **MVP-11.2 — Reconciliation use case and HTTP endpoint**.
 
 ## MVP-11 execution tasks — Reconciliation and observability
 
 Complete these tasks in order. Keep the implementation small: a reconciliation use case/read port, shared structured logging, and metrics export. OpenTelemetry, dashboards, and a dedicated monitoring stack remain optional. Mark MVP-11 complete only after all five tasks pass their acceptance checks.
 
-1. [ ] **MVP-11.1 — Reconciliation and observability contract:** define POST /wallets/:walletId/reconciliation and its storedBalance, calculatedBalance, difference, consistent, and checkedEntries fields. Fix the signed difference convention as stored minus calculated, exact decimal-string serialization, empty-ledger behavior, missing-wallet/error responses, and a consistent database snapshot during concurrent writes. Define JSON log fields, redaction rules, metric names/types/units, counting semantics, and bounded labels. Cover transactions by status, duplicates, retries, DLQ messages, lock conflicts, outbox lag, processing latency, and reconciliation discrepancies. Distinguish committed business outcomes from transport attempts, including reference completion and replay. **Done when:** the contract documents expected examples, failure behavior, and how API/worker instances expose metrics.
+1. [x] **MVP-11.1 — Reconciliation and observability contract:** [OBSERVABILITY_CONTRACT.md](docs/OBSERVABILITY_CONTRACT.md) fixes reconciliation responses, signed exact difference, empty/missing-wallet behavior, safe storage errors, read-only snapshot semantics, JSON logging/context/redaction, and bounded Prometheus metrics. It defines post-commit versus attempt/replay counting, reference completion, DLQ uncertainty, worker/API export, durable gauge snapshots, restart limitations, and later implementation acceptance. Runtime endpoint/logger/exporter work remains MVP-11.2 through MVP-11.5.
 
 2. [ ] **MVP-11.2 — Reconciliation use case and HTTP endpoint:** implement the read port and PostgreSQL adapter using one consistent snapshot of the wallet and ledger, then expose the endpoint. Return exact stored/calculated balances, signed difference, entry count, and consistency; include opening funding in reconstruction. Report discrepancies without changing balances, ledger, transactions, or outbox. Add tests for funded/empty wallets, decimal arithmetic, missing wallets, concurrent processing without false discrepancies, and deliberate inconsistency confined to disposable test fixtures. **Done when:** the endpoint detects mismatches and stays read-only, and PostgreSQL/HTTP tests prove snapshot consistency.
 
