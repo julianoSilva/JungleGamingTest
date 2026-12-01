@@ -10,6 +10,8 @@ HTTP submission/lookups use the shared processor with atomic PostgreSQL persiste
 
 See the [HTTP API and examples](docs/HTTP_API.md), [processing contract](docs/PROCESSING_CONTRACT.md), [concurrency acceptance](tests/concurrency/README.md), [SQS recovery protocol](docs/SQS_RECOVERY.md), and [background workers](docs/RECOVERY_WORKERS.md). Tests use real PostgreSQL/LocalStack with disposable resources.
 
+Use `bun run test:system` for complete verification with required service settings; see [testing instructions and coverage](docs/TESTING.md). This command fails if infrastructure settings are missing, so it cannot silently produce a unit-only acceptance run.
+
 ## Requirements
 
 - Bun 1.x
