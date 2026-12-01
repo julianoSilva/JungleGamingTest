@@ -1,4 +1,37 @@
-# Running the tests
+# Test guide
+
+This is the main reference for running, locating, and reviewing tests. Start with the command table, use the file catalog to find a scenario, and use the failure guide when a check fails. Detailed operational evidence is in [OPERATIONAL_ACCEPTANCE.md](OPERATIONAL_ACCEPTANCE.md).
+
+## Quick command reference
+
+Run commands from the repository root after `bun install`.
+
+| Command | What runs | Required services/settings |
+| --- | --- | --- |
+| `bun run test:system` | Service preflight, strict TypeScript checking, then every test | PostgreSQL + LocalStack; both TEST_* settings below |
+| `bun run test:unit` | Domain, use-case decisions, transport contracts, diagnostic formatting, logging/metrics primitives, command guards | No external services |
+| `bun run test:integration` | Schema, HTTP, atomic processing, idempotency, financial sequences, reference/reconciliation hardening | PostgreSQL; TEST_DATABASE_URL |
+| `bun run test:concurrency` | Real three-process financial concurrency and restart scenarios | PostgreSQL; TEST_DATABASE_URL |
+| `bun run test:sqs` | All recovery/worker/operational suites, including publishers, logs and metrics | PostgreSQL + LocalStack; both TEST_* settings |
+| `bun run typecheck` | Strict TypeScript checking only | Installed dependencies |
+
+The historical test:sqs name covers the entire tests/recovery directory, not just input-queue parsing. Test files use the `.test.ts` suffix; fixture/helper files are support code, not standalone suites.
+
+## Latest verification
+
+| Item | Observed result |
+| --- | --- |
+| Date | 2026-12-01 |
+| Code commit | `67e9a57` — MVP-11.5 operational resilience/acceptance |
+| Command | `bun run test:system` with both local TEST_* settings |
+| Runtime | Bun 1.4.5 on Windows x64; real local PostgreSQL/LocalStack |
+| Type checking | Passed |
+| Tests | 393 passed, 0 failed, no service-dependent skips; 24 test files |
+| Duration | 120.20 seconds for the test runner, excluding preflight/type checking |
+
+This is a recorded run, not a permanently fixed test-count requirement. Additions change the baseline; concurrent polling can change assertion totals and execution time without changing the number of test cases.
+
+## Complete verification
 
 Use `bun run test:unit` for fast domain/contract checks. `bun test` runs all discovered tests, but service-dependent suites intentionally skip when their TEST_* environment variables are absent. A unit-only green run is not system acceptance.
 
@@ -6,12 +39,128 @@ For the complete suite, start Docker PostgreSQL and LocalStack, then run:
 
 ```powershell
 bun run infra:up
-$env:TEST_DATABASE_URL = 'postgresql://wagering:wagering@localhost:5432/wagering'
-$env:TEST_SQS_ENDPOINT = 'http://localhost:4566'
+$env:TEST_DATABASE_URL = 'postgresql://wagering:wagering@127.0.0.1:5432/wagering'
+$env:TEST_SQS_ENDPOINT = 'http://127.0.0.1:4566'
 bun run test:system
 ```
 
 `test:system` requires both settings, checks service reachability, runs strict TypeScript checking, and runs every test suite. It exits unsuccessfully if settings/services are missing or any check fails. The PostgreSQL account needs permission to create/drop databases. Tests apply migrations in randomly named disposable databases; they do not modify the application's database. SQS tests create/delete uniquely named local FIFO queues and never purge the application's queues. Cleanup kills child processes and closes ORM/SDK resources before dropping fixtures.
+
+LocalStack endpoints must identify localhost/127.0.0.1/IPv6 loopback. No cloud account is required; recovery fixtures use local test credentials. Authentication/Keycloak is not part of the current test baseline. API/worker processes under test use ephemeral ports and test resources; independently started development API/worker processes are not a prerequisite.
+
+The full run includes intentional row-lock waits, real query/request deadlines, queue visibility expiry and child-process restarts. Allow several minutes; this is a correctness suite, not a speed benchmark. Do not increase every timeout or remove failure injection merely to make a failing test green.
+
+## Run a specific check
+
+```powershell
+# One file, retaining the TEST_* settings from the complete-verification example.
+bun test tests/integration/wallet-reconciliation.test.ts
+
+# One named scenario; a filtered run is not full-system acceptance.
+bun test tests/recovery/operational-integration.test.ts --test-name-pattern 'dropping idle database'
+
+# A related group after changing transaction behavior.
+bun test tests/unit/process-wager.test.ts tests/integration/wager-processing.test.ts tests/integration/wager-idempotency.test.ts
+```
+
+Test names describe the trigger and expected result. Parameterized `test.each` cases and generated loops expand at runtime, so counting source `test(...)` declarations does not give the executed test count. Preserve the exit code and the final pass/fail/skip summary when recording a run.
+
+To save an inspectable full report without hiding failure from a shell or CI caller:
+
+```powershell
+bun run test:system *> .test-system-results.log
+$testExitCode = $LASTEXITCODE
+Get-Content .test-system-results.log -Tail 20
+if ($testExitCode -ne 0) { throw "System verification failed; inspect .test-system-results.log" }
+```
+
+Logs are ignored by Git. A valid complete run has successful preflight/type checking and no failing or skipped service-dependent suites. Expected error/retry JSON records from injected faults can appear in a passing run; the assertions and final exit code determine the result.
+
+## Test catalog
+
+Each row links to the actual executable test file. Use this catalog to locate checks; assertion details and scenario names in the file are authoritative.
+
+### Unit: no external services
+
+| File | What to check |
+| --- | --- |
+| [domain.test.ts](../tests/unit/domain.test.ts) | Decimal money arithmetic/input limits, wallet/ledger invariants, transaction/reference transitions, inbox/outbox state, event isolation |
+| [process-wager.test.ts](../tests/unit/process-wager.test.ts) | BET/WIN/LOSS/REFUND/ROLLBACK decisions, reversal direction/funds/overflow, missing/invalid references, rejection versus infrastructure errors, detached aggregates |
+| [wager-contract.test.ts](../tests/unit/wager-contract.test.ts) | Canonical hash golden vector, normalized-equivalent requests, identity/key validation, saved-result/HTTP mapping and absolute reference TTL/backoff |
+| [sqs-message.test.ts](../tests/unit/sqs-message.test.ts) | Strict envelope parsing, application message identity, canonical inbox hash and exclusion of transport metadata |
+| [reconcile-wallet.test.ts](../tests/unit/reconcile-wallet.test.ts) | Missing wallet, signed/out-of-range diagnostic amounts, malformed snapshots and safe entry-count conversion |
+| [structured-logging.test.ts](../tests/unit/structured-logging.test.ts) | JSON field allowlist, redaction, bounded strings, concurrent async context, sink failures, safe error classification and actual bootstrap sanitation |
+| [metrics.test.ts](../tests/unit/metrics.test.ts) | Prometheus names/labels/buckets, rejected identifier labels, failed observation safety, process reset and clock-skew clamping |
+| [system-test-command.test.ts](../tests/unit/system-test-command.test.ts) | System command rejects missing/malformed settings and remote broker endpoints before starting verification |
+
+Decision-store fakes in unit tests inspect business decisions; they do not claim PostgreSQL locking, persistence, commit, or broker correctness.
+
+### Integration: real PostgreSQL
+
+| File | What to check |
+| --- | --- |
+| [schema.test.ts](../tests/integration/schema.test.ts) | Exact storage, wallet uniqueness/versioning, immutable ledger/terminal outcomes, deferred financial/reference constraints, inbox identity, mappings and migration rollback/reapply |
+| [wallet-http.test.ts](../tests/integration/wallet-http.test.ts) | Funded/zero opening, duplicate creation races, validation, lookup, exact timestamp/cursor pagination, atomic creation failure and sanitized errors |
+| [wager-http.test.ts](../tests/integration/wager-http.test.ts) | Submission and both lookup routes, all operation kinds, response/status contracts, headers/parser validation, conflict/replay/concurrency behavior and safe storage failures |
+| [wager-processing.test.ts](../tests/integration/wager-processing.test.ts) | Atomic transaction/wallet/ledger/outbox processing, competing balances/reversals, independent wallets, bounded locks, immediate/deferred fault rollback and SQL retry |
+| [wager-idempotency.test.ts](../tests/integration/wager-idempotency.test.ts) | Historical replay after later activity/reinitialization, equivalent normalization, changed-field conflicts, external-ID precedence, saved pending/rejected/FAILED outcomes and cross-wallet uniqueness races |
+| [financial-sequences.test.ts](../tests/integration/financial-sequences.test.ts) | Three fixed seeds with 75 mixed operations each, independent bigint-cent oracle, complete ledger comparison, event counts, conflicts and all historical replays after a fresh ORM restart |
+| [reference-worker-hardening.test.ts](../tests/integration/reference-worker-hardening.test.ts) | Due/deadline behavior, late identity/amount mismatches, LOSS, competing fresh/delayed reversals, current-funds recheck, deferred commit failures and process death before/after commit |
+| [wallet-reconciliation.test.ts](../tests/integration/wallet-reconciliation.test.ts) | Exact opening/empty/mixed totals, signed discrepancies, read-only corruption reports, oversized diagnostics, HTTP validation, precommit visibility, concurrent snapshots and real statement timeout |
+
+### Concurrency: real processes and PostgreSQL
+
+| File | What to check |
+| --- | --- |
+| [wager-concurrency.test.ts](../tests/concurrency/wager-concurrency.test.ts) | Three independent Bun/database processes, 50 identical bets causing one debit, competing funds, wallet independence, divergent payloads, full restart and death after commit/before response |
+
+See the [concurrency protocol and scenario details](../tests/concurrency/README.md) for IPC barriers, observed database locks and final ledger audits.
+
+### Recovery and operations: real PostgreSQL and LocalStack
+
+| File | What to check |
+| --- | --- |
+| [sqs-recovery.test.ts](../tests/recovery/sqs-recovery.test.ts) | Atomic inbox/finance, duplicate/conflicting deliveries, HTTP/SQS identity, retry/DLQ, heartbeat/drain, runtime loops, transport outage and consumer death before/after commit |
+| [sqs-hardening.test.ts](../tests/recovery/sqs-hardening.test.ts) | Continuous three-process fleet, competing wagers, forced/graceful shutdown, stale receipt actions, heartbeat/ACK/release races, lost ACK/DLQ confirmation and overlapping polls |
+| [recovery-workers.test.ts](../tests/recovery/recovery-workers.test.ts) | Reference continuation/replay/expiry/schedule preservation, competing workers, atomic failure rollback, concurrent event publication, broker backoff and publisher crash checkpoints |
+| [outbox-hardening.test.ts](../tests/recovery/outbox-hardening.test.ts) | Future/active claims, uncommitted-event invisibility, lock skipping, broker I/O without SQL locks, persistent backoff, failed confirmation/retry writes, duplicate downstream effects and lease fencing |
+| [structured-logging.test.ts](../tests/recovery/structured-logging.test.ts) | HTTP context/replay, precommit/deferred-failure logs, opening correlation, SQL retry, uncertain ACK, malformed DLQ input, reference/event continuity, discrepancies and failed log outputs |
+| [metrics.test.ts](../tests/recovery/metrics.test.ts) | Committed versus replay/rollback counts, exclusive duplicate layers, reference schedules, leased/delayed backlog, send/SQL confirmation distinctions, DLQ uncertainty, publication fencing, scrape snapshots/failures and actual worker reset |
+| [operational-integration.test.ts](../tests/recovery/operational-integration.test.ts) | Nine combined scenarios: contention, broker recovery, API/worker database loss, readiness/shared-client deadlines, discrepancies, missing queues and simultaneous observability failures |
+
+The [operational acceptance record](OPERATIONAL_ACCEPTANCE.md) explains the runtime failures these tests found, their fixes, and the diagnosis runbook.
+
+## Choosing checks after a change
+
+| Changed area | Start with | Broader verification |
+| --- | --- | --- |
+| Money or transaction rules | Unit domain/process-wager/contract files | Integration financial sequences and atomic processing, then system suite |
+| SQL schema, locks, or idempotency | Schema, processing and idempotency integration files | Three-process concurrency and system suite |
+| HTTP routes/validation | Wallet/wager HTTP and reconciliation files | Cross-transport recovery and system suite |
+| Reference worker or outbox publisher | Reference hardening, recovery workers and outbox hardening | Metrics/logging and system suite |
+| SQS receipts, retries or shutdown | SQS recovery and hardening files | Operational integration and system suite |
+| Logging, metrics, pools, timeouts or bootstrap | Unit logging/metrics plus recovery logging/metrics/operational files | Complete system suite |
+
+## Failure guide
+
+| Symptom | What to inspect first |
+| --- | --- |
+| Service-dependent suites skip | Set both TEST_* variables and use test:system; plain bun test permits unit-only runs |
+| Preflight connection/queue-list failure | `bun run infra:status`, `bun run infra:logs`, test host/ports and local Docker health |
+| CREATE/DROP DATABASE denied | Test database role permissions; fixtures need CREATE DATABASE and ownership for cleanup |
+| Financial balance/event/cardinality assertion fails | Exact failing operation and its ledger/outbox assertions; preserve the seed/key/identity, do not add a fresh key to conceal replay failure |
+| Unexpected HTTP status/body | Named HTTP case, shared error mapping and underlying storage log codes |
+| Child/checkpoint timeout | First failing checkpoint, child exit and fixture cleanup; distinguish missing IPC/SQL progress from the intentionally held gate |
+| Plain-text or secret-bearing log output | Shared/ORM/SDK diagnostic paths, JSON allowlist and redaction tests |
+| Readiness hangs or a pool error kills a process | Operational deadline and idle-connection-loss cases; inspect safe readiness_pool/metrics_pool/orm_pool stage records |
+| Counter mismatch but balances are correct | Commit versus replay/attempt semantics, exclusive inbox layer, reset state and process ownership |
+| Duplicate publication after an uncertain send | Stable event IDs and downstream deduplication; delivery is at least once, not exactly-once broker publication |
+
+Rerun the smallest failing file/scenario while diagnosing. Once a runtime fix passes targeted cases, run test:system again. Report the first failure and exit code rather than only quoting a later successful subset.
+
+## Fixture boundaries and limits
+
+The PostgreSQL fixture and recovery fixtures are support code under tests/integration/test-database.ts and tests/recovery; the fixtures subdirectories contain test-only subprocess entry points. Parents coordinate checkpoints, drain child output and close/kill children before removing fixtures. Deliberately inconsistent data or disabled triggers are confined to random disposable databases and never change production migrations.
 
 ## Coverage
 
@@ -36,3 +185,5 @@ Crash tests wait for observable checkpoints. Reference children pause in the ORM
 Outbox delivery is at least once. One test deliberately changes only transport deduplication metadata to model redelivery beyond FIFO's suppression window. It receives both identical real queue envelopes and demonstrates one persisted downstream effect keyed by eventId. That example verifies the consumer contract; the project does not add a production consumer for its own integration events.
 
 Run targeted suites using `bun run test:integration`, `bun run test:concurrency`, or `bun run test:sqs` with the same environment settings. Targeted crash tests have bounded checkpoints and timeouts. The full suite also retains earlier migration rollback/reapply and three-process acceptance coverage.
+
+These tests establish application correctness against local services. They do not establish production throughput, cloud IAM enforcement, Keycloak authentication, or complete actual-container signal behavior. Broader delivery acceptance remains MVP-12. Add new suites to this catalog and update the verification record when the baseline changes; avoid duplicating every parameterized assertion in documentation.
