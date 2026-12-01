@@ -1,0 +1,58 @@
+name: ${ISOLATED_PROJECT:?Run bun run demo to create an isolated project}
+services:
+  postgres:
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
+    environment:
+      POSTGRES_DB: wagering
+      POSTGRES_USER: wagering
+      POSTGRES_PASSWORD: wagering
+    ports: ["127.0.0.1::5432"]
+    volumes: ["demo-postgres:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U wagering -d wagering"]
+      interval: 2s
+      timeout: 3s
+      retries: 60
+  localstack:
+    image: localstack/localstack:4@sha256:3ebc37595918b8accb852f8048fef2aff047d465167edd655528065b07bc364a
+    environment:
+      SERVICES: sqs
+      AWS_DEFAULT_REGION: us-east-1
+    ports: ["127.0.0.1::4566"]
+    healthcheck:
+      test: ["CMD", "awslocal", "sqs", "list-queues"]
+      interval: 2s
+      timeout: 5s
+      retries: 60
+  setup:
+    build: &build
+      context: ../..
+      dockerfile: Dockerfile
+    environment: &environment
+      DATABASE_URL: postgresql://wagering:wagering@postgres:5432/wagering
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      SQS_ENDPOINT: http://localstack:4566
+    depends_on:
+      postgres: { condition: service_healthy }
+      localstack: { condition: service_healthy }
+    command: ["sh", "-c", "bun scripts/migrate.ts up && bun scripts/setup-queues.ts"]
+  api:
+    build: *build
+    environment: *environment
+    command: ["bun", "src/main.ts"]
+    ports: ["127.0.0.1::3000"]
+    stop_grace_period: 40s
+    depends_on:
+      setup: { condition: service_completed_successfully }
+  worker:
+    build: *build
+    environment: *environment
+    command: ["bun", "src/worker.ts"]
+    ports: ["127.0.0.1::3001"]
+    stop_grace_period: 40s
+    depends_on:
+      setup: { condition: service_completed_successfully }
+volumes:
+  demo-postgres:

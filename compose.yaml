@@ -1,6 +1,6 @@
 services:
   postgres:
-    image: postgres:17-alpine
+    image: postgres:17-alpine@sha256:f9cf3e1f0066f0eb0c48707d864f0ac5941e9ff454a072077d97a4d278d07d73
     environment:
       POSTGRES_DB: wagering
       POSTGRES_USER: wagering
@@ -16,7 +16,7 @@ services:
       retries: 20
 
   localstack:
-    image: localstack/localstack:4
+    image: localstack/localstack:4@sha256:3ebc37595918b8accb852f8048fef2aff047d465167edd655528065b07bc364a
     environment:
       SERVICES: sqs
       AWS_DEFAULT_REGION: us-east-1

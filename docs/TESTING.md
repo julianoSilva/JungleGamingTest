@@ -4,30 +4,32 @@ This is the main reference for running, locating, and reviewing tests. Start wit
 
 ## Quick command reference
 
-Run commands from the repository root after `bun install`.
+Run commands from the repository root after `bun install --frozen-lockfile` using Bun 1.4.5.
 
 | Command | What runs | Required services/settings |
 | --- | --- | --- |
 | `bun run test:system` | Service preflight, strict TypeScript checking, then every test | PostgreSQL + LocalStack; both TEST_* settings below |
+| `bun run test:runtime` | Ten production-entry-point container acceptance scenarios; three APIs and three workers | Docker Desktop/Linux containers; no TEST_* settings; isolated services created and removed automatically |
+| `bun run demo` | Fresh migration/queue CLI lifecycle, wager/reference/replay/restart/publication/reconciliation demonstration | Docker Desktop/Linux containers; no TEST_* settings; fresh services removed afterward; see [LOCAL_DEMO.md](LOCAL_DEMO.md) |
 | `bun run test:unit` | Domain, use-case decisions, transport contracts, diagnostic formatting, logging/metrics primitives, command guards | No external services |
 | `bun run test:integration` | Schema, HTTP, atomic processing, idempotency, financial sequences, reference/reconciliation hardening | PostgreSQL; TEST_DATABASE_URL |
 | `bun run test:concurrency` | Real three-process financial concurrency and restart scenarios | PostgreSQL; TEST_DATABASE_URL |
 | `bun run test:sqs` | All recovery/worker/operational suites, including publishers, logs and metrics | PostgreSQL + LocalStack; both TEST_* settings |
 | `bun run typecheck` | Strict TypeScript checking only | Installed dependencies |
 
-The historical test:sqs name covers the entire tests/recovery directory, not just input-queue parsing. Test files use the `.test.ts` suffix; fixture/helper files are support code, not standalone suites.
+The historical test:sqs name covers the entire tests/recovery directory, not just input-queue parsing. Test files use the `.test.ts` suffix; fixture/helper files are support code, not standalone suites. The standalone Docker harness is documented in [RUNTIME_ACCEPTANCE.md](RUNTIME_ACCEPTANCE.md); it runs separately from test:system.
 
 ## Latest verification
 
 | Item | Observed result |
 | --- | --- |
 | Date | 2026-12-01 |
-| Code commit | `67e9a57` — MVP-11.5 operational resilience/acceptance |
+| Code revision | MVP-12.3 working tree on top of `174c913`; changes uncommitted |
 | Command | `bun run test:system` with both local TEST_* settings |
 | Runtime | Bun 1.4.5 on Windows x64; real local PostgreSQL/LocalStack |
 | Type checking | Passed |
-| Tests | 393 passed, 0 failed, no service-dependent skips; 24 test files |
-| Duration | 120.20 seconds for the test runner, excluding preflight/type checking |
+| Tests | 398 passed, 0 failed, no service-dependent skips; 25 test files |
+| Duration | 131.18 seconds for the test runner, excluding preflight/type checking |
 
 This is a recorded run, not a permanently fixed test-count requirement. Additions change the baseline; concurrent polling can change assertion totals and execution time without changing the number of test cases.
 

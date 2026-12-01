@@ -14,16 +14,20 @@ Use `bun run test:system` for complete verification with required service settin
 
 Read-only wallet reconciliation, [shared structured logging](docs/LOGGING.md), and [API/worker metrics](docs/METRICS.md) complete MVP-11. [Combined operational acceptance and diagnosis](docs/OPERATIONAL_ACCEPTANCE.md) cover contention, outages, recovery, hard deadlines, and observability failures. Next is MVP-12 delivery acceptance.
 
+The [requirements and acceptance checklist](docs/ACCEPTANCE_CHECKLIST.md) maps implemented behavior to tests and tracks the remaining delivery gaps. Run `bun run test:runtime` for isolated Docker acceptance with three APIs and three workers; see [runtime acceptance](docs/RUNTIME_ACCEPTANCE.md). Run `bun run demo` for the [reproducible local demonstration](docs/LOCAL_DEMO.md), including migration/queue reruns, reference recovery, restart and reconciliation.
+
+MVP-12.1 through MVP-12.3 are complete. Next is MVP-12.4: delivery documentation and runbook.
+
 ## Requirements
 
-- Bun 1.x
+- Bun 1.4.5 (matching packageManager and the pinned Docker image)
 - Docker with Docker Compose
 
 ## Local development
 
 ```powershell
 Copy-Item .env.example .env
-bun install
+bun install --frozen-lockfile
 bun run infra:up
 # Wait for PostgreSQL and LocalStack to become healthy.
 bun run db:migrate
@@ -54,6 +58,10 @@ This starts three real SQS consumers sharing PostgreSQL. Core concurrency, broke
 
 | Command | Purpose |
 |---|---|
+| `bun run demo` | Run an isolated Docker demonstration, record evidence and clean up |
+| `bun run demo --no-cache` | Run the demo with an uncached frozen Docker build |
+| `bun run test:runtime` | Verify production entry points, multi-instance/crash/signal recovery in Docker |
+| `bun run test:system` | Require real test services, type-check and run the complete test suite |
 | `bun run typecheck` | Strict TypeScript checking |
 | `bun run test:unit` | Run domain tests |
 | `bun run test:integration` | Run opt-in PostgreSQL schema tests |
@@ -63,7 +71,7 @@ This starts three real SQS consumers sharing PostgreSQL. Core concurrency, broke
 | `bun run db:rollback` | Revert the most recent migration |
 | `bun run infra:down` | Stop local infrastructure, retaining database volume |
 
-After the first successful install, commit the generated `bun.lock` and switch container installs to `bun install --frozen-lockfile` for reproducibility.
+The committed `bun.lock` is used for frozen host/container installs. Bun, PostgreSQL and LocalStack Docker images are pinned by digest. See [demo setup and persistence scope](docs/LOCAL_DEMO.md) for clean setup, safe reruns and ephemeral broker behavior.
 
 For database tests, start PostgreSQL and run:
 
