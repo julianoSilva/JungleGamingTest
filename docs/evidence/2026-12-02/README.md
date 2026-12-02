@@ -2,6 +2,8 @@
 
 These committed files preserve the findings independently of ignored local artifacts.
 
+- `challenge-evaluation.json`: fresh section 14 assessment on `3d90f5b`, complete passing system command (518 tests, 11 runtime scenarios, 20 Keycloak checks and actual broker recovery), eight weighted areas and eight automatic-fail conditions, source/report hashes and retained performance/durability limits. See [the criteria crosswalk](../../CHALLENGE_EVALUATION.md).
+
 - `broker-recovery.json`: point 4 failure-policy decision, 517 component tests, 11 runtime scenarios, 20 Keycloak checks, 15 final focused recovery tests, and successful actual broker-replacement acceptance. Includes the corrected inbox snapshot harness failure, separate successful stage rerun, source/raw hashes and explicit lost-intake/DLQ limits. The initial aggregate command exited 1 in that corrected last stage; no claim of a second full aggregate run is made.
 
 - `summary.json`: commands/results, source identity and all 36 scenario attempts.

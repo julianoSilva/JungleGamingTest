@@ -1,0 +1,414 @@
+{
+  "date": "2026-12-02",
+  "revision": "3d90f5b495520accdbd4e869687ec9552661afe5",
+  "command": "bun run test:system",
+  "exitCode": 0,
+  "status": "passed",
+  "scoringNote": "100 available points mapped to evidence; no reviewer marks awarded",
+  "weightedAreas": [
+    {
+      "assessment": "tested",
+      "area": "Financial correctness",
+      "availablePoints": 20
+    },
+    {
+      "assessment": "tested",
+      "area": "Concurrency",
+      "availablePoints": 20
+    },
+    {
+      "assessment": "tested",
+      "area": "Idempotency",
+      "availablePoints": 15
+    },
+    {
+      "assessment": "tested",
+      "area": "Messaging and failures",
+      "availablePoints": 15
+    },
+    {
+      "assessment": "reviewed with domain tests",
+      "area": "Modeling and architecture",
+      "availablePoints": 10
+    },
+    {
+      "assessment": "reviewed and executed with real services",
+      "area": "Tests",
+      "availablePoints": 10
+    },
+    {
+      "assessment": "tested",
+      "area": "Observability",
+      "availablePoints": 5
+    },
+    {
+      "assessment": "reviewed; isolated startup executed",
+      "area": "Documentation",
+      "availablePoints": 5
+    }
+  ],
+  "automaticFailConditions": [
+    {
+      "result": "not observed in inspected source and executed scenarios",
+      "condition": "number for money"
+    },
+    {
+      "result": "not observed in inspected source and executed scenarios",
+      "condition": "negative balance caused by a race"
+    },
+    {
+      "result": "not observed in inspected source and executed scenarios",
+      "condition": "duplicate debit or credit"
+    },
+    {
+      "result": "not observed in inspected source and executed scenarios",
+      "condition": "idempotency only in memory"
+    },
+    {
+      "result": "not observed in inspected source and executed scenarios",
+      "condition": "correctness only with one instance"
+    },
+    {
+      "result": "not observed in inspected source and executed scenarios",
+      "condition": "event publication before commit"
+    },
+    {
+      "result": "not observed in inspected source and executed scenarios",
+      "condition": "no auditable ledger"
+    },
+    {
+      "result": "not observed in inspected source and executed scenarios",
+      "condition": "tests completely replace PostgreSQL and SQS with mocks"
+    }
+  ],
+  "system": {
+    "project": "wager-acceptance-fbf2f5527496",
+    "startedAt": "2026-12-02T21:36:23.957Z",
+    "stages": [
+      "containerized TypeScript and discovered tests",
+      "test:runtime",
+      "test:auth:http",
+      "test:broker:recovery"
+    ],
+    "status": "passed",
+    "cleanedUp": true,
+    "finishedAt": "2026-12-02T21:44:11.174Z"
+  },
+  "components": {
+    "assertions": 4800,
+    "failed": 0,
+    "files": 36,
+    "typecheck": "passed",
+    "seconds": 130.39,
+    "skipped": 0,
+    "passed": 518
+  },
+  "runtime": {
+    "scenarios": [
+      {
+        "name": "three APIs handle 50 identical bets with one debit and saved replay",
+        "status": "passed",
+        "durationMs": 393,
+        "evidence": {
+          "requests": 50,
+          "replayCount": 49,
+          "apiInstances": 3,
+          "transactionId": "a68fdfe3-cd59-4732-8930-5be47c39418f"
+        }
+      },
+      {
+        "name": "real Keycloak caller permissions and provider isolation hold across all API containers",
+        "status": "passed",
+        "durationMs": 97,
+        "evidence": {
+          "apiInstances": 3,
+          "realKeycloak": true,
+          "viewerFundingDenied": true,
+          "crossProviderReplayDenied": true,
+          "noDeniedFinancialEffects": true
+        }
+      },
+      {
+        "name": "competing 80 BRL bets leave 20 BRL and one debit",
+        "status": "passed",
+        "durationMs": 83,
+        "evidence": {
+          "finalBalance": "20.00"
+        }
+      },
+      {
+        "name": "independent wallets progress while another wallet is locked",
+        "status": "passed",
+        "durationMs": 103,
+        "evidence": {
+          "independentWallets": 3
+        }
+      },
+      {
+        "name": "out-of-order REFUND and ROLLBACK resume original transactions and publish events",
+        "status": "passed",
+        "durationMs": 3211,
+        "evidence": {
+          "kinds": [
+            "REFUND",
+            "ROLLBACK"
+          ],
+          "expiry": "isolated retry deadline advanced in SQL"
+        }
+      },
+      {
+        "name": "at least two real publishers share committed outbox work",
+        "status": "passed",
+        "durationMs": 329,
+        "evidence": {
+          "concurrentPublisherIPs": "at least two observed at broker boundary"
+        }
+      },
+      {
+        "name": "external SIGTERM stops all three idle workers with lifecycle cleanup",
+        "status": "passed",
+        "durationMs": 23530,
+        "evidence": {
+          "stopDurationMs": 687,
+          "workers": [
+            {
+              "id": "93570b6bc677f54d0685e07ba661078fa111ff46eca5ae411e9bdcf6e0b3fbab",
+              "exitCode": 0
+            },
+            {
+              "id": "d86ec2af5abcdecf87c5715a659b2ed8da5e120afe6699eef8907e28dfe67787",
+              "exitCode": 0
+            },
+            {
+              "id": "1e70b61b81ae79ff39fd49c5e3bf50f1baa21276bf0646dc1e5e28505630d6d9",
+              "exitCode": 0
+            }
+          ]
+        }
+      },
+      {
+        "name": "kill after commit before ACK redelivers original message and replays once",
+        "status": "passed",
+        "durationMs": 61266,
+        "evidence": {
+          "messageId": "9a7cf146-077d-486a-a79d-364a702e02bf",
+          "originalInboxTimestampPreserved": true,
+          "visibility": "natural 30-second expiry",
+          "abandonedOutboxClaims": [
+            {
+              "id": "700a9d47-b66f-49d8-8931-86189ca1e84e",
+              "leased_until": "2026-12-02 21:41:20.629233+00"
+            }
+          ],
+          "leaseRecovery": "natural 60-second expiry, no timestamp edits"
+        }
+      },
+      {
+        "name": "publisher death after broker send recovers expired lease with stable duplicate event ID",
+        "status": "passed",
+        "durationMs": 25027,
+        "evidence": {
+          "eventId": "977861cf-d561-4676-a9b2-85fd42849852",
+          "duplicateDeliveries": 1,
+          "lease": "isolated lease timestamp expired in SQL",
+          "brokerDedup": "transport-only dedup ID randomized to model expiry window",
+          "downstreamEffect": "one persisted event inbox row"
+        }
+      },
+      {
+        "name": "external SIGTERM drains an observed in-flight financial transaction",
+        "status": "passed",
+        "durationMs": 23604,
+        "evidence": {
+          "container": "93570b6bc677f54d0685e07ba661078fa111ff46eca5ae411e9bdcf6e0b3fbab",
+          "exitCode": 0,
+          "completedDelivery": "4aae1d07-74d9-4033-8372-ea862eaf15cf"
+        }
+      },
+      {
+        "name": "restart APIs and workers preserves historical replay and final ledger/event consistency",
+        "status": "passed",
+        "durationMs": 4317,
+        "evidence": {
+          "historicalBalance": "80.00",
+          "currentBalance": "85.00",
+          "eventTypes": [
+            "WagerTransactionPendingReference",
+            "WagerTransactionProcessed",
+            "WagerTransactionRejected",
+            "WalletBalanceChanged"
+          ],
+          "delivered": 67,
+          "duplicateEvents": 1,
+          "logicalEventEffects": 66
+        }
+      }
+    ],
+    "cleanedUp": true,
+    "status": "passed"
+  },
+  "realKeycloak": {
+    "checks": [
+      "all eight protected business/metrics routes deny missing tokens with zero financial effects and preserved correlation",
+      "both health endpoints remain public and independent of identity keys",
+      "real provider token has no implicit wallet access; explicit trusted grant enables access without financial changes",
+      "real operator PKCE, provider and monitor access tokens authenticate against configured Keycloak JWKS and reach handlers",
+      "real caller permissions reject provider administration, viewer funding, operator impersonation and monitor financial access without effects",
+      "two real provider identities share a balance grant without sharing transaction lookup or global-key replay access",
+      "revoking real provider wallet access blocks reads and exact replay without altering accepted work",
+      "real ID token and tampered access token are rejected without effects or credential disclosure",
+      "real correctly signed token fails issuer and audience mismatch checks through actual HTTP guards with unchanged stored state",
+      "new real provider token without application roles is denied before financial admission",
+      "actual Keycloak-issued short-lived token authenticates before expiry and fails after expiry plus production clock tolerance without effects",
+      "body provider impersonation and nonexistent-wallet disclosure are denied for a real provider without stored-state changes",
+      "warm trusted keys continue validation during outage; cold key lookup returns sanitized 503 with no effects; liveness stays public",
+      "key-service recovery restores authentication after bounded failure cooldown",
+      "real Keycloak RSA rotation selects a new signing key, refreshes production HTTP JWKS and preserves old/new token overlap",
+      "real Keycloak JWKS uses no stale-cache outage fallback; bounded constructor-only cache test recovers after failure cooldown",
+      "retiring real old signing key denies it on a fresh API while a trusted warm cache remains bounded; current key stays valid",
+      "actual Keycloak shutdown preserves known warm-key validation but cold API fails closed without effects and liveness remains public",
+      "Keycloak restart persists rotated signing keys, client configuration and provider grant usability",
+      "API recreation reloads current signing keys and wallet grants, preserves saved replay without writes and rejects retired old key"
+    ],
+    "passedChecks": 20,
+    "cleanedUp": true
+  },
+  "brokerReplacement": {
+    "project": "wager-acceptance-ab95fc93f882",
+    "startedAt": "2026-12-02T21:43:44.194Z",
+    "status": "passed",
+    "checks": {
+      "publishedReplayed": 4,
+      "pendingPublishedNormally": 2,
+      "uniqueConsumerEffects": 6,
+      "sourceUnchanged": true,
+      "originalEnvelopesPreserved": true,
+      "lostIntakeAndDlqNotRestored": true
+    },
+    "cleanedUp": true,
+    "finishedAt": "2026-12-02T21:44:08.968Z"
+  },
+  "limits": [
+    "Architecture, simplicity and documentation marks require reviewer judgment.",
+    "No complete optional stress/load rerun. Full-scale ST-06 intermittent 503 and ST-36 drain findings remain deferred.",
+    "No automatic generic-error FAILED recorder; permanent-failure policy stays as agreed.",
+    "Broker recovery covers retained published outbox envelopes, not lost unaccepted input or unarchived DLQ.",
+    "Live AWS IAM remains deferred. Tests are bounded evidence, not proof of all possible schedules."
+  ],
+  "sourceHashes": [
+    {
+      "sha256": "47795fce2fc38cae5f1b91368ebaf80b7a2ed1fe147f36704b665faf0613812e",
+      "path": "CHALLENGE.md"
+    },
+    {
+      "sha256": "2fa8aee0f278e1c7193d479c4265bdb463afc23330276513849ce11f5e218893",
+      "path": "package.json"
+    },
+    {
+      "sha256": "0cbf89389c89e6edbe71e0409a2ea5198efb6915f09fd3fde78b5ace49421a87",
+      "path": "bun.lock"
+    },
+    {
+      "sha256": "e6bac0188b6ea74f62ce03396377ac69fddc1c0b6814055e2a83161cb6d83c25",
+      "path": "tsconfig.json"
+    },
+    {
+      "sha256": "819a4cee0ba12a72eb96bb78935924140cfd474ef6f5fff58f07bfa5f3e51df2",
+      "path": "Dockerfile"
+    },
+    {
+      "sha256": "b41f46c75dda2e8ae4b1c119261286e4c262d6c6b2dd6848ca0ea00df2e827dc",
+      "path": "tests/system/compose.yaml"
+    },
+    {
+      "sha256": "b790acd255bb41376b004da2fe39e83726d392b17a3c10b0bca1106235c9651b",
+      "path": "tests/runtime/compose.yaml"
+    },
+    {
+      "sha256": "f7ac6a924fe8995fe45b79f427b9f69b643c107fefaefbf1604f8927ed9f4a4a",
+      "path": "src/shared/domain/money.ts"
+    },
+    {
+      "sha256": "d6c2d4c11b321395c6af9b9b73c3c92624a5a33f83b9bf7f6b5db4dd3a37daa9",
+      "path": "src/shared/infrastructure/persistence/entities.ts"
+    },
+    {
+      "sha256": "b8ae231eb6d7030888772d4baacd0c87aec16313a3dfe9f89e822caff41deb71",
+      "path": "src/modules/wagering/infrastructure/postgres-wager-processing-store.ts"
+    },
+    {
+      "sha256": "5395811217e290056067922a26ed5ad5b258d0781891b7a5efb2716d24e546cc",
+      "path": "src/modules/wagering/infrastructure/outbox-publisher.ts"
+    },
+    {
+      "sha256": "0d3e2286dcf757def7f9fc84511bd7e247ee80e8f2133cbc485ec1ab872c00b2",
+      "path": "migrations/0002_financial_models.up.sql"
+    },
+    {
+      "sha256": "767d7486eefaf18f3748d5f2f0ea0ba9dcd2bc52321454e03821efa3e4746040",
+      "path": "tests/unit/domain.test.ts"
+    },
+    {
+      "sha256": "45d2782b5471cc4211e3bb4c3b9cabf482d38ed4ccd81f3145fbc683cdd6b290",
+      "path": "tests/integration/schema.test.ts"
+    },
+    {
+      "sha256": "a6a2c7fdc5cfc3acb3573245bd4594fc1feb0293d21173e3664fb4b97090c57e",
+      "path": "tests/integration/financial-sequences.test.ts"
+    },
+    {
+      "sha256": "cbaffeabfc83847cf1a25d65ac1541956c31393fff1160dc21479f795b8b98e5",
+      "path": "tests/concurrency/wager-concurrency.test.ts"
+    },
+    {
+      "sha256": "a11697f62cfd8144a5678b36bf5c29a745fd20c86659aa8999996e6aa0f7b80a",
+      "path": "tests/recovery/outbox-hardening.test.ts"
+    },
+    {
+      "sha256": "79290b3f5c4e03994ca63c9c69c293ba2aa419794f70439ba15e94d9c9f3ef44",
+      "path": "scripts/test-system.ts"
+    },
+    {
+      "sha256": "ab57ae5de462af39e373c3379353cdb0d6b319e288127f6862ec2fe1b93c99e2",
+      "path": "scripts/test-runtime.ts"
+    },
+    {
+      "sha256": "dd1c3591b34eb917bca2c87028a649ece6069572187f5bf5d7b45da17f3f08f5",
+      "path": "scripts/test-broker-recovery.ts"
+    },
+    {
+      "sha256": "55cc8c637748f1f994a150501495e4b609b39d39138b1e95513772f3a20a6310",
+      "path": "README.md"
+    },
+    {
+      "sha256": "a9cea27c793659f62573130dc5ea19d54e18a4fcb59a04b1ed1910ad50e4b516",
+      "path": "ARCHITECTURE.md"
+    }
+  ],
+  "rawHashes": [
+    {
+      "sha256": "a141cb59c9171a5c888f6dc2a2d7a4f1dbaedd50cd6a9d636269f0cb8f81bb8b",
+      "path": ".system-tests/challenge-criteria.log"
+    },
+    {
+      "sha256": "131cdddc83d48ae2af5b9540099ea10d226fceac9e386cad91b0e84574133b60",
+      "path": ".system-tests/wager-acceptance-fbf2f5527496.json"
+    },
+    {
+      "sha256": "764f1d4a2816301ee75983cf12beade594d1fbd535a8b2c8ce61d3f0647c10a7",
+      "path": ".system-tests/wager-acceptance-fbf2f5527496-components.log"
+    },
+    {
+      "sha256": "f07bc06fed9f945dfbb8ae1b40e757f767d202d903f5d1772b667fd5a6cd4958",
+      "path": ".runtime-acceptance/wager-acceptance-072f7dd9946f.json"
+    },
+    {
+      "sha256": "05c49a5f93f8f2e9b4ff4d32895b47c615ede5e9e4f70f397b336fc12816d9d1",
+      "path": ".auth-infra/wager-acceptance-6e56ad656b24-http.json"
+    },
+    {
+      "sha256": "0b16d82b18320c82c353782c53e5598bdad51a6440c124a11810e6673356603d",
+      "path": ".broker-recovery/wager-acceptance-ab95fc93f882.json"
+    }
+  ]
+}
