@@ -5,6 +5,7 @@ import { scenarios, scenarioId } from './catalog';
 import { financial } from './financial';
 import { recovery } from './recovery';
 import { operations } from './operations';
+import { security } from './security';
 import { Measurements } from './measurements';
 import type { StressOptions } from './options';
 
@@ -22,13 +23,14 @@ export async function runStress(options: StressOptions) {
     report.docker = await ctx.docker.command(['version', '--format', '{{.Server.Version}}']); report.compose = await ctx.docker.command(['compose', 'version', '--short']);
     const projects = JSON.parse(await ctx.docker.command(['compose', 'ls', '--all', '--format', 'json'])) as { Name: string }[];
     assert.ok(!projects.some(project => project.Name === ctx.docker.name));
-    console.log(`Starting isolated stress project ${ctx.docker.name}; ${options.selected.length}/36 scenarios, seed ${options.seed}`); await record();
+    console.log(`Starting isolated stress project ${ctx.docker.name}; ${options.selected.length}/${scenarios.length} scenarios, seed ${options.seed}`); await record();
     await ctx.initialize();
     report.bun = await ctx.docker.command(['exec', ctx.apis[0]!, 'bun', '--version']);
     report.postgres = (await ctx.sql.query('SHOW server_version')).rows[0]!.server_version;
     report.localstack = ((await (await fetch(`${ctx.broker}/_localstack/health`)).json()) as { version: string }).version;
     report.instances = await Promise.all([...ctx.apis, ...ctx.workers].map(async id => { const item = await ctx.docker.inspect(id); return { id, pid: item.State.Pid, command: item.Config.Cmd }; }));
-    const handlers = { ...financial, ...recovery, ...operations };
+    report.authentication = ctx.identity.summary();
+    const handlers = { ...financial, ...recovery, ...operations, ...security };
     for (const number of options.selected) {
       const name = scenarios[number - 1]!; const id = scenarioId(number - 1); const start = performance.now(); ctx.current = new Measurements();
       const entry: Record<string, unknown> = { id, name, status: 'running' }; results.push(entry); await record(); console.log(`RUN ${id} ${name}`);
@@ -59,6 +61,7 @@ export async function runStress(options: StressOptions) {
         report.finishedAt = new Date().toISOString(); report.durationSeconds = (performance.now() - started) / 1000;
         report.measurements = ctx.measurements.snapshot(Number(report.durationSeconds)); report.resources = ctx.resources; report.observability = ctx.observations; report.clockAdjustments = ctx.clockAdjustments;
         report.deliveredEvents = ctx.delivered; report.duplicateEvents = ctx.duplicateEvents; report.logicalEventEffects = ctx.seen.size;
+        report.authentication = ctx.identity.summary();
         process.off('SIGINT', interrupt); process.off('SIGTERM', interrupt);
         await record(); console.log(`Stress evidence: ${reportFile.pathname}`);
       }

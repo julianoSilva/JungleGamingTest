@@ -7,8 +7,10 @@ services:
     extends: { file: compose.yaml, service: sqs-proxy }
   setup:
     extends: { file: compose.yaml, service: setup }
-  test-jwks:
-    extends: { file: compose.yaml, service: test-jwks }
+  keycloak-db-setup:
+    extends: { file: compose.yaml, service: keycloak-db-setup }
+  keycloak:
+    extends: { file: compose.yaml, service: keycloak }
   api:
     extends: { file: compose.yaml, service: api }
     command: ["bun", "tests/stress/diagnostic-api.ts"]

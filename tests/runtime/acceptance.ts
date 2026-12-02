@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { fixtureFetch as fetch } from '../auth/signed-fixture';
+import { RealIdentity } from '../auth/real-identity';
 import { mkdir } from 'node:fs/promises';
 import { Client } from 'pg';
 import { DeleteMessageCommand, GetQueueUrlCommand, ReceiveMessageCommand, SendMessageCommand, SQSClient } from '@aws-sdk/client-sqs';
@@ -12,7 +12,9 @@ type Result = { transactionId: string; status: string; balance: { amount: string
 interface Control { waiting: { action: string; ip: string }[]; counts: Record<string, number>; inFlight: Record<string, number> }
 
 export async function runRuntimeAcceptance() {
-  const docker = new IsolatedDockerProject('acceptance', new URL('./compose.yaml', import.meta.url));
+  const identity = new RealIdentity('runtime');
+  const fetch = identity.fetch;
+  const docker = new IsolatedDockerProject('acceptance', new URL('./compose.yaml', import.meta.url), identity.environment());
   const scenarios: { name: string; status: string; durationMs: number; evidence?: unknown }[] = [];
   const report: Record<string, unknown> = { project: docker.name, startedAt: new Date().toISOString(), scenarios };
   let created = false; let sql: Client | undefined; let sqs: SQSClient | undefined;
@@ -41,7 +43,9 @@ export async function runRuntimeAcceptance() {
   async function open(amount = '100', index = 0): Promise<Wallet> {
     const response = await fetch(`${apiUrls[index % apiUrls.length]}/wallets`, { method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ playerId: crypto.randomUUID(), initialBalance: { amount, currency: 'BRL' } }), signal: AbortSignal.timeout(10_000) });
-    assert.equal(response.status, 201); return response.json() as Promise<Wallet>;
+    assert.equal(response.status, 201); const wallet = await response.json() as Wallet;
+    await sql!.query('INSERT INTO wagering.provider_wallet_access(provider_id,wallet_id) VALUES ($1,$2)', ['runtime', wallet.id]);
+    return wallet;
   }
   function wager(wallet: Wallet, kind = 'BET', amount = '20', reference?: string): Wager {
     return { providerId: 'runtime', externalTransactionId: crypto.randomUUID(), walletId: wallet.id, playerId: wallet.playerId,
@@ -121,6 +125,8 @@ export async function runRuntimeAcceptance() {
     const existing = JSON.parse(await docker.command(['compose', 'ls', '--all', '--format', 'json'])) as { Name: string }[];
     assert.ok(!existing.some(project => project.Name === docker.name), 'Generated project already exists');
     created = true; console.log(`Starting isolated Docker project ${docker.name}`); await record();
+    await identity.initialize(docker);
+    report.authentication = identity.summary();
     await docker.compose(['up', '-d', '--build', '--wait', '--wait-timeout', '180', '--scale', 'api=3', '--scale', 'worker=3'], 360_000);
     apis = await docker.ids('api'); workers = await docker.ids('worker'); assert.equal(apis.length, 3); assert.equal(workers.length, 3);
     apiUrls = await Promise.all(apis.map(id => docker.endpoint(id, 3000)));
@@ -149,6 +155,27 @@ export async function runRuntimeAcceptance() {
       assert.equal(results.filter(result => !result.idempotentReplay).length, 1); assert.equal(new Set(results.map(result => result.transactionId)).size, 1);
       saved = results[0]!; assert.equal(saved.balance.amount, '80.00'); await reconcile(replayWallet, '80.00'); await auditAll();
       return { requests: 50, replayCount: 49, apiInstances: 3, transactionId: saved.transactionId };
+    });
+    await scenario('real Keycloak caller permissions and provider isolation hold across all API containers', async () => {
+      const before = (await sql!.query('SELECT id,balance,version FROM wagering.wallets ORDER BY id')).rows;
+      const counts = async () => (await sql!.query(`SELECT (SELECT count(*) FROM wagering.wager_transactions) AS transactions,
+        (SELECT count(*) FROM wagering.wallet_ledger_entries) AS ledger,(SELECT count(*) FROM wagering.inbox_messages) AS inbox,
+        (SELECT count(*) FROM wagering.outbox_messages) AS outbox`)).rows;
+      const oldCounts = await counts();
+      const viewer = await identity.authorization('viewer'); const foreign = await identity.authorization({providerId:'provider-b'});
+      await sql!.query('INSERT INTO wagering.provider_wallet_access(provider_id,wallet_id) VALUES($1,$2)',['provider-b',replayWallet.id]);
+      for (const target of apiUrls) {
+        assert.equal((await globalThis.fetch(`${target}/wallets/${replayWallet.id}`)).status,401);
+        assert.equal((await fetch(`${target}/wallets`,{method:'POST',headers:{Authorization:viewer,'Content-Type':'application/json'},body:'{}'})).status,403);
+        assert.equal((await fetch(`${target}/wallets/${replayWallet.id}`,{headers:{Authorization:foreign}})).status,200);
+        assert.equal((await fetch(`${target}/wagering/transactions/${saved.transactionId}`,{headers:{Authorization:foreign}})).status,403);
+        assert.equal((await fetch(`${target}/providers/runtime/wagering/transactions/${replayWager.externalTransactionId}`,{headers:{Authorization:foreign}})).status,403);
+        assert.equal((await fetch(`${target}/wagering/transactions`,{method:'POST',headers:{Authorization:foreign,'Content-Type':'application/json',
+          'Idempotency-Key':replayWager.externalTransactionId},body:JSON.stringify({...replayWager,providerId:'provider-b'})})).status,403);
+      }
+      assert.deepEqual((await sql!.query('SELECT id,balance,version FROM wagering.wallets ORDER BY id')).rows,before);
+      assert.deepEqual(await counts(),oldCounts);
+      return { apiInstances:apiUrls.length, realKeycloak:true, viewerFundingDenied:true, crossProviderReplayDenied:true, noDeniedFinancialEffects:true };
     });
     await scenario('competing 80 BRL bets leave 20 BRL and one debit', async () => {
       const wallet = await open(); const results = await Promise.all([submit(wager(wallet, 'BET', '80'), 0), submit(wager(wallet, 'BET', '80'), 1)]);
@@ -264,6 +291,7 @@ export async function runRuntimeAcceptance() {
     try { if (sql) report.pendingOutbox = (await sql.query('SELECT id,attempts,leased_until,next_attempt_at FROM wagering.outbox_messages WHERE published_at IS NULL ORDER BY id')).rows; } catch { /* Keep the primary error. */ }
     report.status = 'failed'; report.error = error instanceof Error ? error.message : 'Unknown failure'; throw error;
   } finally {
+    report.authentication = identity.summary();
     if (created) {
       try { await Bun.write(new URL(`${docker.name}.log`, directory), await docker.compose(['logs', '--no-color', '--no-log-prefix'])); } catch { /* Preserve the primary error. */ }
     }

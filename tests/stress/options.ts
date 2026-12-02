@@ -1,4 +1,4 @@
-import { quickScenarios } from './catalog';
+import { quickScenarios, scenarios } from './catalog';
 export interface StressOptions { profile: 'quick' | 'full'; operations: number; concurrency: number; seed: number; duration: number; drainTimeout: number; selected: number[]; load: boolean; help: boolean; list: boolean }
 export function parseOptions(args: string[]): StressOptions {
   const values = new Map<string, string>(); const flags = new Set<string>();
@@ -16,7 +16,7 @@ export function parseOptions(args: string[]): StressOptions {
     if (!/^\d+$/.test(raw)) throw new Error(`${key} must be an integer`);
     const value = Number(raw); if (!Number.isSafeInteger(value) || value < min || value > max) throw new Error(`${key} must be ${min}..${max}`); return value;
   }
-  let selected = flags.has('--load') ? [36] : profile === 'quick' ? [...quickScenarios] : Array.from({ length: 36 }, (_, i) => i + 1);
+  let selected = flags.has('--load') ? [37,38,39,36] : profile === 'quick' ? [...quickScenarios] : Array.from({ length: scenarios.length }, (_, i) => i + 1);
   if (values.has('--scenarios')) {
     if (flags.has('--load')) throw new Error('--load cannot be combined with --scenarios');
     const result = new Set<number>();
@@ -24,7 +24,7 @@ export function parseOptions(args: string[]): StressOptions {
       const match = /^(?:ST-)?(\d{1,2})(?:-(\d{1,2}))?$/i.exec(token);
       if (!match) throw new Error('Use --scenarios 1,7,25-30 or ST-01,ST-07');
       const start = Number(match[1]); const end = Number(match[2] ?? start);
-      if (start < 1 || end > 36 || end < start) throw new Error('Scenario range must be 1..36');
+      if (start < 1 || end > scenarios.length || end < start) throw new Error(`Scenario range must be 1..${scenarios.length}`);
       for (let n = start; n <= end; n++) result.add(n);
     }
     selected = [...result].sort((a, b) => a - b);

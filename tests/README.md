@@ -9,4 +9,4 @@ Start with the [test guide](../docs/TESTING.md): commands, prerequisites, file-b
 | [concurrency](concurrency/README.md) | Actual three-process financial locking/idempotency acceptance |
 | [recovery](recovery/README.md) | LocalStack recovery, publishers, worker lifecycle and operational observability |
 
-Use `bun run test:system` from the repository root for complete verification. Set TEST_DATABASE_URL and TEST_SQS_ENDPOINT as shown in the guide; a plain `bun test` run can skip service-dependent suites.
+Use `bun run test:system` from the repository root for complete verification. The command creates isolated container services automatically and requires component, real-Keycloak runtime and focused authentication stages. No TEST_* settings are needed. For advanced host-only components, use `test:components` with local TEST_* settings; plain `bun test` can skip service-dependent suites.

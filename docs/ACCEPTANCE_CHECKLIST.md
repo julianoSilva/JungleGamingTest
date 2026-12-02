@@ -1,5 +1,7 @@
 # MVP-12 requirements and acceptance audit
 
+**Historical MVP baseline:** this document retains the original MVP-12 crosswalk and run results. For the post-authentication/container recheck and current delivery gaps, see [CHALLENGE_REVIEW.md](CHALLENGE_REVIEW.md). Statements below that authentication is deferred or AUTH-01 is next describe that earlier milestone.
+
 MVP-12.1 audit completed on 2026-12-01. Source requirements are [CHALLENGE.md](../CHALLENGE.md); delivery order and authentication scope are controlled by [TASKS.md](../TASKS.md) and the user's decisions. Keycloak remains a separate AUTH phase after MVP-12.
 
 This checklist maps requirements to code and executable evidence. All seven required delivery gaps are closed. MVP-12 is complete under the agreed local/deferred-auth scope; [MVP_SIGNOFF.md](MVP_SIGNOFF.md) records the final candidate, commands, results, source fingerprint and limits.

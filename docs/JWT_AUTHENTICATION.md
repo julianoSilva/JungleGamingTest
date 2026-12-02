@@ -68,13 +68,13 @@ The independent worker runtime uses the [AUTH-06 trusted SQS boundary](SQS_TRUST
 ## Verification
 
 ```powershell
-bun run test:system       # both local TEST_* variables and Docker; includes mandatory real Keycloak acceptance
+bun run test:system       # automatic isolated container services; Docker required, no TEST_* settings
 bun run test:auth:http    # fresh real Keycloak tokens through the actual main AppModule
 ```
 
 Unit tests cover claim/signature/algorithm rejection, fixed key-source selection, immutable principals, cache/outage/expiry behavior and overlapping signing-key rotation. HTTP integration checks every protected route, public health, correlation/challenge headers, duplicate credentials, valid access and zero-effect denial. [AUTH-07 real-Keycloak acceptance](SECURITY_ACCEPTANCE.md) additionally exercises actual short-lived token expiry, issuer/audience mismatches with trusted signatures, removed permissions, resource isolation, real signing-key rotation/retirement, actual Keycloak shutdown/restart and API recreation. Denial groups compare every stored financial/inbox/outbox field.
 
-Financial regressions/runtime/stress use distinct signed operator/provider/monitor fixture identities through the normal guards. They provision explicit test-only grants; security isolation cases use fresh databases without automatic grants and deliberately mismatched identities. Host tests use local JWKS; disposable container stacks run a private JWKS fixture with an explicit issuer. `tests/auth/signing-key.pem` is a public test credential, never automatically trusted by the application. Keep fixture key/issuer configuration out of development/production deployments. Real identity-provider coverage and the [secured demo](LOCAL_DEMO.md) use fresh actual Keycloak instances; the demo installs no fixture JWKS or automatic grants.
+Component financial/security regressions use distinct signed operator/provider/monitor fixture identities through normal guards for deterministic failures and races. Security isolation cases use fresh databases without automatic grants. `tests/auth/signing-key.pem` is a public test credential, never automatically trusted by the application. Runtime, stress/load, focused identity acceptance and the [secured demo](LOCAL_DEMO.md) use fresh actual Keycloak instances with real tokens and explicit grants, without fixture JWKS or automatic grant triggers. See [container testing](CONTAINER_TESTING.md) for the boundary between component fixtures and real-identity deployments.
 
 The real-key cache-expiry case uses constructor-only short cache deadlines on the production JwtAuthenticator class; default AppModule guards retain production cache settings for HTTP rotation/outage/restart checks. These checks do not erase the recorded full-scale ST-36 backlog issue. Results and raw-report mappings are recorded in [the evidence catalog](evidence/2026-12-02/README.md).
 

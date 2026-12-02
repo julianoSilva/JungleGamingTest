@@ -17,27 +17,18 @@ The demo builds pinned images and creates fresh PostgreSQL, LocalStack and Keycl
 
 See [LOCAL_DEMO.md](docs/LOCAL_DEMO.md) for the scenario, evidence and persistence limits. LocalStack state is ephemeral; the restart exercise keeps the broker running.
 
-## Local development
+## Local development in containers
 
 ```powershell
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 bun install --frozen-lockfile
-bun run infra:up
-bun run auth:setup
-bun run db:migrate
-bun scripts/setup-queues.ts
-bun run dev
+bun run app:up
+bun run app:status
 ```
 
-In another terminal, run `bun run dev:worker`. Bun loads `.env`; the example uses PostgreSQL 5432, LocalStack 4566, Keycloak 8080, API 3000 and worker metrics 3001. Give additional host workers distinct WORKER_METRICS_PORT values. `infra:status` and `infra:logs` show dependency health/startup errors. Keycloak's local admin console is at `http://localhost:8080/admin/`, initially `admin` / `admin-local`; see [KEYCLOAK_LOCAL.md](docs/KEYCLOAK_LOCAL.md) for infrastructure and [KEYCLOAK_REALM.md](docs/KEYCLOAK_REALM.md) for managed clients, local identities and token acquisition. API authentication and permissions are enforced. Compose infrastructure startup does not implicitly run `auth:setup`; run it explicitly on a fresh environment or after managed configuration changes. The LocalStack host port is loopback-only; its public test credentials provide no IAM isolation. AWS queue provisioning requires reviewed [trust configuration and separate workload roles](docs/SQS_TRUST.md).
+The API and worker run in containers with PostgreSQL, LocalStack and Keycloak. Startup builds the app, configures the managed realm, applies migrations, provisions queues and waits for API/worker health. Existing infrastructure containers and broker state are preserved. The API is at http://localhost:3000 and Keycloak at http://localhost:8080. Use `app:logs` for diagnostics and `app:stop` to stop API/worker without deleting data.
 
-To run the application in regular Compose instead of host Bun processes:
-
-```powershell
-docker compose --profile app up -d --build --wait --wait-timeout 180
-```
-
-Setup applies migrations and provisions input, DLQ and integration-event queues before API/worker startup. Add `--scale worker=3` for three workers; each exporter gets a random localhost port. Regular Compose uses fixed API/database/broker ports. The isolated runtime command below starts three APIs and three workers without those conflicts.
+See [container development/testing](docs/CONTAINER_TESTING.md) for lifecycle and isolation, and [secured local setup](docs/LOCAL_AUTH_SETUP.md) for tokens, credentials and authenticated requests. Host `dev` / `dev:worker` commands remain available for debugging. Infrastructure configuration changes use `infra:up`; `app:up` deliberately reuses existing infrastructure.
 
 ## API and diagnostics
 
@@ -63,13 +54,13 @@ Money inputs are decimal strings in BRL; outputs always have two decimal places.
 | Command | Purpose |
 | --- | --- |
 | `bun run demo` / `bun run demo --no-cache` | Fresh real-Keycloak setup, operator/provider isolation, financial recovery and identity persistence walkthrough |
-| `bun run test:system` | Require test services and Docker; run strict TypeScript, all discovered tests and real Keycloak security acceptance |
+| `bun run test:system` | Build disposable container tests, then real-Keycloak multi-instance runtime and security acceptance; no TEST_* setup |
 | `bun run test:runtime` | Isolated Docker multi-instance/crash/signal acceptance |
 | `bun run test:auth:infra` | Isolated Keycloak fresh setup, issuer/network, database isolation and restart/recreation persistence checks |
 | `bun run test:auth:realm` | Isolated realm provisioning, signed scoped tokens, real operator PKCE login, grant denials and configuration-update/restart checks |
 | `bun run test:auth:http` | Actual API guard with real Keycloak tokens, zero-effect denials and warm/cold signing-key outage recovery |
-| `bun run test:stress` | On-demand quick stress profile: 29 isolated Docker scenarios |
-| `bun run test:stress --profile full` | All 36 stress scenarios, including crashes/outages and a ten-minute soak |
+| `bun run test:stress` | On-demand quick stress profile: 32 isolated Docker scenarios with real Keycloak |
+| `bun run test:stress --profile full` | All 39 stress scenarios, including crashes/outages and a ten-minute soak |
 | `bun run test:load` | Sustained mixed HTTP/SQS workload with performance/resource reports |
 | `bun run typecheck` | Strict TypeScript checking |
 | `bun run test:unit` | Domain, application, transport/observability and command-guard tests |
@@ -77,17 +68,9 @@ Money inputs are decimal strings in BRL; outputs always have two decimal places.
 | `bun run test:concurrency` | Three-process financial contention/restart tests |
 | `bun run test:sqs` | Real PostgreSQL/LocalStack recovery and operational tests |
 
-For full component verification after starting local infrastructure:
+Run complete isolated verification with `bun run test:system`. Docker services and test settings are created automatically; development data is not used. The command requires all component, runtime and real-Keycloak stages to pass. Advanced host-only component checks use `test:components` with local TEST_* settings. See [TESTING.md](docs/TESTING.md).
 
-```powershell
-$env:TEST_DATABASE_URL = 'postgresql://wagering:wagering@127.0.0.1:5432/wagering'
-$env:TEST_SQS_ENDPOINT = 'http://127.0.0.1:4566'
-bun run test:system
-```
-
-The test database role needs create/drop database permission. Fixtures use randomly named disposable databases/queues. Plain `bun test` permits service-dependent suites to skip if settings are absent; `test:system` fails instead. The demo/runtime commands create their own Docker services and need no TEST_* settings. See [TESTING.md](docs/TESTING.md) for coverage, evidence and targeted commands.
-
-The [stress/load guide](docs/STRESS_TESTING.md) documents all 36 scenarios, quick/full profiles, scale/concurrency/seed/duration controls, direct scenario reruns, reports and cleanup. Stress/load commands also create their own isolated Docker services and do not target development data.
+The [stress/load guide](docs/STRESS_TESTING.md) documents all 39 scenarios, quick/full profiles, scale/concurrency/seed/duration controls, direct scenario reruns, reports and cleanup. Stress/load commands also create their own isolated Docker services and do not target development data.
 
 ## Operations and design
 

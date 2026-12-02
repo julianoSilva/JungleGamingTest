@@ -4,6 +4,16 @@ The system runs locally with Bun 1.4.5, Docker Desktop/Linux containers and Post
 
 ## Start a clone
 
+The default development runtime is containerized:
+
+```powershell
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
+bun install --frozen-lockfile
+bun run app:up
+```
+
+This includes realm setup, migrations, queues, API and worker health. Use `app:status`, `app:logs` and `app:stop` for the application lifecycle; existing infrastructure is preserved. The token/request examples below use this API unchanged. See [container testing](CONTAINER_TESTING.md). The following host-process workflow remains available for debugging.
+
 From the repository root in PowerShell:
 
 ```powershell
@@ -30,7 +40,7 @@ For application containers, complete the initial steps through `auth:setup`, the
 docker compose --profile app up -d --build --wait --wait-timeout 180
 ```
 
-The setup container applies migrations and provisions queues. Root Compose does not automatically configure the realm: run `auth:setup` explicitly first. The API uses the same public issuer as host clients, but fetches JWKS through `http://keycloak:8080` inside the private network. Worker exporter ports are random loopback ports in Compose; inspect them with `docker compose port worker 3001`.
+The setup container applies migrations and provisions queues. Root Compose includes an auth-setup service; `app:up` runs it before application setup. The API uses the same public issuer as host clients, but fetches JWKS through `http://keycloak:8080` inside the private network. Worker exporter ports are random loopback ports in Compose; inspect them with `docker compose port worker 3001`.
 
 ## Local identities
 
@@ -130,4 +140,4 @@ Access tokens last **300 seconds** with five seconds of verification clock toler
 
 PostgreSQL's named volume stores financial data and the separate Keycloak database. Normal `bun run infra:down` retains that volume; `docker compose down --volumes` deletes both databases and is not an authentication repair procedure. LocalStack messages are ephemeral: broker recreation needs queue setup again and does not restore previously published events. Restarting API/worker/Keycloak while preserving PostgreSQL and the running broker retains identities, grants and financial outcomes; the automatic demo verifies this, including Keycloak container recreation.
 
-For complete verification run `bun run test:system` with the test settings in [TESTING.md](TESTING.md). Live AWS IAM verification and the full-scale ST-36 capacity finding remain deferred. Local startup and the automatic demo require no cloud configuration.
+For complete isolated verification run `bun run test:system`; no TEST_* settings or development services are required. See [TESTING.md](TESTING.md). Live AWS IAM verification and the full-scale ST-36 capacity finding remain deferred. Local startup and the automatic demo require no cloud configuration.

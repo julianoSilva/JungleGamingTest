@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
-import { fixtureFetch as fetch } from '../auth/signed-fixture';
+import { RealIdentity } from '../auth/real-identity';
+import { fixtureProviderClients } from '../auth/provider-fixture';
 import { DeleteMessageBatchCommand, GetQueueAttributesCommand, GetQueueUrlCommand, ReceiveMessageCommand, SendMessageCommand, SQSClient } from '@aws-sdk/client-sqs';
 import { IsolatedDockerProject } from '../../scripts/lib/isolated-docker-project';
 import { Measurements } from './measurements';
@@ -18,6 +19,8 @@ export async function until(check: () => Promise<boolean>, description: string, 
   throw new Error(`Stress checkpoint timed out: ${description}`);
 }
 export class StressContext {
+  readonly identity = new RealIdentity('stress');
+  readonly fetch = this.identity.fetch;
   readonly docker: IsolatedDockerProject;
   readonly controller = new AbortController();
   readonly measurements = new Measurements();
@@ -32,13 +35,14 @@ export class StressContext {
   readonly seen = new Set<string>(); readonly deadLetters = new Map<string, string>();
   private sequence = 0; private apiSequence = 0;
   constructor(readonly options: StressOptions, composeFile = new URL('./compose.yaml', import.meta.url)) {
-    this.docker = new IsolatedDockerProject('stress', composeFile);
+    this.docker = new IsolatedDockerProject('stress', composeFile, this.identity.environment());
   }
   get batch() { return Math.max(5, Math.ceil(this.options.operations / 20)); }
   id(label = 'op') { return `${label}-${this.options.seed}-${++this.sequence}`; }
   work<T>(count: number, action: (i: number) => Promise<T>, concurrency = this.options.concurrency) { return parallel(count, concurrency, index => { this.controller.signal.throwIfAborted(); return action(index); }); }
   async initialize() {
     await this.docker.compose(['config', '--quiet']); this.created = true;
+    await this.identity.initialize(this.docker);
     await this.docker.compose(['up', '-d', '--build', '--wait', '--wait-timeout', '180', '--scale', 'api=3', '--scale', 'worker=3'], 360_000);
     this.controller.signal.throwIfAborted();
     this.apis = await this.docker.ids('api'); this.workers = await this.docker.ids('worker'); assert.equal(this.apis.length, 3); assert.equal(this.workers.length, 3);
@@ -46,7 +50,7 @@ export class StressContext {
     this.databaseUrl = `postgresql://wagering:wagering@127.0.0.1:${new URL(db).port}/wagering`; await this.connectSql();
     this.broker = await this.docker.endpoint((await this.docker.ids('localstack'))[0]!, 4566);
     this.proxy = await this.docker.endpoint((await this.docker.ids('sqs-proxy'))[0]!, 4570);
-    this.infrastructure = (await Promise.all(['postgres', 'localstack', 'sqs-proxy'].map(service => this.docker.ids(service)))).flat();
+    this.infrastructure = (await Promise.all(['postgres', 'localstack', 'sqs-proxy', 'keycloak'].map(service => this.docker.ids(service)))).flat();
     this.sqs = new SQSClient({ endpoint: this.broker, region: 'us-east-1', credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
       maxAttempts: 1, requestHandler: { connectionTimeout: 2000, requestTimeout: 5000, throwOnRequestTimeout: true } });
     const queues = await Promise.all(['wager-transactions.fifo', 'wager-events.fifo', 'wager-transactions-dlq.fifo'].map(async QueueName => (await this.sqs.send(new GetQueueUrlCommand({ QueueName }))).QueueUrl!));
@@ -65,7 +69,7 @@ export class StressContext {
     const start = performance.now();
     const channel = path.startsWith('/health') || path === '/metrics' ? 'http.diagnostic' : 'http.workload';
     try {
-      const response = await fetch(`${this.apiUrls[index % this.apiUrls.length]}${path}`, { method: body === undefined ? 'GET' : 'POST',
+      const response = await this.fetch(`${this.apiUrls[index % this.apiUrls.length]}${path}`, { method: body === undefined ? 'GET' : 'POST',
         headers: { 'Content-Type': 'application/json', ...headers }, ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.any([this.controller.signal, AbortSignal.timeout(15_000)]) });
       const parsed = await response.json() as T; this.observe(channel, performance.now() - start, String(response.status), response.status >= 500);
       return { status: response.status, body: parsed };
@@ -73,7 +77,10 @@ export class StressContext {
   }
   async open(initialBalance = '100.00', playerId = crypto.randomUUID()) {
     const response = await this.request<Wallet>('/wallets', { playerId, initialBalance: { amount: initialBalance, currency: 'BRL' } });
-    assert.equal(response.status, 201, JSON.stringify(response.body)); return response.body;
+    assert.equal(response.status, 201, JSON.stringify(response.body));
+    await this.sql.query('INSERT INTO wagering.provider_wallet_access(provider_id,wallet_id) SELECT unnest($1::text[]),$2::uuid',
+      [Object.keys(fixtureProviderClients), response.body.id]);
+    return response.body;
   }
   wager(wallet: Wallet, kind = 'BET', value = '0.01', reference?: string): Wager {
     return { providerId: 'stress', externalTransactionId: this.id(), walletId: wallet.id, playerId: wallet.playerId, roundId: 'stress-round', gameId: 'stress-game', kind,
@@ -198,7 +205,7 @@ export class StressContext {
     const targets = [...this.apis.map((id, i) => ({ id, url: this.apiUrls[i]! })), ...await Promise.all(this.workers.map(async id => ({ id, url: await this.docker.endpoint(id, 3001) })))];
     const samples = await Promise.all(targets.map(async target => {
       const start = performance.now();
-      const response = await fetch(`${target.url}/metrics`, { signal: AbortSignal.timeout(5000) });
+      const response = await this.fetch(`${target.url}/metrics`, { signal: AbortSignal.timeout(5000) });
       this.observe('http.metrics', performance.now() - start, String(response.status), !response.ok); assert.equal(response.status, 200);
       const text = await response.text();
       return { id: target.id, values: text.split('\n').filter(line => /^wagering_(transactions_current|outbox_pending|outbox_oldest_age_seconds|reference_pending|reference_due|retries_total|lock_conflicts_total|duplicates_total|dlq_sends_total|outbox_send_attempts_total)(\{|\s)/.test(line)) };

@@ -1,5 +1,7 @@
 # Local MVP verification and sign-off
 
+**Historical MVP report:** the results below describe the original pre-authentication milestone. Authentication and the container/test topology were subsequently implemented; use [current container verification](evidence/2026-12-02/container-auth-tests.json), [the test guide](TESTING.md) and [challenge review](CHALLENGE_REVIEW.md) for current delivery status. Original run results and accepted limits below are retained unchanged.
+
 Verification date: **2026-12-01**. This report covers MVP-01 through MVP-12 under the agreed local/deferred-authentication scope. Authentication is the next separate AUTH phase; no token or permission enforcement is claimed.
 
 **Outcome: local MVP accepted. All seven required delivery gaps are closed; next is AUTH-01 — authentication and authorization contract.**

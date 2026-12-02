@@ -11,6 +11,9 @@ export const scenarios = [
   'Publisher death before/after send', 'Database outage and recovery', 'Broker outage and backlog recovery',
   'Live ledger pagination', 'Historical lookups under concurrent writes', 'Concurrent reconciliation',
   'Health, metrics, discrepancy and log diagnostics', 'Repeated graceful fleet restart', 'Sustained mixed traffic, bursts and faults',
+  'Concurrent authentication and permission denials without financial effects',
+  'Cross-provider lookup/replay isolation and wallet grant revocation',
+  'Real token expiry and concurrent credential renewal',
 ] as const;
 export const scenarioId = (index: number) => `ST-${String(index + 1).padStart(2, '0')}`;
-export const quickScenarios = Array.from({ length: 36 }, (_, i) => i + 1).filter(i => ![24, 25, 26, 28, 29, 30, 36].includes(i));
+export const quickScenarios = Array.from({ length: scenarios.length }, (_, i) => i + 1).filter(i => ![24, 25, 26, 28, 29, 30, 36].includes(i));

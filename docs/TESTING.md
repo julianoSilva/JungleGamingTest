@@ -8,13 +8,13 @@ Run commands from the repository root after `bun install --frozen-lockfile` usin
 
 | Command | What runs | Required services/settings |
 | --- | --- | --- |
-| `bun run test:system` | Service preflight, strict TypeScript, every discovered test, then mandatory real Keycloak HTTP security acceptance | PostgreSQL + LocalStack; both TEST_* settings below; Docker Desktop/Linux containers for isolated Keycloak |
-| `bun run test:runtime` | Ten production-entry-point container acceptance scenarios; three APIs and three workers | Docker Desktop/Linux containers; no TEST_* settings; isolated services created and removed automatically |
+| `bun run test:system` | Automatic isolated container TypeScript/component tests, real-Keycloak multi-instance runtime and focused security acceptance | Bun + Docker/Linux containers; no TEST_* settings or manual services |
+| `bun run test:runtime` | Eleven real-Keycloak production-entry-point container acceptance scenarios; three APIs and three workers | Docker Desktop/Linux containers; no TEST_* settings; isolated services created and removed automatically |
 | `bun run test:auth:infra` | Fresh Keycloak/PostgreSQL setup, restricted database login, host/container issuer, setup rerun and restart/recreation persistence | Docker/Linux containers; isolated fresh services; see [KEYCLOAK_LOCAL.md](KEYCLOAK_LOCAL.md) |
 | `bun run test:auth:realm` | Fresh realm/client provisioning; signed provider/monitor/operator claims; hosted S256 login; denied flows; configuration drift/secret/password updates; restart persistence | Docker/Linux containers; fresh isolated services; see [KEYCLOAK_REALM.md](KEYCLOAK_REALM.md) |
 | `bun run test:auth:http` | Actual AppModule with real Keycloak expiry, issuer/audience mismatch, permissions/isolation, complete stored-state denial checks, signing-key rotation/retirement, outage and restart | Docker/Linux containers; fresh isolated Keycloak/PostgreSQL; see [SECURITY_ACCEPTANCE.md](SECURITY_ACCEPTANCE.md) |
 | `bun run test:auth:sqs` | Queue policy decision matrix, strict envelopes, repeatable policy provisioning and PostgreSQL/SQS recovery after initiating-token expiry | PostgreSQL + LocalStack; both TEST_* settings; see [SQS_TRUST.md](SQS_TRUST.md); no live AWS IAM enforcement claim |
-| `bun run test:stress` | Quick stress profile; full profile adds all 36 scenarios | Docker/Linux containers; isolated services; see [STRESS_TESTING.md](STRESS_TESTING.md) |
+| `bun run test:stress` | Quick stress profile; full profile adds all 39 scenarios | Docker/Linux containers; isolated services; see [STRESS_TESTING.md](STRESS_TESTING.md) |
 | `bun run test:load` | Timed mixed HTTP/SQS load with faults, oracle checks and resource/metric reports | Docker/Linux containers; default ten-minute workload; independent of test:system |
 | `bun run demo` | Fresh real-Keycloak setup/token/grant CLIs, hosted PKCE, operator/provider isolation, migration/queue lifecycle and financial/identity restart recovery | Docker Desktop/Linux containers; no TEST_* settings; fresh services removed afterward; see [LOCAL_DEMO.md](LOCAL_DEMO.md) |
 | `bun run test:unit` | Domain, use-case decisions, transport contracts, diagnostic formatting, logging/metrics primitives, command guards | No external services |
@@ -23,9 +23,15 @@ Run commands from the repository root after `bun install --frozen-lockfile` usin
 | `bun run test:sqs` | All recovery/worker/operational suites, including publishers, logs and metrics | PostgreSQL + LocalStack; both TEST_* settings |
 | `bun run typecheck` | Strict TypeScript checking only | Installed dependencies |
 
-The historical test:sqs name covers the entire tests/recovery directory, not just input-queue parsing. Test files use the `.test.ts` suffix; fixture/helper files are support code, not standalone suites. The standalone Docker harness is documented in [RUNTIME_ACCEPTANCE.md](RUNTIME_ACCEPTANCE.md); it runs separately from test:system.
+The historical test:sqs name covers the entire tests/recovery directory, not just input-queue parsing. Test files use the `.test.ts` suffix; fixture/helper files are support code, not standalone suites. Runtime acceptance is documented in [RUNTIME_ACCEPTANCE.md](RUNTIME_ACCEPTANCE.md) and is required by test:system. Host component tests remain available as test:components.
 
-## Latest verification
+## Latest container verification
+
+On 2026-12-02, the working tree on `948dda5` passed `bun run test:system` without manual test settings: strict TypeScript and **503 tests in 34 files inside a Linux container** (129.85 seconds), **11 real-Keycloak multi-instance runtime scenarios**, and **20 focused Keycloak checks**. The isolated resources were cleaned up. Initial command-preflight tests were retargeted to `test:components` after extracting that entry point; the final run retains those safeguards and adds rejection of external system-test targets.
+
+All **32 quick stress scenarios** passed with real tokens at operations=100/concurrency=4. The load command passed authentication prechecks plus ST-36 at duration=8/concurrency=2. These bounded runs do not replace the deferred full-scale capacity result. `app:up` started healthy persistent API/worker containers, preserved existing infrastructure container IDs, and passed real-token smoke checks. [Evidence](evidence/2026-12-02/container-auth-tests.json), [commands and boundaries](CONTAINER_TESTING.md).
+
+## Historical AUTH-07 verification
 
 | Item | Observed result |
 | --- | --- |
@@ -47,18 +53,9 @@ AUTH-08 additionally passed strict TypeScript and both `bun run demo` and `bun r
 
 Use `bun run test:unit` for fast domain/contract checks. `bun test` runs all discovered tests, but service-dependent suites intentionally skip when their TEST_* environment variables are absent. A unit-only green run is not system acceptance.
 
-For the complete suite, start Docker PostgreSQL and LocalStack, then run:
+Run `bun run test:system`. It builds the test image and provisions disposable services automatically; the development database, realm and broker are not used. All container component, real-Keycloak runtime and focused security stages must pass. See [container testing](CONTAINER_TESTING.md) for process/network boundaries and evidence paths.
 
-```powershell
-bun run infra:up
-$env:TEST_DATABASE_URL = 'postgresql://wagering:wagering@127.0.0.1:5432/wagering'
-$env:TEST_SQS_ENDPOINT = 'http://127.0.0.1:4566'
-bun run test:system
-```
-
-`test:system` requires both settings, checks service reachability, runs strict TypeScript and every discovered test, then runs mandatory real-Keycloak HTTP security acceptance. It exits unsuccessfully if settings/services/Docker are unavailable or any stage fails. Stages run sequentially. The PostgreSQL account needs permission to create/drop databases. Tests apply migrations in randomly named disposable databases; they do not modify the application's database. SQS tests create/delete uniquely named local FIFO queues and never purge the application's queues. The Keycloak stage provisions its own generated project, fresh realm and credentials, without modifying the development realm. Cleanup kills child processes and closes ORM/SDK resources before dropping fixtures. See [the security matrix](SECURITY_ACCEPTANCE.md) for real-token and fixture coverage.
-
-LocalStack endpoints must identify localhost/127.0.0.1/IPv6 loopback. No cloud account is required; recovery fixtures use local test credentials. Real Keycloak HTTP acceptance is a required system stage. API/worker processes under test use ephemeral ports and test resources; independently started development API/worker processes are not a prerequisite.
+For advanced host-only components, set local TEST_DATABASE_URL and TEST_SQS_ENDPOINT as before and run `bun run test:components`. Direct integration/concurrency/recovery commands retain their TEST_* requirements. Plain `bun test` permits service-dependent skips; it is not full acceptance.
 
 The full run includes intentional row-lock waits, real query/request deadlines, queue visibility expiry and child-process restarts. Allow several minutes; this is a correctness suite, not a speed benchmark. Do not increase every timeout or remove failure injection merely to make a failing test green.
 

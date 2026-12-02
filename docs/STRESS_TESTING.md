@@ -1,18 +1,16 @@
 # On-demand stress and load testing
 
-This second suite complements the component tests and ten runtime acceptance scenarios. It exercises the proposed functional/concurrency/recovery scenarios through actual production API/worker entry points with real PostgreSQL and LocalStack. AUTH-04 fixtures now send signed tokens through the normal global authentication guard.
-
-Disposable stacks include private JWKS, separate operator/provider/monitor identities and explicit test-only wallet grants, enforced by the normal AUTH-05 guards. New real-identity permission/revocation/isolation checks run through `test:auth:http`; AUTH-07 extends the complete matrix. See [resource authorization](RESOURCE_AUTHORIZATION.md). The three selected quick cases passed at AUTH-05; this does not replace the historical failed full-scale run below.
+This suite exercises production API/worker containers with real PostgreSQL, LocalStack and Keycloak. Successful financial and diagnostic calls use real service-account or hosted-PKCE operator tokens, with expiry-aware acquisition shared across concurrent requests. Runtime/stress deployments install no fixture JWKS or automatic wallet-grant trigger. Trusted setup grants each workload wallet explicitly; ST-37/38/39 deliberately use invalid or insufficient identities. See [container testing](CONTAINER_TESTING.md).
 
 ## Commands
 
 Install Bun 1.4.5 dependencies using `bun install --frozen-lockfile` and start Docker Desktop with Linux containers. No application `.env` changes, manual database setup, TEST_* settings or cloud account are needed.
 
 ```powershell
-# Default quick profile: 29 bounded scenarios, 1,000-operation scale, concurrency 20.
+# Default quick profile: 32 bounded scenarios, 1,000-operation scale, concurrency 20.
 bun run test:stress
 
-# Full profile: all 36 scenarios, 10,000-operation scale, concurrency 50,
+# Full profile: all 39 scenarios, 10,000-operation scale, concurrency 50,
 # including a ten-minute sustained workload and real crash/outage recovery.
 bun run test:stress --profile full
 
@@ -22,7 +20,7 @@ bun run test:stress --profile full --operations 1000 --concurrency 20 --duration
 # Rerun selected cases with the same workload seed.
 bun run test:stress --scenarios 7,8,25-30 --seed 2026 --operations 1000
 
-# Sustained workload only: defaults to 600 seconds, concurrency 50.
+# Authentication prechecks (ST-37/38/39), then sustained workload: defaults to 600 seconds, concurrency 50.
 bun run test:load
 bun run test:load --duration 30 --concurrency 10
 
@@ -41,7 +39,7 @@ Both commands are standalone runners and are intentionally excluded from ordinar
 | --seed | 2026 | 2026 | Unsigned 32-bit seed; actor-specific deterministic financial choices |
 | --duration | 30 | 600 | ST-36 workload duration in seconds, 3–3600; does not limit the whole suite |
 | --drain-timeout | 90 | 300 | Seconds per publication/event-drain phase, 90–1800; increase for larger backlogs/slower hardware |
-| --scenarios | Quick selection | 1–36 | Comma-separated IDs/numbers/ranges, e.g. ST-01,7,25-30; unavailable with test:load |
+| --scenarios | Quick selection | 1–39 | Comma-separated IDs/numbers/ranges, e.g. ST-01,7,25-30; unavailable with test:load |
 
 The operation setting is a scale parameter, not an exact total request count or a cap on the timed workload. Some cases use smaller checkpoint fixture sets; ST-36 runs until its duration expires and then settles in-flight requests. Reports record actual traffic/operations. A seed reproduces actor choices; random fixture UUIDs, scheduling, concurrent winning outcomes and the number of operations completed in a timed run can differ.
 
@@ -87,6 +85,9 @@ Every completed case ends with financial/inbox invariants and committed-event ve
 | ST-34 | All exporters, public health, bounded labels/identity omission, correlation/token redaction and a restored diagnostic-only discrepancy fixture |
 | ST-35 | Repeated graceful API/worker fleet restart: lifecycle logs, saved outcomes and financial state preserved |
 | ST-36 | Timed seeded HTTP/SQS mix, duplicate bursts, broker fault windows, independent oracle, resource/metric samples and final backlog settlement |
+| ST-37 | Concurrent missing/tampered credentials and forbidden caller permissions; no financial/inbox/outbox effects |
+| ST-38 | Cross-provider lookups/global-key replay and current grant revocation, including shared-wallet balance access |
+| ST-39 | Actual Keycloak token expiry, no-effect denial, valid replacement and coalesced concurrent token acquisition |
 
 ## Financial oracle and reports
 

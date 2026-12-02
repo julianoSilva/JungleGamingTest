@@ -72,6 +72,24 @@ services:
       keycloak-db-setup:
         condition: service_completed_successfully
 
+  auth-setup:
+    build: .
+    profiles: [app]
+    environment:
+      KEYCLOAK_ADMIN_URL: http://keycloak:8080
+      KEYCLOAK_ADMIN_USERNAME: ${KEYCLOAK_ADMIN_USERNAME:-admin}
+      KEYCLOAK_ADMIN_PASSWORD: ${KEYCLOAK_ADMIN_PASSWORD:-admin-local}
+      KEYCLOAK_PROVIDER_A_SECRET: ${KEYCLOAK_PROVIDER_A_SECRET:-provider-a-local}
+      KEYCLOAK_PROVIDER_B_SECRET: ${KEYCLOAK_PROVIDER_B_SECRET:-provider-b-local}
+      KEYCLOAK_MONITOR_SECRET: ${KEYCLOAK_MONITOR_SECRET:-monitor-local}
+      KEYCLOAK_VIEWER_PASSWORD: ${KEYCLOAK_VIEWER_PASSWORD:-viewer-local}
+      KEYCLOAK_MANAGER_PASSWORD: ${KEYCLOAK_MANAGER_PASSWORD:-manager-local}
+      KEYCLOAK_OPERATOR_REDIRECT_URI: ${KEYCLOAK_OPERATOR_REDIRECT_URI:-http://127.0.0.1:8400/callback}
+    command: ["bun", "scripts/auth-setup.ts"]
+    depends_on:
+      keycloak:
+        condition: service_healthy
+
   setup:
     build: .
     profiles: [app]
@@ -90,6 +108,8 @@ services:
         condition: service_healthy
       localstack:
         condition: service_healthy
+      auth-setup:
+        condition: service_completed_successfully
     command: ["sh", "-c", "bun scripts/migrate.ts up && bun scripts/setup-queues.ts"]
 
   api:
@@ -101,6 +121,12 @@ services:
     depends_on:
       setup:
         condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:3000/health/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
 
   worker:
     build: .
@@ -113,6 +139,12 @@ services:
     depends_on:
       setup:
         condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:3001/metrics').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
 
 volumes:
   postgres-data:

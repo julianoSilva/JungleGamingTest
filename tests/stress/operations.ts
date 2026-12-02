@@ -1,5 +1,4 @@
 import assert from 'node:assert/strict';
-import { fixtureFetch as fetch, fixtureAuthorization } from '../auth/signed-fixture';
 import { amount, StressContext, until } from './context';
 import { mixedWorkload } from './workload';
 
@@ -44,12 +43,12 @@ export const operations: Record<number, (ctx: StressContext) => Promise<unknown>
     return { concurrentSnapshotChecks: c.batch, concurrentCredits: c.batch, consistent: true };
   },
   34: async c => {
-    const wallet = await c.open(); const body = c.wager(wallet, 'WIN'); const secret = (await fixtureAuthorization({ providerId: 'stress' })).slice('Bearer '.length);
+    const wallet = await c.open(); const body = c.wager(wallet, 'WIN'); const secret = (await c.identity.authorization({ providerId: 'stress' })).slice('Bearer '.length);
     const result = await c.request('/wagering/transactions', body, { 'Idempotency-Key': body.externalTransactionId, 'X-Correlation-Id': body.externalTransactionId, Authorization: `Bearer ${secret}` }); assert.equal(result.status, 200);
     for (let i = 0; i < 3; i++) { assert.equal((await c.request('/health/live', undefined, {}, i)).status, 200); assert.equal((await c.request('/health/ready', undefined, {}, i)).status, 200); }
     const targets = [...c.apiUrls, ...await Promise.all(c.workers.map(id => c.docker.endpoint(id, 3001)))];
     await c.work(Math.min(c.batch, 30), async index => {
-      const response = await fetch(`${targets[index % targets.length]}/metrics`, { signal: AbortSignal.timeout(5000) }); assert.equal(response.status, 200);
+      const response = await c.fetch(`${targets[index % targets.length]}/metrics`, { signal: AbortSignal.timeout(5000) }); assert.equal(response.status, 200);
       const text = await response.text(); assert.ok(text.includes('wagering_outbox_pending')); assert.ok(text.includes('wagering_reference_pending'));
       assert.ok(!text.includes(wallet.id)); assert.ok(!text.includes(body.externalTransactionId)); assert.ok(!text.includes(secret));
     });

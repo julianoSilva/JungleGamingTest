@@ -8,3 +8,4 @@ dist/
 /.auth-infra/
 *.log
 .DS_Store
+.system-tests/

@@ -3,13 +3,10 @@
 Run the complete financial and authentication acceptance from the repository root:
 
 ```powershell
-bun run infra:up
-$env:TEST_DATABASE_URL = 'postgresql://wagering:wagering@127.0.0.1:5432/wagering'
-$env:TEST_SQS_ENDPOINT = 'http://127.0.0.1:4566'
 bun run test:system
 ```
 
-`test:system` requires service preflight, strict TypeScript, all discovered tests, and then `test:auth:http`. Any failed stage exits unsuccessfully; real Keycloak verification is not optional or silently skipped. Docker Desktop with Linux containers is required. The Keycloak stage creates its own PostgreSQL/Keycloak containers, random host ports, credentials and fresh realm; it does not reset the development realm or database. It removes only its generated project and volumes on completion. Stages run sequentially to limit local resource contention.
+`test:system` creates isolated container services, runs strict TypeScript/all discovered tests in a container, real-Keycloak multi-instance container runtime acceptance, then `test:auth:http`. No TEST_* settings or pre-existing development services are required. Any failed stage exits unsuccessfully; real Keycloak verification is not optional or silently skipped. Docker Desktop with Linux containers is required. The Keycloak stage creates its own PostgreSQL/Keycloak containers, random host ports, credentials and fresh realm; it does not reset the development realm or database. It removes only its generated project and volumes on completion. Stages run sequentially to limit local resource contention.
 
 Use `bun run test:auth:http` for focused real-Keycloak HTTP acceptance without rerunning the financial suite. The source is [test-auth-http.ts](../scripts/test-auth-http.ts); disposable-realm mutations are isolated in [keycloak-security.ts](../tests/auth/keycloak-security.ts).
 

@@ -1,29 +1,30 @@
 # Runtime and multi-instance acceptance
 
-Clients use separate signed operator/provider/monitor identities and explicit disposable wallet grants through the production AUTH-05 guards. Private JWKS has an explicit fixture issuer; no authentication/authorization-disable flag is used. Real Keycloak HTTP permissions/isolation are checked separately with `bun run test:auth:http`. See [resource authorization](RESOURCE_AUTHORIZATION.md).
+Clients use real Keycloak-issued provider/monitor and hosted-PKCE operator identities through the production guards, with explicit trusted wallet grants. No fixture JWKS or automatic grant trigger is installed. Credentials are cached/renewed in memory without entering reports. See [container testing](CONTAINER_TESTING.md) and [resource authorization](RESOURCE_AUTHORIZATION.md).
 
 Run `bun run test:runtime` from the repository root with Bun dependencies installed and Docker Desktop running with Linux containers. No additional environment variables or manual services are required. The first run downloads images and builds the application; allow several minutes.
 
-This is a separate acceptance command, not part of automatic `bun test` discovery or `test:system`. Run both commands for component and container coverage.
+This command is a required stage of `test:system` and remains independently runnable for diagnosis. It is outside ordinary `bun test` discovery.
 
 ## Isolation and evidence
 
-The runner creates a randomly named `wager-acceptance-<12 hex digits>` Compose project using [compose.yaml](../tests/runtime/compose.yaml), with fresh PostgreSQL and LocalStack services, randomly assigned localhost ports, three APIs and three workers. It executes the actual migration/queue setup scripts and production `src/main.ts` / `src/worker.ts` entry points. It does not use the development database, queue endpoints, ports or volumes.
+The runner creates a randomly named `wager-acceptance-<12 hex digits>` Compose project using [compose.yaml](../tests/runtime/compose.yaml), with fresh PostgreSQL, LocalStack and Keycloak services, randomly assigned localhost ports, three APIs and three workers. It executes the actual migration/queue setup scripts and production `src/main.ts` / `src/worker.ts` entry points. It does not use the development database, queue endpoints, ports or volumes.
 
 Each run writes `.runtime-acceptance/<project>.json` and `<project>.log`. The JSON records actual Docker, Compose, Bun and PostgreSQL versions, container commands/PIDs, scenario outcomes and cleanup status. These generated files are ignored by Git. The runner removes only its generated project's containers/network/volume, including after a failed scenario. If forcibly interrupted, inspect the recorded project name and remove that project explicitly using `ACCEPTANCE_PROJECT=<name>` and the acceptance Compose file; never run a development database reset to clean acceptance resources.
 
 ## Scenarios
 
 1. Fifty identical bets distributed across three APIs: one debit and 49 saved replays.
-2. Two competing 80 BRL bets against 100 BRL: one processed, one rejected, final balance 20 BRL.
-3. Independent wallets continue while another wallet's row is locked.
-4. Out-of-order REFUND and ROLLBACK resume their original transaction identities; missing references expire and publish rejection events.
-5. At least two independent worker publishers share committed outbox work, observed at the broker boundary.
-6. External Docker stop delivers SIGTERM to all three idle production workers; lifecycle hooks complete, processes exit within grace and the exporter closes.
-7. Kill a consumer after financial commit but before ACK while its publisher also holds an observed outbox claim; a replacement receives the original message after natural visibility expiry, replays its result, and preserves inbox timestamp and financial rows. Publication is allowed to recover through the natural 60-second lease expiry.
-8. Kill a publisher after confirmed broker send but before publication bookkeeping; another worker recovers the lease and republishes the same event identity. A persistent test consumer inbox applies that event once.
-9. External SIGTERM while a financial transaction waits on a wallet lock; release the lock and verify the worker drains and acknowledges the committed transaction.
-10. Restart APIs and workers, verify historical replay after a newer balance change, collect all four integration event types and audit every wallet/ledger.
+2. Real-Keycloak anonymous/caller denials and provider isolation on every API instance: shared balance access never exposes foreign transaction lookups or global-key replay; denied traffic creates no financial effects.
+3. Two competing 80 BRL bets against 100 BRL: one processed, one rejected, final balance 20 BRL.
+4. Independent wallets continue while another wallet's row is locked.
+5. Out-of-order REFUND and ROLLBACK resume their original transaction identities; missing references expire and publish rejection events.
+6. At least two independent worker publishers share committed outbox work, observed at the broker boundary.
+7. External Docker stop delivers SIGTERM to all three idle production workers; lifecycle hooks complete, processes exit within grace and the exporter closes.
+8. Kill a consumer after financial commit but before ACK while its publisher also holds an observed outbox claim; a replacement receives the original message after natural visibility expiry, replays its result, and preserves inbox timestamp and financial rows. Publication is allowed to recover through the natural 60-second lease expiry.
+9. Kill a publisher after confirmed broker send but before publication bookkeeping; another worker recovers the lease and republishes the same event identity. A persistent test consumer inbox applies that event once.
+10. External SIGTERM while a financial transaction waits on a wallet lock; release the lock and verify the worker drains and acknowledges the committed transaction.
+11. Restart APIs and workers, verify historical replay after a newer balance change, collect all four integration event types and audit every wallet/ledger.
 
 The acceptance-only SQS proxy holds ACK/send responses to expose crash boundaries. It forwards requests to real LocalStack; financial processing and publication use production code. For lease recovery and reference expiry, the runner advances timestamps in its own isolated database rather than waiting a minute or 24 hours. For duplicate event delivery, it changes only the broker transport deduplication ID to model expiry of FIFO's deduplication window; the committed event ID and envelope remain unchanged. Consumer redelivery uses the actual 30-second visibility timeout.
 

@@ -4,14 +4,14 @@ import { scenarios } from '../stress/catalog';
 import { Measurements } from '../stress/measurements';
 
 test('stress profiles, explicit subsets, and load duration are reproducible and separate', () => {
-  expect(scenarios).toHaveLength(36);
+  expect(scenarios).toHaveLength(39);
   expect(parseOptions([])).toMatchObject({ profile: 'quick', concurrency: 20, operations: 1000, seed: 2026 });
-  expect(parseOptions(['--profile', 'full']).selected).toHaveLength(36);
+  expect(parseOptions(['--profile', 'full']).selected).toHaveLength(39);
   expect(parseOptions(['--scenarios', 'ST-01,7,25-27,7']).selected).toEqual([1, 7, 25, 26, 27]);
-  expect(parseOptions(['--load', '--duration', '5'])).toMatchObject({ selected: [36], duration: 5, profile: 'full' });
+  expect(parseOptions(['--load', '--duration', '5'])).toMatchObject({ selected: [37,38,39,36], duration: 5, profile: 'full' });
 });
 for (const args of [['--url', 'http://production'], ['--profile', 'invalid'], ['--duration', '0'], ['--duration', '2'], ['--duration', 'NaN'], ['--drain-timeout', '89'], ['--concurrency', '201'],
-  ['--operations', '-1'], ['--scenarios', '0'], ['--scenarios', '37'], ['--scenarios', '8-2'], ['--seed'], ['--seed', '1', '--seed', '2'], ['--load', '--scenarios', '1']]) test(`rejects invalid stress arguments ${JSON.stringify(args)} before Docker`, () => {
+  ['--operations', '-1'], ['--scenarios', '0'], ['--scenarios', '40'], ['--scenarios', '8-2'], ['--seed'], ['--seed', '1', '--seed', '2'], ['--load', '--scenarios', '1']]) test(`rejects invalid stress arguments ${JSON.stringify(args)} before Docker`, () => {
   expect(() => parseOptions(args)).toThrow();
 });
 test('bounded scheduler observes all failures and drains in-flight work before rejection', async () => {

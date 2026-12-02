@@ -129,7 +129,7 @@ export const recovery: Record<number, (ctx: StressContext) => Promise<unknown>> 
     await c.docker.command(['stop', '--time', '10', postgres], 20_000);
     try { assert.equal((await c.request('/health/live')).status, 200); assert.equal((await c.request('/health/ready')).status, 503);
       const result = await c.attempt(body); status = result.status; assert.equal(status, 503);
-      assert.equal((await fetch(`${c.apiUrls[0]}/metrics`, { signal: AbortSignal.timeout(5000) })).status, 503);
+      assert.equal((await c.fetch(`${c.apiUrls[0]}/metrics`, { signal: AbortSignal.timeout(5000) })).status, 503);
     } finally {
       recoveryStarted = performance.now();
       await c.docker.command(['start', postgres]);

@@ -1,36 +1,26 @@
 # Local operations runbook
 
-Use Bun 1.4.5, Docker Desktop/Linux containers and Docker Compose from the repository root. The supported local environment uses PostgreSQL 17.12 and LocalStack 4.14.0 pinned by image digest. Financial amounts are decimal strings in BRL. Authentication is deferred; see [the explicit auth boundary](AUTHENTICATION_BOUNDARY.md).
+Use Bun 1.4.5, Docker Desktop/Linux containers and Docker Compose from the repository root. The supported local environment uses PostgreSQL 17.12 and LocalStack 4.14.0 pinned by image digest. Financial amounts are decimal strings in BRL. Keycloak authenticates API callers; endpoint permissions and current provider-wallet grants are enforced. See [secured local setup](LOCAL_AUTH_SETUP.md) and [authentication boundaries](AUTHENTICATION_BOUNDARY.md).
 
 ## Setup and service lifecycle
 
 For a disposable demonstration, run `bun install --frozen-lockfile` then `bun run demo`. This exercises migrations/queues/wagers/recovery/restart/reconciliation and cleans up automatically. See [LOCAL_DEMO.md](LOCAL_DEMO.md) for uncached builds and evidence.
 
-For persistent local development:
+For persistent container development:
 
 ```powershell
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 bun install --frozen-lockfile
-bun run infra:up
-bun run infra:status
-bun run db:migrate
-bun scripts/setup-queues.ts
-bun run dev
+bun run app:up
+bun run app:status
+bun run app:logs
 ```
 
-Run `bun run dev:worker` in a second terminal. Bun loads `.env`. Multiple host workers need distinct WORKER_METRICS_PORT values to avoid listener collisions. Use Ctrl+C to close foreground processes; real Linux SIGTERM behavior is exercised by the Docker runtime acceptance command.
+Startup reuses existing PostgreSQL/LocalStack/Keycloak containers, builds application images, reconciles the managed realm, runs migrations/queue setup and waits for healthy API/worker containers. `app:stop` stops API/worker while retaining infrastructure and data. Apply deliberate infrastructure configuration changes with `infra:up`; `app:up` preserves existing infrastructure rather than silently recreating the broker.
 
-Alternatively run the entire regular Compose application:
+The API is at localhost:3000 and Keycloak at localhost:8080. Worker metrics use random loopback ports; discover them with `docker compose port --index 1 worker 3001`. For host debugging, use `infra:up`, `auth:setup`, migrations/queues and the `dev`/`dev:worker` commands in [the secured walkthrough](LOCAL_AUTH_SETUP.md). Multiple host workers need distinct WORKER_METRICS_PORT values.
 
-```powershell
-docker compose --profile app up -d --build --wait --wait-timeout 180
-docker compose ps -a
-docker compose logs --tail 100 setup api worker
-```
-
-The setup service applies migrations and provisions all three queues before API/worker startup. To scale workers, add `--scale worker=3` to the up command. Regular Compose publishes PostgreSQL 5432, LocalStack 4566 and API 3000; worker metrics use random localhost ports. For three APIs as well as three workers without fixed-port conflicts, use `bun run test:runtime` and its isolated Compose project.
-
-The examples below target the regular Compose project. To rehearse them without touching development data, use the demo Compose file and a fresh project, passing `-p <project> -f scripts/demo/compose.yaml` to every Compose command and setting ISOLATED_PROJECT to the same generated project name. Discover that project's API port with `docker compose ... port api 3000` and use it instead of localhost:3000. The demo runner manages this automatically; commands in this runbook were also rehearsed with explicit isolated project arguments.
+Examples below target the persistent development project. `bun run demo` separately rehearses real-token setup, grants, permissions, financial operations and identity/application restart in its generated project with random ports and cleanup. A plain anonymous request to an authenticated endpoint is not a command rehearsal. For isolated manual commands use the exact generated project and mapped API port, not the development defaults.
 
 ## Configuration
 
@@ -46,7 +36,11 @@ The examples below target the regular Compose project. To rehearse them without 
 | SQS_DLQ_NAME | wager-transactions-dlq.fifo |
 | SQS_EVENTS_QUEUE_NAME | wager-events.fifo |
 | NODE_ENV | development in .env.example; not a financial policy switch |
-| TEST_DATABASE_URL / TEST_SQS_ENDPOINT | Separate test-runner settings, not application configuration |
+| TEST_DATABASE_URL / TEST_SQS_ENDPOINT | Advanced host-only test:components settings; test:system supplies isolated container settings automatically |
+| KEYCLOAK_PUBLIC_URL / KEYCLOAK_PORT | Public identity URL/port; defaults http://localhost:8080 / 8080 |
+| AUTH_ISSUER / AUTH_AUDIENCE / AUTH_JWKS_URI | Verified issuer, wagering-api audience and trusted JWKS transport; Compose uses the internal Keycloak URL for JWKS |
+| AUTH_PROVIDER_CLIENTS | Trusted client-to-provider mapping; defaults provider-a/provider-b |
+| KEYCLOAK_* credentials | Local realm/service/operator setup settings; see LOCAL_AUTH_SETUP.md; normal setup preserves existing operator passwords |
 
 Compose supplies its own internal DATABASE_URL (`postgres:5432`) and SQS_ENDPOINT (`localstack:4566`). Editing a host .env does not override those explicit service values. If customizing queue names in Compose, pass the same settings to setup, API and every worker. FIFO queue names must retain the .fifo suffix. There is no environment switch that disables idempotency, ledger protections or financial validation. Retry/lease/shutdown defaults below are implemented constants, not tunable environment options.
 
@@ -61,7 +55,7 @@ docker compose --profile app run --rm setup bun scripts/migrate.ts up
 docker compose --profile app run --rm setup bun scripts/setup-queues.ts
 ```
 
-Migration names/timestamps are stored in public.schema_migrations; repeated up is a no-op. An advisory lock serializes migration runners, independently of wallet processing. To revert the latest migration in an empty disposable environment, use `bun run db:rollback` or the container CLI with `down`. The current latest down migration drops all five financial tables. Stop application writers first and retain a database backup before any rollback of data you need. The demo proves latest-down/up only before creating financial fixtures; rollback is not a discrepancy repair procedure.
+Migration names/timestamps are stored in public.schema_migrations; repeated up is a no-op. An advisory lock serializes migration runners, independently of wallet processing. To revert the latest migration in an empty disposable environment, use `bun run db:rollback` or the container CLI with `down`. The latest migration 0004 down drops provider_wallet_access grants; older rollbacks can remove financial tables. Stop application writers first and retain a database backup before any rollback of data you need. The demo proves latest-down/up only before creating financial fixtures; rollback is not a discrepancy repair procedure.
 
 Queue setup creates/reuses the input queue, DLQ and separate integration-events queue. Input visibility is 30 seconds, long polling 20 seconds and redrive maxReceiveCount 5. The DLQ retention is 14 days. Repeating setup with unchanged attributes preserves existing queues; it does not purge messages. Changing immutable FIFO characteristics or incompatible attributes is a queue migration, not an automatic reset.
 
@@ -70,25 +64,29 @@ Queue setup creates/reuses the input queue, DLQ and separate integration-events 
 ```powershell
 Invoke-RestMethod http://localhost:3000/health/live
 Invoke-RestMethod http://localhost:3000/health/ready
-$metrics = (Invoke-WebRequest http://localhost:3000/metrics).Content
+$monitor = bun scripts/auth-token.ts wagering-monitor | ConvertFrom-Json
+$monitorHeaders = @{ Authorization = "Bearer $($monitor.access_token)" }
+$metrics = (Invoke-WebRequest -UseBasicParsing http://localhost:3000/metrics -Headers $monitorHeaders).Content
 $metrics -split "`n" | Select-String 'wagering_(outbox_|reference_|retries_|lock_conflicts_|duplicates_)'
 $workerAddress = docker compose port --index 1 worker 3001
 Invoke-WebRequest "http://$workerAddress/metrics" | Select-Object -ExpandProperty Content
 ```
 
-Liveness performs no dependency I/O. Readiness checks PostgreSQL and all three named queues; 503 reports sanitized dependency booleans. It does not check migration completeness, financial reconciliation or worker availability. Rejected wagers, pending references, backlog and discrepancies do not themselves make reachable dependencies unready. A failed durable-state metrics read returns sanitized 503 rather than stale or zero gauges.
+Both health endpoints remain public. API metrics require a monitor access token; an anonymous scrape returns 401. Reacquire the five-minute token before expiry. The private worker exporter has no HTTP JWT requirement. Liveness performs no dependency I/O. Readiness checks PostgreSQL and all three named queues; 503 reports sanitized dependency booleans. It does not check migration completeness, financial reconciliation or worker availability. Rejected wagers, pending references, backlog and discrepancies do not themselves make reachable dependencies unready. A failed durable-state metrics read returns sanitized 503 rather than stale or zero gauges.
 
 API and each worker have independent counters/histograms that reset on restart. Scrape all instances for rates; select one target or use max for replicated database gauges rather than summing the same global backlog. See [METRICS.md](METRICS.md).
 
-After creating a wallet using the [HTTP examples](HTTP_API.md), inspect current state and reconcile:
+After creating a wallet using the [HTTP examples](HTTP_API.md), acquire a manager token via the hosted login URL (sign in as operator-manager), then inspect/reconcile:
 
 ```powershell
-Invoke-RestMethod "http://localhost:3000/wallets/$($wallet.id)"
-Invoke-RestMethod "http://localhost:3000/wallets/$($wallet.id)/ledger?limit=50"
-Invoke-RestMethod -Method Post "http://localhost:3000/wallets/$($wallet.id)/reconciliation"
+$manager = bun scripts/auth-login.ts | ConvertFrom-Json
+$managerHeaders = @{ Authorization = "Bearer $($manager.access_token)" }
+Invoke-RestMethod "http://localhost:3000/wallets/$($wallet.id)" -Headers $managerHeaders
+Invoke-RestMethod "http://localhost:3000/wallets/$($wallet.id)/ledger?limit=50" -Headers $managerHeaders
+Invoke-RestMethod -Method Post "http://localhost:3000/wallets/$($wallet.id)/reconciliation" -Headers $managerHeaders
 ```
 
-Reconciliation reads one database statement snapshot, takes no wallet write lock and makes no repair. Both a consistent report and a discrepancy return 200; inspect consistent and difference, not only HTTP success. A missing wallet returns 404. Pause affected upstream traffic and preserve IDs/evidence if a discrepancy appears; investigate ledger/invariants and restore through an agreed recovery process rather than editing ledger entries or balances.
+Reconciliation reads one database statement snapshot, takes no wallet write lock and makes no repair. Both a consistent report and a discrepancy return 200; inspect consistent and difference, not only HTTP success. An operator missing-wallet read returns 404; provider UUID reads return generic 403 for absent or inaccessible wallets. Providers cannot inspect full ledgers or reconcile. Pause affected upstream traffic and preserve IDs/evidence if a discrepancy appears; investigate ledger/invariants and restore through an agreed recovery process rather than editing ledger entries or balances.
 
 ## Logs and failure diagnosis
 
@@ -104,6 +102,7 @@ Follow transactionId, messageId, eventId, source and stage. Logs omit raw payloa
 
 | Symptom | Check and response |
 | --- | --- |
+| 401 / 403 on API operations | Reacquire expired/invalid access tokens; check caller permission, trusted provider mapping and current wallet grant. Grant via auth:wallet using trusted database credentials; never switch keys or identities to bypass denial |
 | Connection refused at 5432/4566 | Check infra:status/infra:logs, Docker Linux engine and host ports; wait for healthy services, then rerun migration/queue setup |
 | Readiness postgres false / metrics 503 | Restore PostgreSQL; inspect safe readiness_pool/metrics_pool/orm_pool codes; idle connections are replaced and later work retries |
 | Readiness sqs false / worker fails startup | Confirm region/endpoint and all three configured queues, then rerun provisioning; creation of input alone is insufficient |
@@ -139,7 +138,7 @@ For a transient failure with a valid original envelope, restore the dependency, 
 ```powershell
 docker compose restart --timeout 40 api worker
 docker compose stop --timeout 40 api worker
-docker compose --profile app up -d --wait --wait-timeout 180 api worker
+bun run app:up
 ```
 
 Restarting API/worker preserves database/broker containers. Workers stop intake, close the exporter, drain current work for 25 seconds, then bound receipt release and resource cleanup at five seconds each. Compose gives workers 40 seconds; externally stopped production workers and in-flight draining are covered by runtime acceptance. SIGKILL can interrupt any point: SQL rolls back uncommitted work, committed inbox results replay after visibility expiry, reference rows remain durable and outbox leases recover. No late abandoned handler may ACK another consumer's receipt.
@@ -148,7 +147,9 @@ Restarting API/worker preserves database/broker containers. Workers stop intake,
 
 ## Verification
 
-`bun run test:system` requires TEST_DATABASE_URL and TEST_SQS_ENDPOINT and runs strict TypeScript plus every discovered test. `bun run test:runtime` uses fresh Docker resources for three APIs/three workers and actual crash/signal recovery. `bun run demo` verifies fresh CLI lifecycle and the financial walkthrough. Settings, evidence locations and coverage are in [TESTING.md](TESTING.md), [RUNTIME_ACCEPTANCE.md](RUNTIME_ACCEPTANCE.md) and [LOCAL_DEMO.md](LOCAL_DEMO.md). Final local acceptance is recorded in [MVP_SIGNOFF.md](MVP_SIGNOFF.md).
+`bun run test:system` builds automatic isolated container component services, then requires the real-Keycloak multi-instance runtime and focused identity suite. It needs Bun/Docker, not manual TEST_* settings or development services. `test:components` retains the advanced host-only preflight path. Stress/load use real tokens; see [container testing](CONTAINER_TESTING.md), [current test evidence](evidence/2026-12-02/container-auth-tests.json) and [secured demo](LOCAL_DEMO.md). The original [MVP sign-off](MVP_SIGNOFF.md) and the following rehearsal results are historical.
+
+## Historical MVP-12 command rehearsal
 
 MVP-12.4 command rehearsal on 2026-12-01 passed in disposable project `wager-demo-5f8b8e956c76`: 35 recorded commands/checks, host migration up/repeated up/latest down/up, host/container queue provisioning, Compose setup/status/logs, public health and all business read/write routes, API/worker metrics, correlated JSON logs, DLQ fixture receive/release, and API/worker restart/stop/start with saved replay and reconciliation. The DLQ sample was a diagnostic-only fixture in the disposable broker; no development messages were received, deleted or redriven. The source replay procedure is manual guidance, not a claim of automated bulk-redrive verification. Cleanup completed; generated evidence is `.demo/runbook-wager-demo-5f8b8e956c76.json`.
 
