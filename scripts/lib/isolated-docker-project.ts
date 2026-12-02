@@ -6,11 +6,11 @@ export class IsolatedDockerProject {
   readonly composeFile: string;
   private readonly generatedName: string;
   private readonly environment: Record<string, string | undefined>;
-  constructor(kind: 'acceptance' | 'demo' | 'stress', composeFile: URL) {
+  constructor(kind: 'acceptance' | 'demo' | 'stress', composeFile: URL, overrides: Record<string, string> = {}) {
     this.name = `wager-${kind}-${crypto.randomUUID().replaceAll('-', '').slice(0, 12)}`;
     this.generatedName = this.name;
     this.composeFile = fileURLToPath(composeFile);
-    this.environment = { ...process.env, ACCEPTANCE_PROJECT: this.name, ISOLATED_PROJECT: this.name, STRESS_PROJECT: this.name };
+    this.environment = { ...process.env, ...overrides, ACCEPTANCE_PROJECT: this.name, ISOLATED_PROJECT: this.name, STRESS_PROJECT: this.name };
   }
   async command(args: string[], timeout = 180_000): Promise<string> {
     const child = Bun.spawn(['docker', ...args], { env: this.environment, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe' });

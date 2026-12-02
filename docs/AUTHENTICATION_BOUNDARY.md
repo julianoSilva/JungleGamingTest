@@ -1,6 +1,6 @@
 # Authentication integration boundary
 
-The authentication phase has started with the documentation-only [AUTH-01 access contract](AUTHORIZATION_CONTRACT.md). There is no Keycloak container, token validation, guard, permission enforcement, user/password table or authenticated principal in the current runtime. The local HTTP API, including wallet/transaction reads, reconciliation and metrics, is callable without a token. A providerId in a request is business identity supplied by the caller, not proof of authorization. AUTH-02 local infrastructure is the next task; do not treat the current runtime as secured.
+The authentication phase has the [AUTH-01 access contract](AUTHORIZATION_CONTRACT.md) and [AUTH-02 local Keycloak infrastructure](KEYCLOAK_LOCAL.md). Keycloak runs against its separate persistent database, but application realm/client provisioning, token validation, guards, permission enforcement and an authenticated principal are not implemented yet. The local HTTP API, including wallet/transaction reads, reconciliation and metrics, is callable without a token. A providerId in a request is business identity supplied by the caller, not proof of authorization. AUTH-03 realm/client provisioning is the next task; do not treat the current runtime as secured.
 
 ## Code extension point
 

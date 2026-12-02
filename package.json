@@ -21,9 +21,10 @@
     "demo": "bun scripts/demo.ts",
     "db:migrate": "bun scripts/migrate.ts up",
     "db:rollback": "bun scripts/migrate.ts down",
-    "infra:up": "docker compose --progress plain up -d --wait --wait-timeout 120 postgres localstack",
+    "infra:up": "docker compose --progress plain up -d --wait --wait-timeout 240 postgres localstack keycloak",
     "infra:status": "docker compose ps -a",
-    "infra:logs": "docker compose logs --tail 100 postgres localstack",
+    "infra:logs": "docker compose logs --tail 100 postgres localstack keycloak-db-setup keycloak",
+    "test:auth:infra": "bun scripts/test-auth-infra.ts",
     "infra:down": "docker compose down"
   },
   "dependencies": {

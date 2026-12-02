@@ -10,6 +10,7 @@ Run commands from the repository root after `bun install --frozen-lockfile` usin
 | --- | --- | --- |
 | `bun run test:system` | Service preflight, strict TypeScript checking, then every test | PostgreSQL + LocalStack; both TEST_* settings below |
 | `bun run test:runtime` | Ten production-entry-point container acceptance scenarios; three APIs and three workers | Docker Desktop/Linux containers; no TEST_* settings; isolated services created and removed automatically |
+| `bun run test:auth:infra` | Fresh Keycloak/PostgreSQL setup, restricted database login, host/container issuer, setup rerun and restart/recreation persistence | Docker/Linux containers; isolated fresh services; see [KEYCLOAK_LOCAL.md](KEYCLOAK_LOCAL.md) |
 | `bun run test:stress` | Quick stress profile; full profile adds all 36 scenarios | Docker/Linux containers; isolated services; see [STRESS_TESTING.md](STRESS_TESTING.md) |
 | `bun run test:load` | Timed mixed HTTP/SQS load with faults, oracle checks and resource/metric reports | Docker/Linux containers; default ten-minute workload; independent of test:system |
 | `bun run demo` | Fresh migration/queue CLI lifecycle, wager/reference/replay/restart/publication/reconciliation demonstration | Docker Desktop/Linux containers; no TEST_* settings; fresh services removed afterward; see [LOCAL_DEMO.md](LOCAL_DEMO.md) |

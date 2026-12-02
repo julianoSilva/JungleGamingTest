@@ -1,6 +1,6 @@
 # Authentication and authorization contract (AUTH-01)
 
-This is the implementation baseline for AUTH-02–08. It defines the intended secured API; the current runtime still accepts requests without tokens. No Keycloak configuration, guards or authorization tables are introduced by this documentation step.
+This is the implementation baseline for AUTH-02–08. It defines the intended secured API; the current runtime still accepts requests without tokens. No Keycloak configuration, guards or authorization tables were introduced by AUTH-01 itself. AUTH-02 subsequently added [local identity infrastructure](KEYCLOAK_LOCAL.md); realm/client provisioning and API enforcement remain later steps.
 
 ## Callers and permissions
 

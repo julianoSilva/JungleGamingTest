@@ -1,0 +1,70 @@
+{
+  "project": "wager-acceptance-f6e27394276c",
+  "startedAt": "2026-12-02T13:30:10.026Z",
+  "checks": [
+    "fresh PostgreSQL volume bootstraps ready Keycloak",
+    "separate database owned by restricted Keycloak login",
+    "Keycloak login cannot read financial tables or create application database objects",
+    "bootstrap administrator can persist disposable realm configuration",
+    "host and container discovery return identical issuer; internal JWKS reachable",
+    "database setup reruns against existing populated database",
+    "configuration survives Keycloak restart",
+    "realm and admin survive recreation of all containers with retained PostgreSQL volume"
+  ],
+  "issuer": "http://localhost:8080/realms/master",
+  "keycloakVersion": "26.8.2",
+  "containerProbe": {
+    "issuer": "http://localhost:8080/realms/master",
+    "internalSigningKeysReachable": true
+  },
+  "status": "passed",
+  "cleanedUp": true,
+  "finishedAt": "2026-12-02T13:31:59.726Z",
+  "sourceReport": ".auth-infra/wager-acceptance-f6e27394276c.json",
+  "sourceReportSha256": "60c2adcaecca33620f147195f04a050aa220656a2b88cbd2e9fb55b58836ec97",
+  "sourceBase": "826888c plus AUTH-02 working tree",
+  "sourceHashes": [
+    {
+      "path": "compose.yaml",
+      "sha256": "e122cdf8a426d2cf646c75713f8269f3c9867ee58b4781d8da606ede1c09cd74"
+    },
+    {
+      "path": "infra/keycloak/setup-database.sh",
+      "sha256": "873ad992ae6f0e6feabc9c33c308e6232007c14c001f11361432dee5efd7a0eb"
+    },
+    {
+      "path": "tests/auth/compose.yaml",
+      "sha256": "c3436b1665133af2b1030a58682ecf0e6f45a604b70195dbcc4081dc603cbea3"
+    },
+    {
+      "path": "tests/auth/issuer-probe.ts",
+      "sha256": "d993a9fabf77c8213f66f99b43e04f1c07a7d0b0c5cfa6a2fdde8887d4e22a86"
+    },
+    {
+      "path": "scripts/test-auth-infra.ts",
+      "sha256": "568c131bcd1a08e6ea6a5c19ef5df0330bd59e9689a40ead397518b82561a288"
+    },
+    {
+      "path": "scripts/lib/isolated-docker-project.ts",
+      "sha256": "e0c0d86cb36272d979749426059ee80ef1881801fea63496323b2cb59c93bb44"
+    }
+  ],
+  "regression": {
+    "typecheck": "passed",
+    "unitTests": {
+      "passed": 197,
+      "failed": 0,
+      "files": 10
+    },
+    "systemSuite": "Not rerun; no financial processing code changed"
+  },
+  "development": {
+    "startedWithExistingVolume": true,
+    "publicUrl": "http://localhost:8080",
+    "masterIssuer": "http://localhost:8080/realms/master",
+    "healthy": true,
+    "financialSchemaUsageGranted": false,
+    "financialWalletReadGranted": false
+  },
+  "scope": "Infrastructure only. Wagering realm/client provisioning and HTTP token enforcement are not implemented."
+}
