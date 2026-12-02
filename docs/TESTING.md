@@ -29,6 +29,8 @@ The historical test:sqs name covers the entire tests/recovery directory, not jus
 
 ## Latest container verification
 
+The final committed-revision check on `1177d76` passed `test:system` (523 tests, zero failures/skips, TypeScript, 11 runtime scenarios, 20 Keycloak checks and broker recovery) and the fresh `demo`, including migration 0005 up/down/up and final 85.00 BRL reconciliation. Development migrations/scale CHECKs, wallet-ledger consistency and five healthy services were inspected without financial writes; retained data remained unchanged. No implementation changes were needed. See [final evidence](evidence/2026-12-02/final-checkup.json) and [the current section 14 assessment](CHALLENGE_EVALUATION.md).
+
 The monetary-scale follow-up passed the complete `bun run test:system` command: strict TypeScript, 523 tests in 36 files (zero failures), 11 production runtime scenarios, 20 real-Keycloak checks and broker-replacement recovery. The focused schema/reconciliation/diagnostics group also passed 71 tests. Migration 0005 was applied to development with unchanged exact monetary snapshots and confirmed excess-scale rejection. See [results, compatibility corrections and hashes](evidence/2026-12-02/money-scale.json).
 
 The [section 14 evaluation](CHALLENGE_EVALUATION.md) reran the entire `bun run test:system` command on committed revision `3d90f5b`: exit 0, strict TypeScript, 518 tests in 36 files, 11 production runtime scenarios, 20 real-Keycloak checks and actual broker-replacement recovery all passed, with generated resources cleaned up. This is the new complete aggregate verification after the separately corrected point 4 stage below. See [retained results and hashes](evidence/2026-12-02/challenge-evaluation.json).

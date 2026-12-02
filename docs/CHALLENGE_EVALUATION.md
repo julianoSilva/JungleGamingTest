@@ -2,7 +2,9 @@
 
 This review follows the eight weighted areas and eight automatic-fail conditions in [CHALLENGE.md §14](../CHALLENGE.md). It combines a fresh `bun run test:system` execution with inspection of production code, schema and delivery documentation. Test infrastructure is isolated from development services. No financial implementation changes were needed to prepare this assessment.
 
-Execution result: **passed** on commit `3d90f5b495520accdbd4e869687ec9552661afe5`. The complete `bun run test:system` command exited 0: strict TypeScript, **518 tests in 36 files** (zero failures, 130.39 seconds), **11 production runtime scenarios**, **20 real-Keycloak checks**, and **actual broker-replacement recovery** all passed. All generated test projects were cleaned up. Current source/report hashes and individual stage outcomes are retained in [evaluation evidence](evidence/2026-12-02/challenge-evaluation.json).
+Final recheck: **passed** on commit `1177d76`. The complete `bun run test:system` command exited 0: strict TypeScript, **523 tests in 36 files** (zero failures/skips, 122.22 seconds), **11 production runtime scenarios**, **20 real-Keycloak checks**, and **actual broker-replacement recovery** all passed. A fresh `bun run demo` also passed, including migration 0005 up/repeated-up/down/up, authenticated setup, identity recreation, pending-reference continuation and final 85.00 BRL reconciliation. All generated projects were cleaned up; development retained its three wallets/15 transactions/12 ledger entries, with no inconsistent wallets or unpublished events and all five services healthy. See [final source/report hashes and results](evidence/2026-12-02/final-checkup.json).
+
+The earlier section 14 run on `3d90f5b` (518 component tests) remains available as [historical evaluation evidence](evidence/2026-12-02/challenge-evaluation.json). The final recheck required no implementation changes.
 
 ## Weighted areas — 100 available points
 
@@ -30,7 +32,7 @@ Each row asks whether the prohibited failure was observed, rather than whether t
 
 | Automatic-fail condition | Inspection and executable check |
 | --- | --- |
-| JavaScript `number` for money | `Money` wraps decimal.js with precision 50; contracts and persistence records carry amount/balance strings; MikroORM uses `DecimalType('string')` mapped to `NUMERIC(20,2)`. Reviewed production numeric conversions handle nonfinancial counts, durations, pagination and ports. Exact arithmetic and values beyond Number's safe integer precision are tested. |
+| JavaScript `number` for money | `Money` wraps decimal.js with precision 50; contracts and persistence records carry amount/balance strings; MikroORM uses `DecimalType('string')` mapped to exact `numeric` with named scale/range CHECKs retaining the former `NUMERIC(20,2)` capacity. Migration 0005 rejects excess fractional places rather than permitting typmod rounding. Reviewed production numeric conversions handle nonfinancial counts, durations, pagination and ports. Exact arithmetic and values beyond Number's safe integer precision are tested. |
 | Negative balance caused by a race | Competing 80.00 BRL bets, hot-wallet/fleet tests, row-lock checks and schema nonnegativity safeguards. Assert one accepted debit and a nonnegative 20.00 BRL final balance, with balance/ledger agreement. |
 | Duplicate debit or credit | Parallel duplicate submission and queue redelivery tests assert one transaction/financial effect; competing refunds and seeded reversals test credit uniqueness; process/worker death after commit must safely replay the original result. Broker event duplication is permitted, with durable downstream deduplication; it is not a duplicate financial movement. |
 | Idempotency only in memory | SQL unique identities, saved result and inbox records; replay after new ORM, replacement process and all API/worker restarts. No cache is the source of the financial idempotency guarantee. |

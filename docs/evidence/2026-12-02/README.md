@@ -2,6 +2,8 @@
 
 These committed files preserve the findings independently of ignored local artifacts.
 
+- `final-checkup.json`: final recheck of committed revision `1177d76`: complete passing 523-test system command, 11 runtime scenarios, 20 Keycloak checks, broker recovery and fresh demo with migration 0005 reversal/reapplication and 85.00 BRL reconciliation. Records read-only development consistency/health, unchanged retained data, cleanup, source/raw hashes and deferred limits. No implementation changes were needed.
+
 - `money-scale.json`: strict monetary scale CHECKs and string ORM mapping; 523 passing component tests, 11 runtime scenarios, 20 Keycloak checks, broker recovery, 71 focused tests and development migration with unchanged monetary values. Includes the reconciliation/raw-scale compatibility fixes found during verification.
 
 Root-level captured `.log` files were subsequently moved into `logs/` with their original basenames and contents. Historical JSON references to a root log such as `.auth07-system.log` now resolve locally as `logs/.auth07-system.log`; original hashes and recorded paths are retained as execution history. Suite-specific artifact folders are unchanged. New manual captures should use `logs/`, as shown in [the test guide](../../TESTING.md).
