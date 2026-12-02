@@ -82,10 +82,11 @@ Test names describe the trigger and expected result. Parameterized `test.each` c
 To save an inspectable full report without hiding failure from a shell or CI caller:
 
 ```powershell
-bun run test:system *> .test-system-results.log
+New-Item -ItemType Directory -Force logs | Out-Null
+bun run test:system *> logs/test-system-results.log
 $testExitCode = $LASTEXITCODE
-Get-Content .test-system-results.log -Tail 20
-if ($testExitCode -ne 0) { throw "System verification failed; inspect .test-system-results.log" }
+Get-Content logs/test-system-results.log -Tail 20
+if ($testExitCode -ne 0) { throw "System verification failed; inspect logs/test-system-results.log" }
 ```
 
 Logs are ignored by Git. A valid complete run has successful preflight/type checking and no failing or skipped service-dependent suites. Expected error/retry JSON records from injected faults can appear in a passing run; the assertions and final exit code determine the result.

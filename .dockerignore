@@ -10,3 +10,4 @@ dist
 .system-tests
 .broker-recovery
 *.log
+logs
