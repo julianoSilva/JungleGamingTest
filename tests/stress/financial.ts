@@ -38,8 +38,8 @@ export const financial: Record<number, (ctx: StressContext) => Promise<unknown>>
     const bad = [{ ...valid, walletId: 'invalid' }, { ...valid, providerId: '__internal__' }, ...['-1', 'NaN', 'Infinity', '1e3', '', '1.001'].map(amount => ({ ...valid, money: { amount, currency: 'BRL' } })),
       { ...valid, money: { amount: 1, currency: 'BRL' } }, { ...valid, money: { amount: '1.00', currency: 'USD' } }, { ...valid, extra: true }, { ...valid, kind: 'OPENING' }];
     await c.work(c.batch, async i => { if (i % 2) assert.equal((await c.submit(c.wager(wallet, 'WIN'))).status, 'PROCESSED');
-      else assert.equal((await c.request('/wagering/transactions', bad[i % bad.length], { 'Idempotency-Key': c.id('invalid') })).status, 400); });
-    for (const body of bad) assert.equal((await c.request('/wagering/transactions', body, { 'Idempotency-Key': c.id('invalid') })).status, 400);
+        else assert.equal((await c.request('/wagering/transactions', bad[i % bad.length], { 'Idempotency-Key': c.id('invalid') })).status, bad[i % bad.length]!.providerId === '__internal__' ? 403 : 400); });
+      for (const body of bad) assert.equal((await c.request('/wagering/transactions', body, { 'Idempotency-Key': c.id('invalid') })).status, body.providerId === '__internal__' ? 403 : 400);
     assert.equal((await c.request('/wagering/transactions', valid)).status, 400);
     assert.equal((await c.request(`/wallets/${wallet.id}/ledger?limit=0`)).status, 400);
     await c.reconcile(wallet, amount(10_000n + BigInt(Math.floor(c.batch / 2)))); return { invalidVectors: bad.length + 2, mixedRequests: c.batch };

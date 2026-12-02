@@ -1,6 +1,6 @@
 # Reproducible local demonstration
 
-AUTH-04 demo requests now carry signed fixture access tokens through the normal API guard, using a private JWKS service in the disposable stack. This financial demo does not provision real Keycloak accounts; `test:auth:http` verifies real Keycloak token validation separately, and the complete secured demonstration remains AUTH-08. The migration lifecycle check compares the actual schema across latest rollback/reapplication, including index-only migrations. See [JWT_AUTHENTICATION.md](JWT_AUTHENTICATION.md).
+Demo requests use separate signed operator/provider identities and explicit disposable wallet grants through AUTH-05 guards, with private fixture JWKS. This financial demo does not provision real Keycloak accounts; `test:auth:http` verifies real identities and resource isolation separately. The complete secured demonstration remains AUTH-08. Migration lifecycle checks compare actual schema across latest rollback/reapplication. See [resource authorization](RESOURCE_AUTHORIZATION.md).
 
 Install Bun **1.4.5**, run `bun install --frozen-lockfile` from the repository root, and start Docker Desktop with Linux containers. No cloud account, manual SQL, `.env` edits or pre-existing application services are needed for this demo.
 

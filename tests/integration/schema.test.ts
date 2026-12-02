@@ -1,5 +1,6 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from 'bun:test';
 import { Client } from 'pg';
+import { readdir } from 'node:fs/promises';
 import { createOrm } from '../../src/shared/infrastructure/persistence/orm';
 import { WalletEntity, LedgerEntity } from '../../src/shared/infrastructure/persistence/entities';
 import { rehydrateWallet, walletRecord } from '../../src/shared/infrastructure/persistence/mappers';
@@ -157,9 +158,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('PostgreSQL financial schema', (
     } finally { await orm.close(true); }
   }, 15_000);
   test('financial migration can be reversed and reapplied', async () => {
-    await database.query(await migration('0002_financial_models.down.sql'));
+    const dependent = (await readdir(new URL('../../migrations/', import.meta.url))).filter(name => name.endsWith('.up.sql') && name >= '0002_').sort();
+    for (const name of [...dependent].reverse()) await database.query(await migration(name.replace('.up.sql', '.down.sql')));
     expect((await database.query("SELECT to_regclass('wagering.wallets') AS name")).rows[0].name).toBeNull();
-    await database.query(await migration('0002_financial_models.up.sql'));
+    for (const name of dependent) await database.query(await migration(name));
     expect((await database.query("SELECT to_regclass('wagering.wallets') AS name")).rows[0].name).not.toBeNull();
   });
 });

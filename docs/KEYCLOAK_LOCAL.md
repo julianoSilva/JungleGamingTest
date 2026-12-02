@@ -1,6 +1,6 @@
 # Local Keycloak infrastructure (AUTH-02)
 
-AUTH-02 supplies persistent local identity infrastructure. [AUTH-03 provisions application identities](KEYCLOAK_REALM.md) with `bun run auth:setup`, and [AUTH-04 validates API access tokens](JWT_AUTHENTICATION.md). Business/metrics endpoints require authentication; resource/permission enforcement remains AUTH-05. The existing stress throughput findings remain open.
+AUTH-02 supplies persistent local identity infrastructure. [AUTH-03 provisions identities](KEYCLOAK_REALM.md), [AUTH-04 validates tokens](JWT_AUTHENTICATION.md), and [AUTH-05 enforces permissions and wallet grants](RESOURCE_AUTHORIZATION.md). Existing stress throughput findings remain open.
 
 ## Start and inspect
 

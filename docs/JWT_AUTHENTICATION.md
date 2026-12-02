@@ -2,7 +2,7 @@
 
 The main API now authenticates every registered route by default except `GET /health/live` and `GET /health/ready`. Wallet reads/creation, ledger/reconciliation, wagering submission, both transaction lookups and API metrics require a valid bearer access token. An immutable validated principal is attached to the request for subsequent authorization.
 
-**Operation and resource authorization is still AUTH-05.** At this intermediate step, a valid authenticated caller can reach any protected handler, regardless of its operation permissions or provider/wallet scope. Do not expose this intermediate runtime as the completed secured system. The [AUTH-01 endpoint/resource policy](AUTHORIZATION_CONTRACT.md) is the target policy, not a claim that those permission checks already run.
+AUTH-05 now [enforces operation permissions, provider isolation and wallet grants](RESOURCE_AUTHORIZATION.md) after this authentication layer. A valid token alone is insufficient for protected operations. Broker trust and the complete security acceptance matrix remain AUTH-06/07.
 
 ## Local use
 
@@ -20,7 +20,7 @@ $headers = @{ Authorization = "Bearer $($tokens.access_token)" }
 Invoke-RestMethod http://localhost:3000/metrics -Headers $headers
 ```
 
-This example checks authentication; AUTH-05 will enforce the monitor-only permission on metrics. Use an operator-manager login for wallet creation. Use an **access token**, not an ID or refresh token. Tokens are sensitive; do not commit or log command output.
+API metrics require the monitor permission. Use an operator-manager login for wallet creation, then explicitly grant provider access before wagering. Use an **access token**, not an ID or refresh token. Tokens are sensitive; do not commit or log command output.
 
 Rerun `auth:setup` when updating an existing AUTH-03 environment. It now explicitly reconciles default/optional client-scope membership and includes Keycloak's `basic` scope, which supplies the operator access token's required `sub` claim. Earlier provisioning supplied roles but omitted that subject on interactive access tokens. The validator continues requiring `sub`; reacquire operator tokens after setup. Existing client IDs, realm signing keys and operator passwords are preserved by normal setup.
 
@@ -41,7 +41,7 @@ Provider mappings are administrator-controlled configuration and must match Keyc
 
 The module uses `jose` to verify RS256 signatures from the configured remote JWKS. It requires JWT header type `JWT`, the configured issuer/audience, `sub`, `exp`, `iat` and `azp`; validates expiry/not-before and a maximum token age of five minutes with five seconds of clock tolerance; and requires Keycloak's access-token `typ=Bearer`. Token/header size is bounded and duplicate Authorization headers are rejected. Unsupported algorithms, malformed credentials and signatures, wrong claims or unknown clients fail authentication.
 
-The authorized client ID determines the caller type. Provider tokens must carry the exact configured provider ID and `caller_type=provider`. Operator/monitor tokens must carry the matching caller type and no provider ID. API role data must have the expected shape. Known permission claims inconsistent with the caller type are rejected rather than promoted. Tokens with no granted API permissions can authenticate; endpoint permission denial is AUTH-05. Unrelated role names do not become application permissions.
+The authorized client ID determines the caller type. Provider tokens must carry the exact configured provider ID and `caller_type=provider`. Operator/monitor tokens must carry the matching caller type and no provider ID. API role data must have the expected shape. Known permission claims inconsistent with the caller type are rejected rather than promoted. Tokens with no granted API permissions can authenticate but receive 403 from the authorization guard. Unrelated role names do not become application permissions.
 
 The principal contains only issuer, subject, authorized client ID, caller type, optional provider ID, the known permission array and token expiry. Both object and permissions are frozen. JWT/JWKS objects and transport request types stay outside financial domain models. Request-body provider/player IDs do not alter the principal. The guard uses configured signing keys; token-supplied key URLs cannot redirect key retrieval.
 
@@ -55,7 +55,7 @@ Each API process has one JWKS resolver, with a five-minute cache lifetime, a two
 - A successful fresh key set without a matching key yields `401 AUTHENTICATION_REQUIRED`. An unknown rotated key may be rejected during the five-second refresh cooldown; publish overlapping keys before switching signing keys.
 - Key-service recovery allows a fresh fetch after the short failure cooldown. Malformed/unusable key-service responses fail closed with sanitized 503 responses.
 
-The resolver does not introspect tokens or check a live user session on every request. Already-issued tokens and permission changes follow the short token lifetime; immediate token revocation/introspection is outside this step. Current wallet grant checks are added separately in AUTH-05. Public health endpoints retain their database/SQS readiness semantics and make no identity-service call; readiness can therefore succeed while cold authentication requests return 503.
+The resolver does not introspect tokens or check a live user session on every request. Already-issued tokens and role changes follow the short token lifetime; immediate token revocation/introspection is outside this step. AUTH-05 separately checks current wallet grants without caching them. Public health retains its database/SQS readiness semantics and makes no identity-service call; readiness can therefore succeed while cold authentication requests return 503.
 
 ## Responses and transport boundaries
 
@@ -74,7 +74,7 @@ bun run test:auth:http    # fresh real Keycloak tokens through the actual main A
 
 Unit tests cover claim/signature/algorithm rejection, fixed key-source selection, immutable principals, cache/outage/expiry behavior and overlapping signing-key rotation. HTTP integration checks every protected route, public health, correlation/challenge headers, duplicate credentials, valid access and zero-effect denial. The real-Keycloak command verifies provider/monitor and hosted-PKCE operator tokens, real ID-token rejection, tampering and warm/cold key-fetch outage/recovery.
 
-Financial HTTP regressions, runtime acceptance, demo and stress harnesses now send signed fixture tokens through the **normal production guard**. Host tests use a local public-key endpoint; isolated container harnesses run a private JWKS fixture service with an explicit fixture issuer. `tests/auth/signing-key.pem` is a deliberately public disposable-test credential. The application never imports that key or automatically trusts test keys. Keep fixture issuer/key configuration out of development/production deployments. Real identity-provider coverage uses fresh actual Keycloak instances independently.
+Financial regressions/runtime/demo/stress use distinct signed operator/provider/monitor fixture identities through the normal guards. They provision explicit test-only grants; security isolation cases use fresh databases without automatic grants and deliberately mismatched identities. Host tests use local JWKS; disposable container stacks run a private JWKS fixture with an explicit issuer. `tests/auth/signing-key.pem` is a public test credential, never automatically trusted by the application. Keep fixture key/issuer configuration out of development/production deployments. Real identity-provider coverage independently uses fresh actual Keycloak instances.
 
 Live Keycloak signing-key rotation, complete provider/resource isolation and broader identity-service restart/outage acceptance remain AUTH-07. These limits do not erase the recorded full-scale ST-36 backlog issue. Results and raw-report mappings are recorded in [the evidence catalog](evidence/2026-12-02/README.md).
 

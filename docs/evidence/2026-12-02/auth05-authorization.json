@@ -1,0 +1,1177 @@
+{
+  "date": "2026-12-02",
+  "base": "3b0b19d plus AUTH-05 working tree",
+  "sourceHashes": [
+    {
+      "path": "migrations/0004_provider_wallet_access.up.sql",
+      "sha256": "7075e0061a1d18d334807ddeb10b62c6d3850acf92b3dc0bb05d430350cc3252"
+    },
+    {
+      "path": "migrations/0004_provider_wallet_access.down.sql",
+      "sha256": "2789933af1fc1ab696988e55bb450adc5863bfa746a4b9b0987574628b4fc964"
+    },
+    {
+      "path": "src/modules/auth/auth.module.ts",
+      "sha256": "6bb8459d3a4c8991d5ab9fb137d7b296a57b16b49d4ada04be4eee14e59701f6"
+    },
+    {
+      "path": "src/modules/auth/access.module.ts",
+      "sha256": "57816b0aa3f05d691fbce3cb6fbd5573bf923ff6da9892b0c7f244e7e857c932"
+    },
+    {
+      "path": "src/modules/auth/application/authorization-service.ts",
+      "sha256": "a22dec5a2306ae762a674dc5a3188647d1dd4e7bb892093ff578351ade8b1367"
+    },
+    {
+      "path": "src/modules/auth/infrastructure/postgres-authorization-store.ts",
+      "sha256": "69d80b75b49d5960ced9ad1ecb426180ac9331ab9e8d26090079e01726afec52"
+    },
+    {
+      "path": "src/modules/auth/interfaces/authorization-guard.ts",
+      "sha256": "fd2528274860416a329979886a4c61a4b323005e7b1108305e0f52d25e3cb8e5"
+    },
+    {
+      "path": "src/modules/auth/interfaces/authentication-guard.ts",
+      "sha256": "25a7534a1607f3dd0aecc581255354263c1a5769e8058bca2f8b59d3410fb88a"
+    },
+    {
+      "path": "src/modules/wallets/interfaces/wallet-controller.ts",
+      "sha256": "f819248df223d36c911b3d9584fb37633c67f789e1d95fa8289ff1ea84f5bf44"
+    },
+    {
+      "path": "src/modules/wagering/interfaces/wager-controller.ts",
+      "sha256": "61a7134f961241f081e18a491c797e3592f41f6eabcb131ca050075d7927cd7e"
+    },
+    {
+      "path": "src/modules/wagering/application/process-wager.ts",
+      "sha256": "45b17999aa7cdc093b9c7262a08edf9956a0d4c691920f2b631f861889203bf5"
+    },
+    {
+      "path": "src/modules/wagering/application/wager-processing-store.ts",
+      "sha256": "d1caa5d5ef02187a10639d21f072a3bd3723594d4ef7da065b665e9c6109af1b"
+    },
+    {
+      "path": "src/modules/wagering/infrastructure/postgres-wager-processing-store.ts",
+      "sha256": "b8ae231eb6d7030888772d4baacd0c87aec16313a3dfe9f89e822caff41deb71"
+    },
+    {
+      "path": "src/modules/wagering/wager.module.ts",
+      "sha256": "b76f21def1153c3f42c634e1e73586a67d187f133fb475cced8991199fc1a679"
+    },
+    {
+      "path": "src/shared/interfaces/metrics.module.ts",
+      "sha256": "f6016d35cbf54d2f5119d7a6b83e2541edf9750bdaab4171fae39f7bdc4e1a66"
+    },
+    {
+      "path": "scripts/auth-wallet-access.ts",
+      "sha256": "c16f02b0fddade27d5885e09fd930e61f5663c0efc283b6242f710e4fd4283c9"
+    },
+    {
+      "path": "scripts/lib/provider-wallet-access.ts",
+      "sha256": "c698c52fa64c29714da352d6e9a1b9b2f32c91c0d13ce00921bc31b27eea1143"
+    },
+    {
+      "path": "scripts/test-auth-http.ts",
+      "sha256": "7aa17a6d3fdf758b2bc2574523447319a8dc82fb2e43d82129e33b63c20e7c53"
+    },
+    {
+      "path": "tests/integration/authorization.test.ts",
+      "sha256": "2f1e3eaf7587118547fdb6b49aaa7c49844a4694b1c5e9e5dacf2cfd94c401e2"
+    },
+    {
+      "path": "tests/unit/provider-wallet-access-command.test.ts",
+      "sha256": "c608600f0707742b62c730f83aa3347fe071511b1c58c8d99f853f79f15044ba"
+    },
+    {
+      "path": "tests/auth/provider-fixture.ts",
+      "sha256": "a442d278b76c35207d5d4d4001aefec60cc45613f20f3c23df1263738e573b61"
+    },
+    {
+      "path": "tests/auth/setup-grants.ts",
+      "sha256": "66c820990b79269d77b2e88bb8731957c655024368bce4d58bf62ae37ab0d348"
+    },
+    {
+      "path": "tests/auth/signed-fixture.ts",
+      "sha256": "b08ebb1f8dbddde66cf97de772603b86b6c5e57809d88bd335e9f8921c8aca71"
+    },
+    {
+      "path": "tests/auth/financial-client.ts",
+      "sha256": "b315403bb748cf3d304d3f514915cc86f86e45d6306035db9095fa555087d057"
+    },
+    {
+      "path": "tests/runtime/compose.yaml",
+      "sha256": "5546f9cbdfaf5d6b73ceeccde1b74b43e4d5059765568948795cd15de37b100c"
+    },
+    {
+      "path": "tests/stress/compose.yaml",
+      "sha256": "5546f9cbdfaf5d6b73ceeccde1b74b43e4d5059765568948795cd15de37b100c"
+    },
+    {
+      "path": "scripts/demo/compose.yaml",
+      "sha256": "36863eb14db46832d52d89a92e4c51a38cb3f888cb7a5e8fc1cd53d8a45ba496"
+    }
+  ],
+  "system": {
+    "command": "bun run test:system",
+    "typecheck": "passed",
+    "tests": 478,
+    "failed": 0,
+    "files": 32,
+    "runnerSeconds": 118.62,
+    "rawLogSha256": "33efa3d6d14bb99c4baf6efa80a174dfaf97e901e076a9474c42f581fe466b0d"
+  },
+  "realKeycloakHttp": {
+    "phase": "AUTH-05",
+    "project": "wager-acceptance-b8db8d02b4e1",
+    "startedAt": "2026-12-02T17:20:03.116Z",
+    "checks": [
+      "all eight protected business/metrics routes deny missing tokens with zero financial effects and preserved correlation",
+      "both health endpoints remain public and independent of identity keys",
+      "real provider token has no implicit wallet access; explicit trusted grant enables access without financial changes",
+      "real operator PKCE, provider and monitor access tokens authenticate against configured Keycloak JWKS and reach handlers",
+      "real caller permissions reject provider administration, viewer funding, operator impersonation and monitor financial access without effects",
+      "two real provider identities share a balance grant without sharing transaction lookup or global-key replay access",
+      "revoking real provider wallet access blocks reads and exact replay without altering accepted work",
+      "real ID token and tampered access token are rejected without effects or credential disclosure",
+      "warm trusted keys continue validation during outage; cold key lookup returns sanitized 503 with no effects; liveness stays public",
+      "key-service recovery restores authentication after bounded failure cooldown"
+    ],
+    "status": "passed",
+    "keyRequests": 3,
+    "finalCounts": [
+      {
+        "wallets": "1",
+        "transactions": "2",
+        "ledger": "2",
+        "inbox": "0",
+        "outbox": "4"
+      }
+    ],
+    "scope": "AUTH-05 caller/resource permissions and real identity isolation. Broker trust remains AUTH-06; complete rotation/outage acceptance remains AUTH-07.",
+    "cleanedUp": true,
+    "finishedAt": "2026-12-02T17:20:56.507Z",
+    "originalReport": ".auth-infra/wager-acceptance-b8db8d02b4e1-http.json",
+    "originalSha256": "8fd97fc1fc74589fa692371ce5325b8e576e4eea68821b0f2474b965acd98608"
+  },
+  "runtime": {
+    "project": "wager-acceptance-48069cb1e0d2",
+    "startedAt": "2026-12-02T17:22:58.198Z",
+    "scenarios": [
+      {
+        "name": "three APIs handle 50 identical bets with one debit and saved replay",
+        "status": "passed",
+        "durationMs": 437,
+        "evidence": {
+          "requests": 50,
+          "replayCount": 49,
+          "apiInstances": 3,
+          "transactionId": "2b9ddae3-c234-46a0-8238-bd3d6e8e6704"
+        }
+      },
+      {
+        "name": "competing 80 BRL bets leave 20 BRL and one debit",
+        "status": "passed",
+        "durationMs": 69,
+        "evidence": {
+          "finalBalance": "20.00"
+        }
+      },
+      {
+        "name": "independent wallets progress while another wallet is locked",
+        "status": "passed",
+        "durationMs": 104,
+        "evidence": {
+          "independentWallets": 3
+        }
+      },
+      {
+        "name": "out-of-order REFUND and ROLLBACK resume original transactions and publish events",
+        "status": "passed",
+        "durationMs": 3036,
+        "evidence": {
+          "kinds": [
+            "REFUND",
+            "ROLLBACK"
+          ],
+          "expiry": "isolated retry deadline advanced in SQL"
+        }
+      },
+      {
+        "name": "at least two real publishers share committed outbox work",
+        "status": "passed",
+        "durationMs": 502,
+        "evidence": {
+          "concurrentPublisherIPs": "at least two observed at broker boundary"
+        }
+      },
+      {
+        "name": "external SIGTERM stops all three idle workers with lifecycle cleanup",
+        "status": "passed",
+        "durationMs": 23725,
+        "evidence": {
+          "stopDurationMs": 890,
+          "workers": [
+            {
+              "id": "0fa103e92138f1a419f229e551f214fd7dd60e0e964ae62f9a0b8b93ef87c59f",
+              "exitCode": 0
+            },
+            {
+              "id": "86e08d82a2390a72a2fcef001646e6333522ba72fd68abf1f0363aed65b906c3",
+              "exitCode": 0
+            },
+            {
+              "id": "92b5c563d3f8cc4f3c8479eb2de0f5ab426f2ec0728051bcca761c16fa2584cd",
+              "exitCode": 0
+            }
+          ]
+        }
+      },
+      {
+        "name": "kill after commit before ACK redelivers original message and replays once",
+        "status": "passed",
+        "durationMs": 61600,
+        "evidence": {
+          "messageId": "9a39f873-11fe-4d48-abd7-bbc9e939aad3",
+          "originalInboxTimestampPreserved": true,
+          "visibility": "natural 30-second expiry",
+          "abandonedOutboxClaims": [
+            {
+              "id": "7c0050ce-45e2-433c-a0e5-a0e69d785f4e",
+              "leased_until": "2026-12-02 17:24:49.65893+00"
+            }
+          ],
+          "leaseRecovery": "natural 60-second expiry, no timestamp edits"
+        }
+      },
+      {
+        "name": "publisher death after broker send recovers expired lease with stable duplicate event ID",
+        "status": "passed",
+        "durationMs": 24976,
+        "evidence": {
+          "eventId": "4f33d51d-029c-4704-8894-542657938cc9",
+          "duplicateDeliveries": 1,
+          "lease": "isolated lease timestamp expired in SQL",
+          "brokerDedup": "transport-only dedup ID randomized to model expiry window",
+          "downstreamEffect": "one persisted event inbox row"
+        }
+      },
+      {
+        "name": "external SIGTERM drains an observed in-flight financial transaction",
+        "status": "passed",
+        "durationMs": 23303,
+        "evidence": {
+          "container": "0fa103e92138f1a419f229e551f214fd7dd60e0e964ae62f9a0b8b93ef87c59f",
+          "exitCode": 0,
+          "completedDelivery": "a1356c14-2493-4ab0-9b6c-b7e8a847c388"
+        }
+      },
+      {
+        "name": "restart APIs and workers preserves historical replay and final ledger/event consistency",
+        "status": "passed",
+        "durationMs": 4367,
+        "evidence": {
+          "historicalBalance": "80.00",
+          "currentBalance": "85.00",
+          "eventTypes": [
+            "WagerTransactionPendingReference",
+            "WagerTransactionProcessed",
+            "WagerTransactionRejected",
+            "WalletBalanceChanged"
+          ],
+          "delivered": 67,
+          "duplicateEvents": 1,
+          "logicalEventEffects": 66
+        }
+      }
+    ],
+    "docker": "29.10.1",
+    "compose": "5.8.1",
+    "bun": "1.4.5",
+    "postgres": "17.12",
+    "localstack": "4.14.0",
+    "instances": [
+      {
+        "id": "aa0d4cda71783fb172cf53654a3af18403d62c54e2c662c285bc571c5e108018",
+        "pid": 13569,
+        "command": [
+          "bun",
+          "src/main.ts"
+        ]
+      },
+      {
+        "id": "cca07849431975662ddc12deadd934450da46a8229f6fe2b878783d9d4665002",
+        "pid": 13726,
+        "command": [
+          "bun",
+          "src/main.ts"
+        ]
+      },
+      {
+        "id": "d322dfdd947a349fc036d03933dcf97556f53582639695afb04ca4856804e17a",
+        "pid": 13816,
+        "command": [
+          "bun",
+          "src/main.ts"
+        ]
+      },
+      {
+        "id": "0fa103e92138f1a419f229e551f214fd7dd60e0e964ae62f9a0b8b93ef87c59f",
+        "pid": 13644,
+        "command": [
+          "bun",
+          "src/worker.ts"
+        ]
+      },
+      {
+        "id": "86e08d82a2390a72a2fcef001646e6333522ba72fd68abf1f0363aed65b906c3",
+        "pid": 13910,
+        "command": [
+          "bun",
+          "src/worker.ts"
+        ]
+      },
+      {
+        "id": "92b5c563d3f8cc4f3c8479eb2de0f5ab426f2ec0728051bcca761c16fa2584cd",
+        "pid": 14058,
+        "command": [
+          "bun",
+          "src/worker.ts"
+        ]
+      }
+    ],
+    "status": "passed",
+    "cleanedUp": true,
+    "finishedAt": "2026-12-02T17:25:49.351Z",
+    "originalReport": ".runtime-acceptance/wager-acceptance-48069cb1e0d2.json",
+    "originalSha256": "016a5573f213a68c31dbb0ef19878473c249b3a8ab6a7805b3a7c9fcdcb466a8"
+  },
+  "demo": {
+    "project": "wager-demo-c96ca20a6b16",
+    "startedAt": "2026-12-02T17:25:49.530Z",
+    "steps": [
+      {
+        "name": "build with pinned Bun and frozen dependencies",
+        "evidence": {
+          "noCache": false,
+          "bun": "1.4.5",
+          "install": "bun install --frozen-lockfile"
+        }
+      },
+      {
+        "name": "fresh migration runner: up, repeated up, latest down, up",
+        "evidence": {
+          "applied": [
+            "0001_bootstrap.up.sql",
+            "0002_financial_models.up.sql",
+            "0003_outbox_claim_order.up.sql",
+            "0004_provider_wallet_access.up.sql"
+          ],
+          "repeatedUpPreservedMetadata": true,
+          "latestDownUpRestoredSchema": true
+        }
+      },
+      {
+        "name": "real queue setup and safe rerun",
+        "evidence": {
+          "queues": [
+            {
+              "name": "wager-transactions.fifo",
+              "url": "http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/wager-transactions.fifo",
+              "attributes": {
+                "QueueArn": "arn:aws:sqs:us-east-1:000000000000:wager-transactions.fifo",
+                "CreatedTimestamp": "1796232365",
+                "FifoQueue": "true",
+                "VisibilityTimeout": "30",
+                "ReceiveMessageWaitTimeSeconds": "20",
+                "MessageRetentionPeriod": "345600",
+                "RedrivePolicy": "{\"deadLetterTargetArn\":\"arn:aws:sqs:us-east-1:000000000000:wager-transactions-dlq.fifo\",\"maxReceiveCount\":5}"
+              }
+            },
+            {
+              "name": "wager-transactions-dlq.fifo",
+              "url": "http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/wager-transactions-dlq.fifo",
+              "attributes": {
+                "QueueArn": "arn:aws:sqs:us-east-1:000000000000:wager-transactions-dlq.fifo",
+                "CreatedTimestamp": "1796232365",
+                "FifoQueue": "true",
+                "VisibilityTimeout": "30",
+                "ReceiveMessageWaitTimeSeconds": "0",
+                "MessageRetentionPeriod": "1209600"
+              }
+            },
+            {
+              "name": "wager-events.fifo",
+              "url": "http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/wager-events.fifo",
+              "attributes": {
+                "QueueArn": "arn:aws:sqs:us-east-1:000000000000:wager-events.fifo",
+                "CreatedTimestamp": "1796232365",
+                "FifoQueue": "true",
+                "VisibilityTimeout": "30",
+                "ReceiveMessageWaitTimeSeconds": "20",
+                "MessageRetentionPeriod": "345600"
+              }
+            }
+          ],
+          "rerunPreservedUrlsAndAttributes": true
+        }
+      },
+      {
+        "name": "fund wallet and replay a BET without another debit",
+        "evidence": {
+          "walletId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+          "openingBalance": "100.00",
+          "transactionId": "7828181e-08dd-4e09-8b71-34d1951a94f7",
+          "balance": "80.00",
+          "replayCreatedNoRows": true
+        }
+      },
+      {
+        "name": "persist a pending REFUND and publish its event",
+        "evidence": {
+          "transactionId": "4b10e7e3-8a3d-450c-a922-a8269eaf4a26",
+          "status": "PENDING_REFERENCE",
+          "receivedEvents": 5
+        }
+      },
+      {
+        "name": "restart API and worker with financial and pending state preserved",
+        "evidence": {
+          "persistedWalletId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+          "pendingTransactionId": "4b10e7e3-8a3d-450c-a922-a8269eaf4a26",
+          "historicalReplayBalance": "80.00"
+        }
+      },
+      {
+        "name": "supply the reference and let the real worker resume the REFUND",
+        "evidence": {
+          "transactionId": "4b10e7e3-8a3d-450c-a922-a8269eaf4a26",
+          "status": "PROCESSED",
+          "balance": "80.00"
+        }
+      },
+      {
+        "name": "new WIN changes current balance while BET replay remains historical",
+        "evidence": {
+          "currentBalance": "85.00",
+          "savedBetBalance": "80.00",
+          "replayCreatedNoRows": true
+        }
+      },
+      {
+        "name": "receive committed events and reconcile final balance",
+        "evidence": {
+          "reconciliation": {
+            "walletId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+            "storedBalance": {
+              "amount": "85.00",
+              "currency": "BRL"
+            },
+            "calculatedBalance": {
+              "amount": "85.00",
+              "currency": "BRL"
+            },
+            "difference": {
+              "amount": "0.00",
+              "currency": "BRL"
+            },
+            "consistent": true,
+            "checkedEntries": 5
+          },
+          "ledgerEntries": 5,
+          "transactions": 5,
+          "publishedEvents": 11
+        }
+      }
+    ],
+    "docker": "29.10.1",
+    "compose": "5.8.1",
+    "postgres": "17.12",
+    "localstack": "4.14.0",
+    "bun": "1.4.5",
+    "lockfileSha256": "0cbf89389c89e6edbe71e0409a2ea5198efb6915f09fd3fde78b5ace49421a87",
+    "endpoints": {
+      "api": "http://127.0.0.1:51181",
+      "postgres": "http://127.0.0.1:51146",
+      "localstack": "http://127.0.0.1:51148"
+    },
+    "events": [
+      {
+        "data": {
+          "balance": {
+            "amount": "100.00",
+            "currency": "BRL"
+          },
+          "walletId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+          "providerId": "__internal__",
+          "transactionId": "0e87a4af-c1ae-4a41-af28-85896a0c7948"
+        },
+        "eventId": "3f12c7b9-c1e6-4440-824b-9c9ebf8d930e",
+        "version": 1,
+        "eventType": "WagerTransactionProcessed",
+        "occurredAt": "2026-12-02T17:26:11.824Z",
+        "aggregateId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+        "causationId": "0e87a4af-c1ae-4a41-af28-85896a0c7948",
+        "correlationId": "bd5a2b18-dca8-41ee-be2c-edbca0e474a3"
+      },
+      {
+        "data": {
+          "money": {
+            "amount": "100.00",
+            "currency": "BRL"
+          },
+          "walletId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+          "direction": "CREDIT",
+          "balanceAfter": {
+            "amount": "100.00",
+            "currency": "BRL"
+          },
+          "balanceBefore": {
+            "amount": "0.00",
+            "currency": "BRL"
+          },
+          "transactionId": "0e87a4af-c1ae-4a41-af28-85896a0c7948",
+          "walletVersion": 1
+        },
+        "eventId": "b07e65b4-b935-4405-8fc7-ff52b6907e3d",
+        "version": 1,
+        "eventType": "WalletBalanceChanged",
+        "occurredAt": "2026-12-02T17:26:11.824Z",
+        "aggregateId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+        "causationId": "0e87a4af-c1ae-4a41-af28-85896a0c7948",
+        "correlationId": "bd5a2b18-dca8-41ee-be2c-edbca0e474a3"
+      },
+      {
+        "data": {
+          "balance": {
+            "amount": "80.00",
+            "currency": "BRL"
+          },
+          "walletId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+          "providerId": "local-demo",
+          "transactionId": "7828181e-08dd-4e09-8b71-34d1951a94f7"
+        },
+        "eventId": "411e2362-d65e-483f-8a08-c4419f15a54f",
+        "version": 1,
+        "eventType": "WagerTransactionProcessed",
+        "occurredAt": "2026-12-02T17:26:11.918Z",
+        "aggregateId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+        "correlationId": "wager-demo-c96ca20a6b16-bet"
+      },
+      {
+        "data": {
+          "money": {
+            "amount": "20.00",
+            "currency": "BRL"
+          },
+          "walletId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+          "direction": "DEBIT",
+          "balanceAfter": {
+            "amount": "80.00",
+            "currency": "BRL"
+          },
+          "balanceBefore": {
+            "amount": "100.00",
+            "currency": "BRL"
+          },
+          "transactionId": "7828181e-08dd-4e09-8b71-34d1951a94f7",
+          "walletVersion": 2
+        },
+        "eventId": "5721b6e5-be34-4b6a-8df4-869b8523b9a0",
+        "version": 1,
+        "eventType": "WalletBalanceChanged",
+        "occurredAt": "2026-12-02T17:26:11.918Z",
+        "aggregateId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+        "correlationId": "wager-demo-c96ca20a6b16-bet"
+      },
+      {
+        "data": {
+          "walletId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+          "providerId": "local-demo",
+          "transactionId": "4b10e7e3-8a3d-450c-a922-a8269eaf4a26",
+          "referenceExternalTransactionId": "wager-demo-c96ca20a6b16-reference-bet"
+        },
+        "eventId": "9f159499-4a83-4ada-9bfc-d9aae43a66f4",
+        "version": 1,
+        "eventType": "WagerTransactionPendingReference",
+        "occurredAt": "2026-12-02T17:26:11.997Z",
+        "aggregateId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+        "correlationId": "wager-demo-c96ca20a6b16-refund"
+      },
+      {
+        "data": {
+          "balance": {
+            "amount": "70.00",
+            "currency": "BRL"
+          },
+          "walletId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+          "providerId": "local-demo",
+          "transactionId": "8c6419a7-e87d-49b2-bb95-2e2b1dc30036"
+        },
+        "eventId": "2b6e0fb8-203c-4440-8d54-e77629ccd9bc",
+        "version": 1,
+        "eventType": "WagerTransactionProcessed",
+        "occurredAt": "2026-12-02T17:26:14.167Z",
+        "aggregateId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+        "correlationId": "wager-demo-c96ca20a6b16-reference-bet"
+      },
+      {
+        "data": {
+          "money": {
+            "amount": "10.00",
+            "currency": "BRL"
+          },
+          "walletId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+          "direction": "DEBIT",
+          "balanceAfter": {
+            "amount": "70.00",
+            "currency": "BRL"
+          },
+          "balanceBefore": {
+            "amount": "80.00",
+            "currency": "BRL"
+          },
+          "transactionId": "8c6419a7-e87d-49b2-bb95-2e2b1dc30036",
+          "walletVersion": 3
+        },
+        "eventId": "aeab48b5-e70b-4c0d-814b-085d8e946b10",
+        "version": 1,
+        "eventType": "WalletBalanceChanged",
+        "occurredAt": "2026-12-02T17:26:14.167Z",
+        "aggregateId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+        "correlationId": "wager-demo-c96ca20a6b16-reference-bet"
+      },
+      {
+        "data": {
+          "balance": {
+            "amount": "80.00",
+            "currency": "BRL"
+          },
+          "walletId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+          "providerId": "local-demo",
+          "transactionId": "4b10e7e3-8a3d-450c-a922-a8269eaf4a26"
+        },
+        "eventId": "b12837d2-cf77-4694-bf71-1e5fc7d341b2",
+        "version": 1,
+        "eventType": "WagerTransactionProcessed",
+        "occurredAt": "2026-12-02T17:26:16.085Z",
+        "aggregateId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+        "causationId": "4b10e7e3-8a3d-450c-a922-a8269eaf4a26",
+        "correlationId": "wager-demo-c96ca20a6b16-refund"
+      },
+      {
+        "data": {
+          "money": {
+            "amount": "10.00",
+            "currency": "BRL"
+          },
+          "walletId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+          "direction": "CREDIT",
+          "balanceAfter": {
+            "amount": "80.00",
+            "currency": "BRL"
+          },
+          "balanceBefore": {
+            "amount": "70.00",
+            "currency": "BRL"
+          },
+          "transactionId": "4b10e7e3-8a3d-450c-a922-a8269eaf4a26",
+          "walletVersion": 4
+        },
+        "eventId": "f45ea930-5ae2-455f-8a7e-a8fd84a920c1",
+        "version": 1,
+        "eventType": "WalletBalanceChanged",
+        "occurredAt": "2026-12-02T17:26:16.085Z",
+        "aggregateId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+        "causationId": "4b10e7e3-8a3d-450c-a922-a8269eaf4a26",
+        "correlationId": "wager-demo-c96ca20a6b16-refund"
+      },
+      {
+        "data": {
+          "balance": {
+            "amount": "85.00",
+            "currency": "BRL"
+          },
+          "walletId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+          "providerId": "local-demo",
+          "transactionId": "bea5bd60-d44d-448a-9df3-99f46af6ea12"
+        },
+        "eventId": "4753b06c-fa00-41bb-9dc7-c217ea81758a",
+        "version": 1,
+        "eventType": "WagerTransactionProcessed",
+        "occurredAt": "2026-12-02T17:26:16.186Z",
+        "aggregateId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+        "correlationId": "wager-demo-c96ca20a6b16-win"
+      },
+      {
+        "data": {
+          "money": {
+            "amount": "5.00",
+            "currency": "BRL"
+          },
+          "walletId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+          "direction": "CREDIT",
+          "balanceAfter": {
+            "amount": "85.00",
+            "currency": "BRL"
+          },
+          "balanceBefore": {
+            "amount": "80.00",
+            "currency": "BRL"
+          },
+          "transactionId": "bea5bd60-d44d-448a-9df3-99f46af6ea12",
+          "walletVersion": 5
+        },
+        "eventId": "57cfa65d-ab91-41ef-9d21-b3356fc086dc",
+        "version": 1,
+        "eventType": "WalletBalanceChanged",
+        "occurredAt": "2026-12-02T17:26:16.186Z",
+        "aggregateId": "9be06b41-91fc-4730-bc01-f4a6f2e81e5f",
+        "correlationId": "wager-demo-c96ca20a6b16-win"
+      }
+    ],
+    "status": "passed",
+    "cleanedUp": true,
+    "finishedAt": "2026-12-02T17:26:20.948Z",
+    "originalReport": ".demo/wager-demo-c96ca20a6b16.json",
+    "originalSha256": "7cb0a61ec804088fe8531f353a5a1b8be0ba8a85689edafbc4c7b97701c758d4"
+  },
+  "stress": {
+    "project": "wager-stress-d3af586d3537",
+    "startedAt": "2026-12-02T17:26:21.110Z",
+    "options": {
+      "profile": "quick",
+      "operations": 1000,
+      "concurrency": 20,
+      "seed": 2026,
+      "duration": 30,
+      "drainTimeout": 90,
+      "selected": [
+        1,
+        6,
+        34
+      ],
+      "load": false,
+      "help": false,
+      "list": false
+    },
+    "scenarios": [
+      {
+        "id": "ST-01",
+        "name": "Concurrent funded wallet creation",
+        "status": "passed",
+        "evidence": {
+          "wallets": 50,
+          "openingEffectsPerWallet": 1
+        },
+        "audit": {
+          "wallets": 50,
+          "transactions": 50,
+          "ledger": 50,
+          "outbox": 100,
+          "inbox": 0
+        },
+        "durationMs": 4386,
+        "measurements": {
+          "http.workload": {
+            "count": 50,
+            "errors": 0,
+            "statuses": {
+              "201": 50
+            },
+            "throughputPerSecond": 11.399221884554475,
+            "meanMs": 120.8217160000001,
+            "maxMs": 233.34149999999863,
+            "p50Ms": 106.05420000000231,
+            "p95Ms": 199.46650000000227,
+            "p99Ms": 233.34149999999863,
+            "sampleCount": 50
+          }
+        }
+      },
+      {
+        "id": "ST-06",
+        "name": "Invalid traffic alongside valid operations",
+        "status": "passed",
+        "evidence": {
+          "invalidVectors": 14,
+          "mixedRequests": 50
+        },
+        "audit": {
+          "wallets": 51,
+          "transactions": 76,
+          "ledger": 76,
+          "outbox": 152,
+          "inbox": 0
+        },
+        "durationMs": 3627,
+        "measurements": {
+          "http.workload": {
+            "count": 66,
+            "errors": 0,
+            "statuses": {
+              "200": 26,
+              "201": 1,
+              "400": 38,
+              "403": 1
+            },
+            "throughputPerSecond": 18.19604066837145,
+            "meanMs": 123.7079166666666,
+            "maxMs": 461.29329999999754,
+            "p50Ms": 33.01749999999811,
+            "p95Ms": 404.58650000000125,
+            "p99Ms": 461.29329999999754,
+            "sampleCount": 66
+          }
+        }
+      },
+      {
+        "id": "ST-34",
+        "name": "Health, metrics, discrepancy and log diagnostics",
+        "status": "passed",
+        "evidence": {
+          "scrapeTargets": 6,
+          "diagnosticCorruptionRestored": true,
+          "reconciliationWasReadOnly": true,
+          "tokenRedacted": true
+        },
+        "audit": {
+          "wallets": 52,
+          "transactions": 78,
+          "ledger": 78,
+          "outbox": 156,
+          "inbox": 0
+        },
+        "durationMs": 2656,
+        "measurements": {
+          "http.workload": {
+            "count": 5,
+            "errors": 0,
+            "statuses": {
+              "200": 4,
+              "201": 1
+            },
+            "throughputPerSecond": 1.8822719459074213,
+            "meanMs": 11.81929999999993,
+            "maxMs": 22.889999999999418,
+            "p50Ms": 8.105899999998655,
+            "p95Ms": 22.889999999999418,
+            "p99Ms": 22.889999999999418,
+            "sampleCount": 5
+          },
+          "http.diagnostic": {
+            "count": 7,
+            "errors": 0,
+            "statuses": {
+              "200": 7
+            },
+            "throughputPerSecond": 2.63518072427039,
+            "meanMs": 8.378500000000972,
+            "maxMs": 13.669200000000274,
+            "p50Ms": 12.849200000000565,
+            "p95Ms": 13.669200000000274,
+            "p99Ms": 13.669200000000274,
+            "sampleCount": 7
+          }
+        }
+      }
+    ],
+    "unselected": [
+      {
+        "id": "ST-02",
+        "name": "Duplicate wallet creation races"
+      },
+      {
+        "id": "ST-03",
+        "name": "Zero-funded wallets and reads"
+      },
+      {
+        "id": "ST-04",
+        "name": "Exact repeated cent movements"
+      },
+      {
+        "id": "ST-05",
+        "name": "Maximum balance and overflow"
+      },
+      {
+        "id": "ST-07",
+        "name": "Duplicate HTTP storm"
+      },
+      {
+        "id": "ST-08",
+        "name": "Concurrent HTTP/SQS identity sharing"
+      },
+      {
+        "id": "ST-09",
+        "name": "Divergent payload/key contention"
+      },
+      {
+        "id": "ST-10",
+        "name": "External identity under different keys"
+      },
+      {
+        "id": "ST-11",
+        "name": "Competing insufficient funds"
+      },
+      {
+        "id": "ST-12",
+        "name": "Hot-wallet isolation"
+      },
+      {
+        "id": "ST-13",
+        "name": "Seeded mixed financial model"
+      },
+      {
+        "id": "ST-14",
+        "name": "LOSS batch without movement"
+      },
+      {
+        "id": "ST-15",
+        "name": "Concurrent refunds"
+      },
+      {
+        "id": "ST-16",
+        "name": "Rollback of BET/WIN/REFUND"
+      },
+      {
+        "id": "ST-17",
+        "name": "Mismatched reference identities"
+      },
+      {
+        "id": "ST-18",
+        "name": "Reversal competes with spending"
+      },
+      {
+        "id": "ST-19",
+        "name": "Out-of-order refund and rollback batches"
+      },
+      {
+        "id": "ST-20",
+        "name": "Missing references do not block available work"
+      },
+      {
+        "id": "ST-21",
+        "name": "Reference expiry"
+      },
+      {
+        "id": "ST-22",
+        "name": "Duplicate and reordered queued deliveries"
+      },
+      {
+        "id": "ST-23",
+        "name": "Malformed queue traffic and valid groups"
+      },
+      {
+        "id": "ST-24",
+        "name": "Processing retries, recovery and DLQ exhaustion"
+      },
+      {
+        "id": "ST-25",
+        "name": "Consumer death before commit"
+      },
+      {
+        "id": "ST-26",
+        "name": "Consumer death after commit before ACK"
+      },
+      {
+        "id": "ST-27",
+        "name": "Concurrent outbox backlog drain"
+      },
+      {
+        "id": "ST-28",
+        "name": "Publisher death before/after send"
+      },
+      {
+        "id": "ST-29",
+        "name": "Database outage and recovery"
+      },
+      {
+        "id": "ST-30",
+        "name": "Broker outage and backlog recovery"
+      },
+      {
+        "id": "ST-31",
+        "name": "Live ledger pagination"
+      },
+      {
+        "id": "ST-32",
+        "name": "Historical lookups under concurrent writes"
+      },
+      {
+        "id": "ST-33",
+        "name": "Concurrent reconciliation"
+      },
+      {
+        "id": "ST-35",
+        "name": "Repeated graceful fleet restart"
+      },
+      {
+        "id": "ST-36",
+        "name": "Sustained mixed traffic, bursts and faults"
+      }
+    ],
+    "limits": [
+      "LocalStack emulator; existing development services untouched",
+      "Financial oracle uses bigint cents; telemetry uses numeric durations/counts",
+      "No hardware-independent performance threshold; expected fault errors are reported",
+      "Resource trends are evidence for investigation, not proof of absence of leaks"
+    ],
+    "docker": "29.10.1",
+    "compose": "5.8.1",
+    "bun": "1.4.5",
+    "postgres": "17.12",
+    "localstack": "4.14.0",
+    "instances": [
+      {
+        "id": "c540acf867d997d09fa739e6a48a8b31f274022f28963032f57700272289d569",
+        "pid": 25221,
+        "command": [
+          "bun",
+          "src/main.ts"
+        ]
+      },
+      {
+        "id": "9eb532e59404e0558205e8e9f893cddaba40564f12f6891feb4a6f8a4ba15a7d",
+        "pid": 25380,
+        "command": [
+          "bun",
+          "src/main.ts"
+        ]
+      },
+      {
+        "id": "03f8f24348981d2082086f2acf24106bab73921371140ca7b914b592f3ec37cc",
+        "pid": 25468,
+        "command": [
+          "bun",
+          "src/main.ts"
+        ]
+      },
+      {
+        "id": "e530e512e23692773f0112714860e5cc694638ee2ab6b60ecb5783cf6451523f",
+        "pid": 25298,
+        "command": [
+          "bun",
+          "src/worker.ts"
+        ]
+      },
+      {
+        "id": "e3bc7362683de21f44f23f33c5cd51d01183279528348d5450c47681851549d8",
+        "pid": 25572,
+        "command": [
+          "bun",
+          "src/worker.ts"
+        ]
+      },
+      {
+        "id": "3c5feb2abe25d8161fd0e4721f7e514252cb4b9315d9f3440daee79f8dd21d7f",
+        "pid": 25713,
+        "command": [
+          "bun",
+          "src/worker.ts"
+        ]
+      }
+    ],
+    "finalAudit": {
+      "wallets": 52,
+      "transactions": 78,
+      "ledger": 78,
+      "outbox": 156,
+      "inbox": 0
+    },
+    "status": "passed",
+    "cleanedUp": true,
+    "finishedAt": "2026-12-02T17:26:55.335Z",
+    "durationSeconds": 34.2249929,
+    "measurements": {
+      "http.diagnostic": {
+        "count": 10,
+        "errors": 0,
+        "statuses": {
+          "200": 10
+        },
+        "throughputPerSecond": 0.29218413658166165,
+        "meanMs": 20.392100000000756,
+        "maxMs": 50.720400000000154,
+        "p50Ms": 13.310600000000704,
+        "p95Ms": 50.720400000000154,
+        "p99Ms": 50.720400000000154,
+        "sampleCount": 10
+      },
+      "http.workload": {
+        "count": 121,
+        "errors": 0,
+        "statuses": {
+          "200": 30,
+          "201": 52,
+          "400": 38,
+          "403": 1
+        },
+        "throughputPerSecond": 3.5354280526381063,
+        "meanMs": 117.89177520661157,
+        "maxMs": 461.29329999999754,
+        "p50Ms": 83.69810000000143,
+        "p95Ms": 386.4982999999993,
+        "p99Ms": 412.925900000002,
+        "sampleCount": 121
+      }
+    },
+    "clockAdjustments": [],
+    "deliveredEvents": 156,
+    "duplicateEvents": 0,
+    "logicalEventEffects": 156,
+    "originalReport": ".stress/wager-stress-d3af586d3537.json",
+    "originalSha256": "aaccb206f95db4d931d3c9d1262efc603907eb5ae838bf8afbc052120d3a8be6",
+    "resourceSampleCount": 0,
+    "resources": [],
+    "observabilitySampleCount": 0
+  },
+  "developmentMigration": {
+    "database": "local wagering",
+    "before": [
+      {
+        "wallets": "0",
+        "transactions": "0",
+        "ledger": "0",
+        "outbox": "0",
+        "inbox": "0"
+      }
+    ],
+    "after": [
+      {
+        "wallets": "0",
+        "transactions": "0",
+        "ledger": "0",
+        "outbox": "0",
+        "inbox": "0"
+      }
+    ],
+    "financialRowsUnchanged": true,
+    "providerGrants": 0,
+    "migration": "0004_provider_wallet_access.up.sql",
+    "verifiedAt": "2026-12-02T17:22:52.275Z"
+  },
+  "coveredRaces": [
+    "Different-provider key winner appears while target wallet is locked; post-lock resolution denies before saved result/conflict",
+    "Loser paused before unique insert; winner commits on independent wallet; collision reload denies after loser rollback"
+  ],
+  "correctedFindings": [
+    {
+      "finding": "Prior schema rollback test removed financial tables before newer dependent foreign-key migration; logging case drained prior cases events and hit original five-second deadline",
+      "initialLog": ".auth05-system.log",
+      "initialSha256": "8c370a034726d93738e4a1b3ec5e01a5445925921aea4e859577c0c282488753",
+      "initialPassed": 470,
+      "initialFailed": 2,
+      "resolution": "Dependency-ordered rollback/reapply and independent logging database/queue fixtures; deadlines unchanged; full final suite passed"
+    },
+    {
+      "finding": "New collision checkpoint incorrectly treated EntitySchema as an entity constructor",
+      "initialLog": ".auth05-isolation.log",
+      "resolution": "Use MikroORM change-set metadata; deterministic races and all isolation cases passed"
+    }
+  ],
+  "limits": [
+    "No tokens, client secrets or balances from development data retained",
+    "Default full stress/ST-36 capacity findings were not rerun or resolved",
+    "Broker/IAM producer trust remains AUTH-06; broader live rotation/outage acceptance remains AUTH-07",
+    "Disposable financial test fixtures explicitly grant provider access; dedicated isolation tests start without grants"
+  ]
+}

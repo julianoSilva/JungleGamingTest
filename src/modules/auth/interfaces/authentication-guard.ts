@@ -2,13 +2,13 @@ import { Inject, Injectable, SetMetadata, type CanActivate, type ExecutionContex
 import { Reflector } from '@nestjs/core';
 import { JwtAuthenticator, AuthenticationFailure } from '../infrastructure/jwt-authenticator';
 
-const PUBLIC = 'wagering:public-endpoint';
-export const PublicEndpoint = () => SetMetadata(PUBLIC, true);
+export const PUBLIC_ENDPOINT = 'wagering:public-endpoint';
+export const PublicEndpoint = () => SetMetadata(PUBLIC_ENDPOINT, true);
 @Injectable()
 export class AuthenticationGuard implements CanActivate {
   constructor(@Inject(JwtAuthenticator) private readonly authenticator: JwtAuthenticator, @Inject(Reflector) private readonly reflector: Reflector) {}
   async canActivate(context: ExecutionContext) {
-    if (this.reflector.getAllAndOverride<boolean>(PUBLIC, [context.getHandler(), context.getClass()])) return true;
+    if (this.reflector.getAllAndOverride<boolean>(PUBLIC_ENDPOINT, [context.getHandler(), context.getClass()])) return true;
     const request = context.switchToHttp().getRequest(); const response = context.switchToHttp().getResponse();
     const count = (name: string) => request.rawHeaders.filter((value: string, i: number) => i % 2 === 0 && value.toLowerCase() === name).length;
     const supplied = request.headers['x-correlation-id'];

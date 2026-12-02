@@ -16,6 +16,9 @@ export interface InboxDelivery {
   readonly messageId: string;
   readonly payloadHash: string;
 }
+/** Trusted HTTP admission callback; no token or identity-provider types enter financial processing. */
+export type AuthorizeExistingWager = (resource: { providerId: string; walletId: string }) => Promise<void>;
+export interface WagerStoreContext { correlationId: string; causationId?: string; authorizeExisting?: AuthorizeExistingWager }
 export interface WagerProcessingChanges {
   readonly wallet: Wallet;
   readonly transaction: WagerTransaction;
@@ -28,11 +31,11 @@ export interface WagerProcessingChanges {
 /**
  * The adapter loads state under the wallet lock and persists returned changes
  * inside one SQL transaction. Existing identities resolve to saved replays or
- * precise conflicts before decide runs. The PostgreSQL adapter remains internal
- * until the wagering transport modules are added.
+ * precise conflicts before decide runs. HTTP supplies a trusted stored-resource
+ * authorization callback; accepted internal worker deliveries need no bearer token.
  */
 export interface WagerProcessingStore {
   run(request: PreparedWagerRequest,
     decide: (state: WagerProcessingState) => WagerProcessingChanges, delivery?: InboxDelivery,
-    context?: { correlationId: string; causationId?: string }): Promise<SubmissionResponse>;
+    context?: WagerStoreContext): Promise<SubmissionResponse>;
 }

@@ -1,6 +1,6 @@
 # Authentication and authorization contract (AUTH-01)
 
-This is the implementation baseline for AUTH-02–08. AUTH-04 now [authenticates HTTP callers](JWT_AUTHENTICATION.md), with public health endpoints. Operation/resource permissions and wallet grants remain AUTH-05; this document defines their intended policy. AUTH-02 supplies [local infrastructure](KEYCLOAK_LOCAL.md) and AUTH-03 supplies [realm/client provisioning](KEYCLOAK_REALM.md).
+This is the implementation baseline for AUTH-02–08. AUTH-04 [authenticates callers](JWT_AUTHENTICATION.md), and AUTH-05 [enforces this operation/resource policy](RESOURCE_AUTHORIZATION.md), with public health endpoints. AUTH-02 supplies [local infrastructure](KEYCLOAK_LOCAL.md) and AUTH-03 supplies [realm/client provisioning](KEYCLOAK_REALM.md). Broker trust and broader security acceptance remain AUTH-06/07.
 
 ## Callers and permissions
 
@@ -25,9 +25,9 @@ AUTH-03 must provision administrator-controlled claim mappings for this contract
 
 Wallets remain player wallets and keep their existing uniqueness by player. Do not add a single owning provider to the financial wallet: a player can use an explicitly shared wallet with multiple providers.
 
-AUTH-05 will add a separate authorization association keyed by `(provider_id, wallet_id)`, with a foreign key to the wallet. No grant is inferred from a player ID, a transaction, a prior successful request, an idempotency key or possession of a UUID. Existing wallets start with no provider grants after the authorization migration. Operators retain the role-based application access above.
+AUTH-05 adds `wagering.provider_wallet_access`, keyed by `(provider_id, wallet_id)` with a wallet foreign key. No grant is inferred from a player ID, transaction, prior successful request, idempotency key or possession of a UUID. Existing wallets start with no provider grants after migration. Operators retain the permission-based application access above.
 
-A trusted administrative CLI will grant/revoke provider access idempotently and verify that the provider is configured and the wallet exists. There is no new public grant-management endpoint in this phase. The CLI is an administrative tool with database access; it is not available to provider credentials. Wallet creation and provider grant assignment remain explicit separate steps; a new wallet cannot be used by a provider until granted.
+The trusted `auth:wallet grant|revoke <provider> <wallet>` CLI updates access idempotently and verifies configured provider/wallet existence. There is no public grant-management endpoint. The CLI requires administrative database access, not provider credentials. Wallet creation and provider grant assignment remain separate steps; a new wallet cannot be used by a provider until granted.
 
 A wallet grant deliberately allows that provider to see the wallet's **current shared balance** and use the wallet for its own wagers. It does not permit reading another provider's transactions or the complete ledger. Player/wallet/currency/reference business checks still apply after authorization. Operators may inspect the complete ledger and opening transactions for audit.
 
@@ -88,4 +88,4 @@ LocalStack's development credentials are not a production trust boundary. AUTH-0
 - A monitor token can scrape API metrics and cannot read financial endpoints. Health remains public; worker exporter exposure stays private.
 - Every denial, token failure and unavailable-authorization path leaves financial/inbox/outbox/idempotency state unchanged. Invalid/expired tokens never become accepted during a key-service outage.
 
-AUTH-07 will encode the complete isolation/outage examples. AUTH-04 already tests token validation, synthetic overlapping-key rotation and real Keycloak HTTP authentication. AUTH-01 itself was documentation-only; authentication is now active and resource enforcement remains AUTH-05. Do not expose the intermediate runtime as the completed secured deployment before that work and its tests are complete.
+AUTH-05 verifies core isolation, revocation, no-effect denial and replay races with actual guards and real Keycloak identities. AUTH-04 tests token validation and synthetic overlapping-key rotation. AUTH-07 extends the complete real rotation/outage matrix; AUTH-06 formalizes queue trust before the complete secured-system demonstration in AUTH-08.

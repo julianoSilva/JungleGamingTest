@@ -8,8 +8,9 @@ import { PostgresWagerProcessingStore } from './infrastructure/postgres-wager-pr
 import { PostgresWagerTransactionReader } from './infrastructure/postgres-wager-transaction-reader';
 import { WagerController } from './interfaces/wager-controller';
 import { metrics } from '../../shared/infrastructure/observability/metrics';
+import { AccessModule } from '../auth/access.module';
 
-@Module({ imports: [PersistenceModule, HttpModule], controllers: [WagerController], providers: [
+@Module({ imports: [PersistenceModule, HttpModule, AccessModule], controllers: [WagerController], providers: [
   { provide: ProcessWager, inject: [MikroORM], useFactory: (orm: MikroORM) => new ProcessWager(new PostgresWagerProcessingStore(orm), undefined, metrics) },
   { provide: WAGER_TRANSACTION_READER, inject: [MikroORM], useFactory: (orm: MikroORM) => new PostgresWagerTransactionReader(orm) },
 ] })

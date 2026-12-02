@@ -1,6 +1,6 @@
 # Runtime and multi-instance acceptance
 
-AUTH-04 clients send signed fixture access tokens through the production global guard. Each disposable stack includes a private JWKS fixture with an explicit issuer; authentication is not disabled. Real Keycloak HTTP validation is checked separately with `bun run test:auth:http`. Operation/resource authorization remains AUTH-05. See [JWT_AUTHENTICATION.md](JWT_AUTHENTICATION.md).
+Clients use separate signed operator/provider/monitor identities and explicit disposable wallet grants through the production AUTH-05 guards. Private JWKS has an explicit fixture issuer; no authentication/authorization-disable flag is used. Real Keycloak HTTP permissions/isolation are checked separately with `bun run test:auth:http`. See [resource authorization](RESOURCE_AUTHORIZATION.md).
 
 Run `bun run test:runtime` from the repository root with Bun dependencies installed and Docker Desktop running with Linux containers. No additional environment variables or manual services are required. The first run downloads images and builds the application; allow several minutes.
 

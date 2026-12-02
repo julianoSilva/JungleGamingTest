@@ -10,7 +10,7 @@ import { submissionResponse, type SubmissionResponse } from '../application/proc
 import { savedProcessingResult } from './saved-processing-result';
 import { logger, logContext, safeErrorCode, withLogContext } from '../../../shared/infrastructure/observability/logger';
 import { metrics } from '../../../shared/infrastructure/observability/metrics';
-import type { InboxDelivery, WagerProcessingStore, WagerProcessingChanges, WagerProcessingState } from '../application/wager-processing-store';
+import type { InboxDelivery, WagerProcessingStore, WagerProcessingChanges, WagerProcessingState, WagerStoreContext, AuthorizeExistingWager } from '../application/wager-processing-store';
 
 const MAX_TRANSACTION_ATTEMPTS = 3;
 const IDENTITY_CONSTRAINTS = new Set([
@@ -22,14 +22,14 @@ export class PostgresWagerProcessingStore implements WagerProcessingStore {
   constructor(private readonly orm: MikroORM) {}
 
   async run(request: PreparedWagerRequest, decide: (state: WagerProcessingState) => WagerProcessingChanges, delivery?: InboxDelivery,
-    context?: { correlationId: string; causationId?: string }) {
+    context?: WagerStoreContext) {
     return withLogContext({ correlationId: context?.correlationId ?? logContext().correlationId,
       causationId: context?.causationId, messageId: delivery?.messageId,
       walletId: request.payload.walletId, providerId: request.payload.providerId,
-      ...(delivery ? { service: 'worker' as const, source: 'sqs' } : {}) }, () => this.runRequest(request, decide, delivery));
+      ...(delivery ? { service: 'worker' as const, source: 'sqs' } : {}) }, () => this.runRequest(request, decide, delivery, context?.authorizeExisting));
   }
 
-  private async runRequest(request: PreparedWagerRequest, decide: (state: WagerProcessingState) => WagerProcessingChanges, delivery?: InboxDelivery) {
+  private async runRequest(request: PreparedWagerRequest, decide: (state: WagerProcessingState) => WagerProcessingChanges, delivery?: InboxDelivery, authorize?: AuthorizeExistingWager) {
     for (let attempt = 1; attempt <= MAX_TRANSACTION_ATTEMPTS; attempt++) {
       if (attempt > 1) metrics.retry('sql');
       let duplicateLayer: 'inbox' | 'transaction' = 'transaction';
@@ -41,12 +41,12 @@ export class PostgresWagerProcessingStore implements WagerProcessingStore {
           await em.execute("SET LOCAL application_name = 'wager-processor'");
           const processedInbox = await this.claimInbox(em, delivery);
           if (processedInbox) duplicateLayer = 'inbox';
-          const replay = await this.resolveExisting(em, request);
+          const replay = await this.resolveExisting(em, request, authorize);
           if (replay) return this.finishInbox(em, replay, delivery);
           if (processedInbox) throw new ApplicationError('STORAGE_FAILURE', 'Processed inbox has no matching transaction');
           const row = await em.findOne(WalletEntity, { id: request.payload.walletId }, { lockMode: LockMode.PESSIMISTIC_WRITE });
           // A same-wallet winner may have committed while this request waited for the lock.
-          const winner = await this.resolveExisting(em, request);
+          const winner = await this.resolveExisting(em, request, authorize);
           if (winner) return this.finishInbox(em, winner, delivery);
 
           const reference = request.payload.referenceExternalTransactionId === undefined ? null :
@@ -97,7 +97,7 @@ export class PostgresWagerProcessingStore implements WagerProcessingStore {
         }
         const constraint = error && typeof error === 'object' && 'constraint' in error ? error.constraint : undefined;
         if (databaseErrorCode(error) === '23505' && typeof constraint === 'string' && IDENTITY_CONSTRAINTS.has(constraint)) {
-          const result = await this.resolveCollision(request, delivery);
+          const result = await this.resolveCollision(request, delivery, authorize);
           this.logResult(request, result.response); this.observeResult(request, result.response, result.layer); return result.response;
         }
         throwStorageError(error, 'wager', { walletId: request.payload.walletId, providerId: request.payload.providerId });
@@ -119,7 +119,7 @@ export class PostgresWagerProcessingStore implements WagerProcessingStore {
       source: logContext().source ?? 'http' });
   }
 
-  private async resolveExisting(em: EntityManager, request: PreparedWagerRequest) {
+  private async resolveExisting(em: EntityManager, request: PreparedWagerRequest, authorize?: AuthorizeExistingWager) {
     // One statement gives both identities the same snapshot; key conflicts take precedence.
     const rows = await em.find(WagerEntity, { $or: [
       { idempotencyKey: request.idempotencyKey },
@@ -127,21 +127,25 @@ export class PostgresWagerProcessingStore implements WagerProcessingStore {
     ] }, { refresh: true });
     const keyed = rows.find((row) => row.idempotencyKey === request.idempotencyKey);
     if (keyed) {
+      await authorize?.({ providerId: keyed.providerId, walletId: keyed.walletId });
       if (keyed.payloadHash !== request.payloadHash) throw new DomainError('IDEMPOTENCY_CONFLICT', 'Idempotency key is already used with another payload');
       return submissionResponse(savedProcessingResult(keyed), true);
     }
-    if (rows.length) throw new ApplicationError('EXTERNAL_TRANSACTION_CONFLICT', 'Provider transaction already exists under another key');
+    if (rows.length) {
+      await authorize?.({ providerId: rows[0]!.providerId, walletId: rows[0]!.walletId });
+      throw new ApplicationError('EXTERNAL_TRANSACTION_CONFLICT', 'Provider transaction already exists under another key');
+    }
     return null;
   }
 
-  private async resolveCollision(request: PreparedWagerRequest, delivery?: InboxDelivery) {
+  private async resolveCollision(request: PreparedWagerRequest, delivery?: InboxDelivery, authorize?: AuthorizeExistingWager) {
     try {
       // The losing SQL transaction is already rolled back. Never query its aborted context.
       return await this.orm.em.fork().transactional(async (em) => {
         await em.execute("SET LOCAL statement_timeout = '10s'");
         await em.execute("SET LOCAL lock_timeout = '2s'");
         const processed = await this.claimInbox(em, delivery);
-        const result = await this.resolveExisting(em, request);
+        const result = await this.resolveExisting(em, request, authorize);
         if (!result) throw new ApplicationError('STORAGE_UNAVAILABLE', 'Transaction identity could not be resolved; retry the same request');
         return { response: await this.finishInbox(em, result, delivery), layer: processed ? 'inbox' as const : 'transaction' as const };
       }, { isolationLevel: IsolationLevel.READ_COMMITTED });

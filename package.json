@@ -30,6 +30,7 @@
     "auth:setup": "bun scripts/auth-setup.ts",
     "auth:token": "bun scripts/auth-token.ts",
     "auth:login": "bun scripts/auth-login.ts",
+    "auth:wallet": "bun scripts/auth-wallet-access.ts",
     "infra:down": "docker compose down"
   },
   "dependencies": {

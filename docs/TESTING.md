@@ -29,13 +29,13 @@ The historical test:sqs name covers the entire tests/recovery directory, not jus
 | Item | Observed result |
 | --- | --- |
 | Date | 2026-12-02 |
-| Code revision | AUTH-04 working tree on `ed15cc9`; original MVP acceptance remains in [MVP_SIGNOFF.md](MVP_SIGNOFF.md) |
+| Code revision | AUTH-05 working tree on `3b0b19d`; original MVP acceptance remains in [MVP_SIGNOFF.md](MVP_SIGNOFF.md) |
 | Command | `bun run test:system` with both local TEST_* settings |
 | Runtime | Bun 1.4.5 on Windows x64; real local PostgreSQL/LocalStack |
 | Type checking | Passed |
-| Tests | 463 passed, 0 failed, no service-dependent skips; 30 test files |
-| Duration | 113.50 seconds for the test runner, excluding preflight/type checking |
-| Additional checks | Real Keycloak HTTP authentication 6/6; runtime 10/10; demo and selected quick stress ST-01/06/34 passed with signed tokens. Full-default ST-36 was not rerun and its remaining 149802-event optimization finding stays open; see [outbox findings](OUTBOX_OPTIMIZATION.md) |
+| Tests | 478 passed, 0 failed, no service-dependent skips; 32 test files |
+| Duration | 118.62 seconds for the test runner, excluding preflight/type checking |
+| Additional checks | Real Keycloak authentication/authorization 10/10; runtime 10/10; demo and selected quick ST-01/06/34 passed with separate callers and explicit fixture grants. Full-default ST-36 was not rerun and remains open; see [outbox findings](OUTBOX_OPTIMIZATION.md) |
 
 This is a recorded run, not a permanently fixed test-count requirement. Additions change the baseline; concurrent polling can change assertion totals and execution time without changing the number of test cases.
 
@@ -104,6 +104,7 @@ Each row links to the actual executable test file. Use this catalog to locate ch
 | [stress-command.test.ts](../tests/unit/stress-command.test.ts) | Profiles/scenario selection and invalid arguments, bounded scheduler failure drain, latency percentiles and bounded sampling |
 | [keycloak-provisioning-boundary.test.ts](../tests/unit/keycloak-provisioning-boundary.test.ts) | Local-only administrator targets, exact loopback callbacks and state rejection before code exchange |
 | [jwt-authenticator.test.ts](../tests/unit/jwt-authenticator.test.ts) | Signature/issuer/audience/time/caller rejection, frozen principal, fixed JWKS source, cache outage/expiry, overlapping key rotation and unsafe configuration |
+| [provider-wallet-access-command.test.ts](../tests/unit/provider-wallet-access-command.test.ts) | Grant administration rejects remote/alternate databases, URL query overrides, invalid actions and unconfigured/internal providers before connection |
 
 Decision-store fakes in unit tests inspect business decisions; they do not claim PostgreSQL locking, persistence, commit, or broker correctness.
 
@@ -113,6 +114,7 @@ Decision-store fakes in unit tests inspect business decisions; they do not claim
 | --- | --- |
 | [schema.test.ts](../tests/integration/schema.test.ts) | Exact storage, wallet uniqueness/versioning, immutable ledger/terminal outcomes, deferred financial/reference constraints, inbox identity, mappings and migration rollback/reapply |
 | [authentication.test.ts](../tests/integration/authentication.test.ts) | Default guard on every business/metrics route; public health without JWKS; valid cached access, duplicate/malformed credentials, correlation/challenge responses and no-effect anonymous denial |
+| [authorization.test.ts](../tests/integration/authorization.test.ts) | Missing-policy default denial, permission/caller checks, no implicit grants, idempotent grant/revoke, shared-wallet transaction isolation, revoked replay, non-disclosing UUIDs, inaccessible saved-wallet conflicts, deterministic post-lock/unique-collision races, storage outage and grant migration roundtrip |
 | [outbox-claim-plan.test.ts](../tests/integration/outbox-claim-plan.test.ts) | Actual claim EXPLAIN ANALYZE on 100000 pending events, ordered index use without sort/full scan, migration rollback/reapply and rolled-back claim writes; no machine-dependent timing threshold |
 | [wallet-http.test.ts](../tests/integration/wallet-http.test.ts) | Funded/zero opening, duplicate creation races, validation, lookup, exact timestamp/cursor pagination, atomic creation failure and sanitized errors |
 | [wager-http.test.ts](../tests/integration/wager-http.test.ts) | Submission and both lookup routes, all operation kinds, response/status contracts, headers/parser validation, conflict/replay/concurrency behavior and safe storage failures |

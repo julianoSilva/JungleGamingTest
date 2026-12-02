@@ -1,12 +1,13 @@
 import { CreateQueueCommand, DeleteQueueCommand, GetQueueAttributesCommand, SQSClient } from '@aws-sdk/client-sqs';
 import { createTestDatabase } from '../integration/test-database';
+import { fixtureProviderClients } from '../auth/provider-fixture';
 
 export async function createRecoveryFixture() {
   const endpoint = process.env.TEST_SQS_ENDPOINT;
   if (!endpoint || !['localhost', '127.0.0.1', '[::1]'].includes(new URL(endpoint).hostname)) {
     throw new Error('TEST_SQS_ENDPOINT must identify local LocalStack');
   }
-  const database = await createTestDatabase();
+  const database = await createTestDatabase({ providerGrants: Object.values(fixtureProviderClients) });
   const sqs = new SQSClient({ endpoint, region: 'us-east-1', credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
     maxAttempts: 1, requestHandler: { connectionTimeout: 2000, requestTimeout: 5000 } });
   const urls: string[] = [];

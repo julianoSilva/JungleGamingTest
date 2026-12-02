@@ -1,5 +1,6 @@
 import 'reflect-metadata';
 import { fetch, fixtureAuthorization } from '../auth/financial-client';
+import { fixtureProviderClients } from '../auth/provider-fixture';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { request as httpRequest } from 'node:http';
 import { NestFactory } from '@nestjs/core';
@@ -19,7 +20,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Wager HTTP API with PostgreSQL'
   let app: INestApplication;
   let base: string;
   beforeAll(async () => {
-    fixture = await createTestDatabase(); const previous = process.env.DATABASE_URL;
+    fixture = await createTestDatabase({ providerGrants: Object.values(fixtureProviderClients) }); const previous = process.env.DATABASE_URL;
     try {
       process.env.DATABASE_URL = fixture.url;
       app = await NestFactory.create(AppModule, { logger: false }); await app.listen(0, '127.0.0.1'); base = await app.getUrl();
@@ -156,7 +157,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Wager HTTP API with PostgreSQL'
     { unexpected: true }, { walletId: 'invalid' },
   ])('rejects invalid request bodies with a stable 400 code %#', async (change) => {
     const wallet = await open(); const response = await submit({ ...input(wallet), ...change });
-    expect(response.status).toBe(400); expect(await response.json()).toHaveProperty('code');
+    expect(response.status).toBe('providerId' in change ? 403 : 400); expect(await response.json()).toHaveProperty('code');
     expect(await snapshot(wallet.id)).toMatchObject({ balance: '100.00', version: 1, transactions: '1', ledger: '1' });
   });
   test('requires one key and rejects duplicate key/correlation headers before financial effects', async () => {
@@ -165,7 +166,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Wager HTTP API with PostgreSQL'
     expect(missing.status).toBe(400); expect(await missing.json()).toHaveProperty('code', 'INVALID_INPUT');
     for (const duplicate of ['Idempotency-Key', 'X-Correlation-Id']) {
       const body = JSON.stringify(bet);
-      const authorization = await fixtureAuthorization();
+      const authorization = await fixtureAuthorization({ providerId: 'provider-a' });
       const response = await new Promise<{ status: number; body: string }>((resolve, reject) => {
         const headers = ['Host', new URL(base).host, 'Authorization', authorization, 'Content-Type', 'application/json', 'Content-Length', String(Buffer.byteLength(body)),
           'Idempotency-Key', 'first-key', ...(duplicate === 'Idempotency-Key' ? ['Idempotency-Key', 'second-key'] : ['X-Correlation-Id', 'first', 'X-Correlation-Id', 'second'])];
@@ -187,10 +188,10 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Wager HTTP API with PostgreSQL'
       expect(JSON.stringify(result)).not.toContain('financial-secret');
     }
   });
-  test('returns 404 for missing resources and 400 for malformed lookup identities', async () => {
+  test('conceals inaccessible submission wallets, retains operator 404s and rejects malformed lookups', async () => {
     const wallet = await open(); const body = { ...input(wallet), walletId: crypto.randomUUID() };
-    const missingWallet = await submit(body); expect(missingWallet.status).toBe(404);
-    expect(await missingWallet.json()).toHaveProperty('code', 'WALLET_NOT_FOUND');
+    const missingWallet = await submit(body); expect(missingWallet.status).toBe(403);
+    expect(await missingWallet.json()).toHaveProperty('code', 'ACCESS_DENIED');
     for (const path of [`/wagering/transactions/${crypto.randomUUID()}`, '/providers/provider-a/wagering/transactions/unknown']) {
       const response = await fetch(`${base}${path}`); expect(response.status).toBe(404);
       expect(await response.json()).toHaveProperty('code', 'TRANSACTION_NOT_FOUND');

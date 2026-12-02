@@ -11,7 +11,7 @@ MVP-11.4 implements the metric names, labels, units, and counting rules in [OBSE
 
 For local Bun workers, choose a different WORKER_METRICS_PORT for each process. Port 0 requests an ephemeral port for isolated tests. The worker listener serves only GET /metrics and closes during bounded shutdown; it is independent of the API listener. The API and workers each export only their own in-memory observations.
 
-Compose maps each worker's internal port 3001 to an automatically assigned localhost port so replicas can coexist. Discover it with `docker compose port worker 3001` (use `--index` for a particular replica), then request /metrics at that address. No credentials are required during this local MVP; authentication/access policy follows in the AUTH phase.
+Compose maps worker port 3001 to an automatically assigned localhost port so replicas can coexist. Discover it with `docker compose port worker 3001` (use `--index` for a replica), then request /metrics at that private address. The worker exporter remains network-restricted. The API exporter requires a valid `wagering-monitor` access token with `metrics:read`; obtain it with `bun run auth:token wagering-monitor` and send the bearer header. See [resource authorization](RESOURCE_AUTHORIZATION.md).
 
 ```powershell
 Invoke-WebRequest http://localhost:3000/metrics | Select-Object -ExpandProperty Content

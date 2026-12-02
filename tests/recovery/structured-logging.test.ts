@@ -1,6 +1,6 @@
 import 'reflect-metadata';
 import { fetch, fixtureAuthorization } from '../auth/financial-client';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { NestFactory } from '@nestjs/core';
 import type { INestApplication } from '@nestjs/common';
 import type { MikroORM } from '@mikro-orm/postgresql';
@@ -20,7 +20,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL || !process.env.TEST_SQS_ENDPOINT
   let fixture: Awaited<ReturnType<typeof createRecoveryFixture>>; let orm: MikroORM; let app: INestApplication; let base: string;
   let records: Record<string, unknown>[]; let capture: ReturnType<typeof spyOn<typeof console, 'log'>>;
   let wallets: WalletService; let processor: ProcessWager;
-  beforeAll(async () => {
+  beforeEach(async () => {
     fixture = await createRecoveryFixture(); orm = await createOrm(fixture.url);
     wallets = new WalletService(new PostgresWalletStore(orm)); processor = new ProcessWager(new PostgresWagerProcessingStore(orm));
     const previous = process.env.DATABASE_URL;
@@ -29,7 +29,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL || !process.env.TEST_SQS_ENDPOINT
   }, 30_000);
   beforeEach(() => { records = []; capture = spyOn(console, 'log').mockImplementation(line => { records.push(JSON.parse(String(line))); }); });
   afterEach(() => { capture.mockRestore(); });
-  afterAll(async () => { try { await app?.close(); await orm?.close(true); } finally { await fixture?.dispose(); } });
+  afterEach(async () => { try { await app?.close(); await orm?.close(true); } finally { await fixture?.dispose(); } });
   const open = () => wallets.create(crypto.randomUUID(), { amount: '100', currency: 'BRL' });
   type TestWallet = Awaited<ReturnType<typeof open>>;
   function input(wallet: TestWallet, kind = 'BET', reference?: string) {
@@ -38,7 +38,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL || !process.env.TEST_SQS_ENDPOINT
   }
   async function submit(body: ReturnType<typeof input>, correlationId: string, key = `private-key-${body.externalTransactionId}`) {
     return fetch(`${base}/wagering/transactions`, { method: 'POST', headers: { 'Content-Type': 'application/json',
-      'X-Correlation-Id': correlationId, 'Idempotency-Key': key, Authorization: await fixtureAuthorization() }, body: JSON.stringify(body) });
+      'X-Correlation-Id': correlationId, 'Idempotency-Key': key, Authorization: await fixtureAuthorization({ providerId: 'logging' }) }, body: JSON.stringify(body) });
   }
   const logs = (event: string, transactionId?: string) => records.filter(record => record.event === event && (!transactionId || record.transactionId === transactionId));
   test('concurrent HTTP scopes preserve correlation and replay is distinct from a committed financial outcome', async () => {
@@ -53,7 +53,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL || !process.env.TEST_SQS_ENDPOINT
     ]);
     await submit(requests[0]!, 'replay-context'); expect(logs('wager_replayed', results[0]!.transactionId)).toHaveLength(1);
     expect(logs('wager_committed')).toHaveLength(12);
-    const serialized = JSON.stringify(records); expect(serialized).not.toContain('private-key'); expect(serialized).not.toContain((await fixtureAuthorization()).slice('Bearer '.length));
+    const serialized = JSON.stringify(records); expect(serialized).not.toContain('private-key'); expect(serialized).not.toContain((await fixtureAuthorization({ providerId: 'logging' })).slice('Bearer '.length));
     expect(serialized).not.toContain(wallet.playerId); expect(serialized).not.toContain('balance'); expect(serialized).not.toContain('payload');
   });
   test('deferred commit failure never logs committed success and exposes only safe failure codes', async () => {
@@ -151,7 +151,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL || !process.env.TEST_SQS_ENDPOINT
     expect(await new ReferenceRetryWorker(orm, processor).pollOnce()).toBe(true);
     expect(logs('reference_checked', pending.transactionId as string)).toEqual([expect.objectContaining({ correlationId: 'durable-correlation', messageId: null, source: 'reference', service: 'worker' })]);
     expect(logs('wager_committed', pending.transactionId as string)).toHaveLength(2);
-    // Drain every committed event, including prior tests' opening events; rows are unique fixture data.
+    // Each case owns its database/queues, so correlation checks drain only this case's events.
     const publisher = new OutboxPublisher(orm, fixture.sqs, fixture.eventsUrl);
     for (let i = 0; i < 100 && await publisher.pollOnce() !== 'idle'; i++) {}
     const publications = logs('outbox_published', pending.transactionId as string);

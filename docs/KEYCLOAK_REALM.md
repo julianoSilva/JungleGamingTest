@@ -1,6 +1,6 @@
 # Local realm and clients (AUTH-03)
 
-AUTH-03 provisions the `wagering` realm and issues tokens for the [AUTH-01 contract](AUTHORIZATION_CONTRACT.md). [AUTH-04 now validates access tokens](JWT_AUTHENTICATION.md); resource authorization remains AUTH-05. Realm provisioning itself changes no financial-domain behavior, wallet grants or SQS admission behavior.
+AUTH-03 provisions tokens for the [AUTH-01 contract](AUTHORIZATION_CONTRACT.md). [AUTH-04 validates them](JWT_AUTHENTICATION.md) and [AUTH-05 enforces permissions/resource access](RESOURCE_AUTHORIZATION.md). Realm provisioning itself never grants access to a wallet; use the trusted grant CLI after wallet creation.
 
 ## Fresh setup and configuration updates
 
@@ -69,7 +69,7 @@ $tokens = bun scripts/auth-login.ts | ConvertFrom-Json
 
 Open the URL printed to the terminal, sign in on Keycloak's hosted page as the chosen operator, and let the browser return to the exact local callback. The CLI exchanges the authorization code using S256 PKCE; it does not collect the operator password. Keep the callback listener's terminal running until completion. `bun run auth:token provider-a` and `bun run auth:login` are equivalent commands. Output is a token response (including any refresh/ID token issued), so do not log, commit or paste it into reports.
 
-API callers must send `$tokens.access_token` as `Authorization: Bearer ...`. AUTH-04 enforces authentication, with public health routes. Do not mistake successful authenticated calls for completed authorization: provider wallet grants, endpoint permissions and cross-provider resource denials arrive in AUTH-05/07.
+API callers send `$tokens.access_token` as `Authorization: Bearer ...`. AUTH-04 validates identity; AUTH-05 enforces the declared permissions, namespace and wallet grant on each operation/replay. Health remains public. AUTH-07 extends the full real-identity rotation/outage/isolation matrix.
 
 ## Verification and references
 

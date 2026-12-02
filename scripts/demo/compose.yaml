@@ -37,10 +37,12 @@ services:
       AUTH_ISSUER: http://test-jwks:8081/realms/wagering
       AUTH_AUDIENCE: wagering-api
       AUTH_JWKS_URI: http://test-jwks:8081/jwks
+      AUTH_PROVIDER_CLIENTS: '{"provider-a":"provider-a","provider-b":"provider-b","logging":"logging","metrics":"metrics","operations":"operations","runtime":"runtime","local-demo":"local-demo","stress":"stress","other-provider":"other-provider"}'
+      ACCEPTANCE_PROJECT: ${ACCEPTANCE_PROJECT:?Isolated project required}
     depends_on:
       postgres: { condition: service_healthy }
       localstack: { condition: service_healthy }
-    command: ["sh", "-c", "bun scripts/migrate.ts up && bun scripts/setup-queues.ts"]
+    command: ["sh", "-c", "bun scripts/migrate.ts up && bun tests/auth/setup-grants.ts && bun scripts/setup-queues.ts"]
   test-jwks:
     build: *build
     environment:

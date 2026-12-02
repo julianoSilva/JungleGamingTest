@@ -44,7 +44,7 @@ export const operations: Record<number, (ctx: StressContext) => Promise<unknown>
     return { concurrentSnapshotChecks: c.batch, concurrentCredits: c.batch, consistent: true };
   },
   34: async c => {
-    const wallet = await c.open(); const body = c.wager(wallet, 'WIN'); const secret = (await fixtureAuthorization()).slice('Bearer '.length);
+    const wallet = await c.open(); const body = c.wager(wallet, 'WIN'); const secret = (await fixtureAuthorization({ providerId: 'stress' })).slice('Bearer '.length);
     const result = await c.request('/wagering/transactions', body, { 'Idempotency-Key': body.externalTransactionId, 'X-Correlation-Id': body.externalTransactionId, Authorization: `Bearer ${secret}` }); assert.equal(result.status, 200);
     for (let i = 0; i < 3; i++) { assert.equal((await c.request('/health/live', undefined, {}, i)).status, 200); assert.equal((await c.request('/health/ready', undefined, {}, i)).status, 200); }
     const targets = [...c.apiUrls, ...await Promise.all(c.workers.map(id => c.docker.endpoint(id, 3001)))];

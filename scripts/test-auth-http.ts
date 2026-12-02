@@ -10,6 +10,7 @@ import { KeycloakAdmin } from './lib/keycloak-admin';
 import { provisionKeycloak } from './lib/provision-keycloak';
 import { exchangeToken } from './lib/keycloak-token';
 import { operatorLogin } from '../tests/auth/realm-flow';
+import { updateProviderWalletAccess } from './lib/provider-wallet-access';
 
 if (process.argv.length > 2) {
   if (process.argv.length !== 3 || process.argv[2] !== '--help') throw new Error('Use test:auth:http with no arguments');
@@ -20,7 +21,7 @@ const docker = new IsolatedDockerProject('acceptance', new URL('../tests/auth/co
   KEYCLOAK_PUBLIC_URL: 'http://localhost:8080', KEYCLOAK_DB_PASSWORD: secret, KEYCLOAK_ADMIN_USERNAME: 'auth04-admin', KEYCLOAK_ADMIN_PASSWORD: secret,
 });
 const directory = new URL('../.auth-infra/', import.meta.url); await mkdir(directory, { recursive: true });
-const checks: string[] = []; const report: Record<string, unknown> = { project: docker.name, startedAt: new Date().toISOString(), checks };
+const checks: string[] = []; const report: Record<string, unknown> = { phase: 'AUTH-05', project: docker.name, startedAt: new Date().toISOString(), checks };
 const apps: INestApplication[] = []; let db: Client | undefined; let proxy: ReturnType<typeof Bun.serve> | undefined; let created = false;
 let available = true; let keyRequests = 0;
 try {
@@ -45,8 +46,8 @@ try {
     finally { for (const key of Object.keys(overrides)) { if (previous[key] === undefined) delete process.env[key]; else process.env[key] = previous[key]; } }
   }
   const base = await application();
-  const request = (path: string, token?: string, method = 'GET', body?: unknown, target = base) => fetch(`${target}${path}`, {
-    method, headers: { 'Content-Type': 'application/json', 'X-Correlation-Id': 'auth04-verification', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+  const request = (path: string, token?: string, method = 'GET', body?: unknown, target = base, key?: string) => fetch(`${target}${path}`, {
+    method, headers: { 'Content-Type': 'application/json', 'X-Correlation-Id': 'auth04-verification', ...(key ? { 'Idempotency-Key': key } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     ...(body === undefined ? {} : { body: JSON.stringify(body) }), signal: AbortSignal.timeout(10000) });
   const snapshot = async () => (await db!.query(`SELECT (SELECT count(*) FROM wagering.wallets) AS wallets,
     (SELECT count(*) FROM wagering.wager_transactions) AS transactions,(SELECT count(*) FROM wagering.wallet_ledger_entries) AS ledger,
@@ -64,13 +65,44 @@ try {
   assert.equal(keyRequests, 0); checks.push('both health endpoints remain public and independent of identity keys');
   const manager = await (await operatorLogin(keycloak, credentials.redirectUri, 'operator-manager', credentials.manager)).complete();
   const createdWallet = await request('/wallets', manager.access_token, 'POST', { playerId: crypto.randomUUID(), initialBalance: { amount: '1.00', currency: 'BRL' } });
-  assert.equal(createdWallet.status, 201); const wallet = await createdWallet.json() as { id: string };
+  assert.equal(createdWallet.status, 201); const wallet = await createdWallet.json() as { id: string; playerId: string };
   assert.equal((await request(`/wallets/${wallet.id}`, manager.access_token)).status, 200);
   const provider = await exchangeToken(keycloak, { grant_type: 'client_credentials', client_id: 'provider-a', client_secret: credentials.providerA });
+  const initial = await snapshot();
+  assert.equal((await request(`/wallets/${wallet.id}`, provider.access_token)).status, 403); assert.deepEqual(await snapshot(), initial);
+  await updateProviderWalletAccess(databaseUrl, ['provider-a', 'provider-b'], 'grant', 'provider-a', wallet.id);
+  checks.push('real provider token has no implicit wallet access; explicit trusted grant enables access without financial changes');
   assert.equal((await request(`/wallets/${wallet.id}`, provider.access_token)).status, 200);
   const monitor = await exchangeToken(keycloak, { grant_type: 'client_credentials', client_id: 'wagering-monitor', client_secret: credentials.monitor });
   assert.equal((await request('/metrics', monitor.access_token)).status, 200);
   checks.push('real operator PKCE, provider and monitor access tokens authenticate against configured Keycloak JWKS and reach handlers');
+  const viewer = await (await operatorLogin(keycloak, credentials.redirectUri, 'operator-viewer', credentials.viewer)).complete();
+  const beforePermissionDenials = await snapshot();
+  for (const response of [await request('/wallets', provider.access_token, 'POST', {}), await request(`/wallets/${wallet.id}/ledger`, provider.access_token),
+    await request('/metrics', provider.access_token), await request(`/wallets/${wallet.id}`, monitor.access_token),
+    await request('/wallets', viewer.access_token, 'POST', {}), await request('/wagering/transactions', manager.access_token, 'POST', {})]) {
+    assert.equal(response.status, 403); assert.equal((await response.json() as { code: string }).code, 'ACCESS_DENIED');
+  }
+  assert.deepEqual(await snapshot(), beforePermissionDenials); checks.push('real caller permissions reject provider administration, viewer funding, operator impersonation and monitor financial access without effects');
+  const body = { providerId: 'provider-a', externalTransactionId: crypto.randomUUID(), walletId: wallet.id, playerId: wallet.playerId, roundId: 'auth05', gameId: 'auth05', kind: 'WIN', money: { amount: '1.00', currency: 'BRL' } };
+  const submitted = await request('/wagering/transactions', provider.access_token, 'POST', body, base, body.externalTransactionId); assert.equal(submitted.status, 200);
+  const saved = await submitted.json() as { transactionId: string };
+  const second = await exchangeToken(keycloak, { grant_type: 'client_credentials', client_id: 'provider-b', client_secret: credentials.providerB });
+  await updateProviderWalletAccess(databaseUrl, ['provider-a', 'provider-b'], 'grant', 'provider-b', wallet.id);
+  const beforeIsolation = await snapshot();
+  assert.equal((await request(`/wallets/${wallet.id}`, second.access_token)).status, 200);
+  for (const response of [await request(`/wagering/transactions/${saved.transactionId}`, second.access_token),
+    await request(`/providers/provider-a/wagering/transactions/${body.externalTransactionId}`, second.access_token),
+    await request('/wagering/transactions', second.access_token, 'POST', { ...body, providerId: 'provider-b' }, base, body.externalTransactionId)]) assert.equal(response.status, 403);
+  const replay = await request('/wagering/transactions', provider.access_token, 'POST', body, base, body.externalTransactionId);
+  assert.equal(replay.status, 200); assert.equal((await replay.json() as { idempotentReplay: boolean }).idempotentReplay, true);
+  assert.deepEqual(await snapshot(), beforeIsolation); checks.push('two real provider identities share a balance grant without sharing transaction lookup or global-key replay access');
+  await updateProviderWalletAccess(databaseUrl, ['provider-a', 'provider-b'], 'revoke', 'provider-a', wallet.id);
+  for (const response of [await request(`/wallets/${wallet.id}`, provider.access_token), await request(`/wagering/transactions/${saved.transactionId}`, provider.access_token),
+    await request(`/providers/provider-a/wagering/transactions/${body.externalTransactionId}`, provider.access_token),
+    await request('/wagering/transactions', provider.access_token, 'POST', body, base, body.externalTransactionId)]) assert.equal(response.status, 403);
+  assert.deepEqual(await snapshot(), beforeIsolation); await updateProviderWalletAccess(databaseUrl, ['provider-a', 'provider-b'], 'grant', 'provider-a', wallet.id);
+  checks.push('revoking real provider wallet access blocks reads and exact replay without altering accepted work');
   const beforeDenied = await snapshot();
   assert.ok(manager.id_token);
   assert.equal((await request(`/wallets/${wallet.id}`, manager.id_token)).status, 401);
@@ -81,7 +113,7 @@ try {
   const warmRequests = keyRequests; available = false;
   assert.equal((await request(`/wallets/${wallet.id}`, provider.access_token)).status, 200); assert.equal(keyRequests, warmRequests);
   const cold = await application();
-  const unavailable = await request('/wallets', provider.access_token, 'POST', {}, cold); assert.equal(unavailable.status, 503);
+  const unavailable = await request('/wagering/transactions', provider.access_token, 'POST', { ...body, externalTransactionId: crypto.randomUUID() }, cold, crypto.randomUUID()); assert.equal(unavailable.status, 503);
   assert.equal((await unavailable.json() as { code: string }).code, 'AUTHENTICATION_UNAVAILABLE');
   assert.deepEqual(await snapshot(), beforeDenied);
   assert.equal((await request('/health/live', undefined, 'GET', undefined, cold)).status, 200);
@@ -90,8 +122,8 @@ try {
   assert.equal((await request(`/wallets/${wallet.id}`, provider.access_token, 'GET', undefined, cold)).status, 200);
   checks.push('key-service recovery restores authentication after bounded failure cooldown');
   report.status = 'passed'; report.keyRequests = keyRequests; report.finalCounts = await snapshot();
-  report.scope = 'Authentication only; operation/provider/wallet permissions are AUTH-05. Real Keycloak rotation and complete isolation/outage acceptance remain AUTH-07.';
-  console.log(`AUTH-04 passed: ${checks.length} checks`);
+  report.scope = 'AUTH-05 caller/resource permissions and real identity isolation. Broker trust remains AUTH-06; complete rotation/outage acceptance remains AUTH-07.';
+  console.log(`AUTH-05 HTTP passed: ${checks.length} checks`);
 } catch (error) { report.status = 'failed'; report.error = error instanceof Error ? error.message : 'HTTP authentication verification failed'; console.error('AUTH-04 verification failed; inspect the sanitized report.'); process.exitCode = 1; }
 finally {
   try { await Promise.allSettled(apps.map(app => app.close())); proxy?.stop(true); await db?.end();

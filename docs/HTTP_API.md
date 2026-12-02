@@ -1,8 +1,8 @@
 # HTTP API
 
-Run `bun run dev` after applying migrations, provisioning queues and running `bun run auth:setup`. Business routes and API metrics require a valid Keycloak bearer access token; only health is public. See [AUTH-04 token validation](JWT_AUTHENTICATION.md). Permission/resource checks from the [AUTH-01 contract](AUTHORIZATION_CONTRACT.md) remain AUTH-05; financial provider/wallet/reference validation still applies.
+Run `bun run dev` after applying migrations, provisioning queues and running `bun run auth:setup`. Business routes and API metrics require a valid Keycloak access token and the [operation/resource permissions](RESOURCE_AUTHORIZATION.md); only health is public. Providers must have explicit wallet grants and may read only their own transactions. Managers create/fund/reconcile wallets, viewers inspect ledger/history, and monitors scrape API metrics. Financial player/wallet/currency/reference checks still apply independently.
 
-Prepare `$operatorHeaders` using `bun scripts/auth-login.ts` and an operator-manager login, and `$providerHeaders` using `bun scripts/auth-token.ts provider-a`. Each is a hashtable with `Authorization = "Bearer $($tokens.access_token)"` from its respective token response. Keep tokens out of saved examples/logs. These examples separate operator administration from provider submission in preparation for AUTH-05 wallet grants and permission checks.
+Prepare `$operatorHeaders` using `bun scripts/auth-login.ts` and an operator-manager login, and `$providerHeaders` using `bun scripts/auth-token.ts provider-a`. Each is a hashtable with `Authorization = "Bearer $($tokens.access_token)"` from its respective token response. Keep tokens out of saved examples/logs. An administrator must explicitly grant the newly created wallet before provider submission.
 
 ## Endpoints
 
@@ -51,6 +51,7 @@ The body contains only business fields from [PROCESSING_CONTRACT.md](PROCESSING_
 ```powershell
 $walletBody = @{ playerId = [guid]::NewGuid().ToString(); initialBalance = @{ amount = '100.00'; currency = 'BRL' } } | ConvertTo-Json
 $wallet = Invoke-RestMethod -Method Post -Uri http://localhost:3000/wallets -Headers $operatorHeaders -ContentType application/json -Body $walletBody
+bun run auth:wallet grant provider-a $wallet.id
 $externalId = [guid]::NewGuid().ToString()
 $headers = @{ Authorization = $providerHeaders.Authorization; 'Idempotency-Key' = "provider-a:$externalId"; 'X-Correlation-Id' = [guid]::NewGuid().ToString() }
 $body = @{
@@ -68,6 +69,8 @@ Invoke-RestMethod -Uri "http://localhost:3000/providers/provider-a/wagering/tran
 ```
 
 Submission returns transactionId, status, balance, and idempotentReplay, with failureCode for a terminal rejection/failure. Exact retries retain the original terminal balance even after other wallet activity. Repeating a pending operation returns its saved pending outcome without rescheduling; reference continuation is performed by the running reference worker.
+
+Missing/invalid authentication returns 401. Permission, provider-identity or wallet-grant denial returns generic 403 ACCESS_DENIED, including replay and inaccessible global-key conflicts. Absent and inaccessible provider wallet/internal transaction UUIDs both return 403; an absent external transaction in the caller's own namespace retains 404. Operators retain normal missing-resource 404s. Grant-storage failures return sanitized 503. Denial has no committed financial/inbox/outbox/idempotency effects.
 
 | Submission status/error | HTTP |
 |---|---|

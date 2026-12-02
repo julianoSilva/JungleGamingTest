@@ -6,6 +6,7 @@ import { uuidParameter } from '../../../shared/interfaces/http-input';
 import { ReconcileWallet } from '../application/reconcile-wallet';
 import { logger, logContext } from '../../../shared/infrastructure/observability/logger';
 import { metrics } from '../../../shared/infrastructure/observability/metrics';
+import { AccessPolicy } from '../../auth/interfaces/authorization-guard';
 
 function object(value: unknown): Record<string, unknown> {
   if (!value || typeof value !== 'object' || Array.isArray(value)) throw new ApplicationError('INVALID_INPUT', 'Expected a JSON object');
@@ -18,6 +19,7 @@ export class WalletController {
     @Inject(ReconcileWallet) private readonly reconciliation: ReconcileWallet) {}
 
   @Post(':walletId/reconciliation')
+  @AccessPolicy('wallets:reconcile', ['operator'])
   @HttpCode(200)
   async reconcile(@Param('walletId') walletId: string, @Body() body: unknown, @Query() query: Record<string, unknown>,
     @Req() request: { rawHeaders: string[]; headers: Record<string, string | string[] | undefined> },
@@ -42,6 +44,7 @@ export class WalletController {
   }
 
   @Post()
+  @AccessPolicy('wallets:create', ['operator'])
   create(@Body() input: unknown) {
     const body = object(input);
     const playerId = uuidParameter(body.playerId, 'playerId');
@@ -55,9 +58,11 @@ export class WalletController {
     return this.wallets.create(playerId, { amount: initial.amount, currency: initial.currency }, logContext().correlationId);
   }
   @Get(':walletId')
+  @AccessPolicy('wallets:read', ['operator', 'provider'], 'wallet')
   get(@Param('walletId') walletId: string) { return this.wallets.get(uuidParameter(walletId, 'walletId')); }
 
   @Get(':walletId/ledger')
+  @AccessPolicy('wallets:ledger:read', ['operator'])
   ledger(@Param('walletId') walletId: string, @Query() query: Record<string, unknown>) {
     if (Object.keys(query).some((key) => !['limit', 'cursor'].includes(key)) ||
       (query.cursor !== undefined && typeof query.cursor !== 'string') ||
