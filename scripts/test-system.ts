@@ -33,7 +33,8 @@ try {
   });
 } finally { sqs.destroy(); await database.end(); }
 if (!available) process.exit(1);
-for (const args of [['run', 'typecheck'], ['test']]) {
+// Real Keycloak acceptance is required, not an optional skipped test or a fixture-only sign-off.
+for (const args of [['run', 'typecheck'], ['test'], ['run', 'test:auth:http']]) {
   const result = await Bun.spawn([process.execPath, ...args], { stdin: 'inherit', stdout: 'inherit', stderr: 'inherit', env: process.env }).exited;
   if (result !== 0) process.exit(result);
 }

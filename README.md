@@ -2,7 +2,7 @@
 
 A local, self-contained wagering backend using Bun, NestJS, PostgreSQL, MikroORM and SQS through LocalStack. The [original challenge](CHALLENGE.md) is preserved for reference.
 
-HTTP and SQS share atomic financial processing, wallet row locks and durable idempotency. The worker consumes queued requests, resumes pending references and publishes committed outbox events. Read-only reconciliation, structured logs and API/worker metrics are implemented. The local MVP is complete and verified; see [final sign-off](docs/MVP_SIGNOFF.md) for its tested revision and limits. Keycloak [realm provisioning](docs/KEYCLOAK_REALM.md), [JWT authentication](docs/JWT_AUTHENTICATION.md), [permissions/provider-wallet access](docs/RESOURCE_AUTHORIZATION.md), and [worker/SQS trust policies](docs/SQS_TRUST.md) are implemented. Health remains public. Broader security acceptance remains AUTH-07; live AWS IAM checks are a deployment requirement, and full-scale stress findings stay tracked in [TASKS.md](TASKS.md).
+HTTP and SQS share atomic financial processing, wallet row locks and durable idempotency. The worker consumes queued requests, resumes pending references and publishes committed outbox events. Read-only reconciliation, structured logs and API/worker metrics are implemented. The local MVP is complete and verified; see [final sign-off](docs/MVP_SIGNOFF.md) for its tested revision and limits. Keycloak [realm provisioning](docs/KEYCLOAK_REALM.md), [JWT authentication](docs/JWT_AUTHENTICATION.md), [permissions/provider-wallet access](docs/RESOURCE_AUTHORIZATION.md), and [worker/SQS trust policies](docs/SQS_TRUST.md) are implemented. Health remains public. [Security acceptance](docs/SECURITY_ACCEPTANCE.md) covers real token expiry, isolation, signing-key rotation and restart; it is required by test:system. AUTH-08 local demonstration is next. Live AWS IAM verification is deferred, and full-scale stress findings stay tracked in [TASKS.md](TASKS.md).
 
 ## Quick start: isolated demonstration
 
@@ -63,7 +63,7 @@ Money inputs are decimal strings in BRL; outputs always have two decimal places.
 | Command | Purpose |
 | --- | --- |
 | `bun run demo` / `bun run demo --no-cache` | Fresh disposable setup and financial/recovery walkthrough |
-| `bun run test:system` | Require test services, run strict TypeScript and all discovered tests |
+| `bun run test:system` | Require test services and Docker; run strict TypeScript, all discovered tests and real Keycloak security acceptance |
 | `bun run test:runtime` | Isolated Docker multi-instance/crash/signal acceptance |
 | `bun run test:auth:infra` | Isolated Keycloak fresh setup, issuer/network, database isolation and restart/recreation persistence checks |
 | `bun run test:auth:realm` | Isolated realm provisioning, signed scoped tokens, real operator PKCE login, grant denials and configuration-update/restart checks |

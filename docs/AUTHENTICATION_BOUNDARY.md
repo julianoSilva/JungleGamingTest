@@ -1,6 +1,6 @@
 # Authentication integration boundary
 
-The phase has the [access contract](AUTHORIZATION_CONTRACT.md), [local infrastructure](KEYCLOAK_LOCAL.md), [realm/client provisioning](KEYCLOAK_REALM.md), [token validation](JWT_AUTHENTICATION.md), [permissions/resource access](RESOURCE_AUTHORIZATION.md) and [worker/SQS trust policies](SQS_TRUST.md). AppModule applies authentication then explicit route policies, provider/wallet grants and transaction isolation. Only the two health routes are public. Authenticated routes without a policy fail closed. A request-body providerId never overrides trusted identity. Broader security acceptance remains AUTH-07; live AWS IAM verification remains a deployment requirement.
+The phase has the [access contract](AUTHORIZATION_CONTRACT.md), [local infrastructure](KEYCLOAK_LOCAL.md), [realm/client provisioning](KEYCLOAK_REALM.md), [token validation](JWT_AUTHENTICATION.md), [permissions/resource access](RESOURCE_AUTHORIZATION.md) and [worker/SQS trust policies](SQS_TRUST.md). AppModule applies authentication then explicit route policies, provider/wallet grants and transaction isolation. Only the two health routes are public. Authenticated routes without a policy fail closed. A request-body providerId never overrides trusted identity. [AUTH-07 security acceptance](SECURITY_ACCEPTANCE.md) is required by test:system. Live AWS IAM verification is explicitly deferred at the user's request.
 
 ## Code extension point
 

@@ -1,0 +1,129 @@
+{
+  "date": "2026-12-02",
+  "base": "f4321ef plus AUTH-07 working tree",
+  "sourceHashes": [
+    {
+      "path": "scripts/test-system.ts",
+      "sha256": "2f69702152de2777e8132e9978b0ceae9f0f14b3707d568f0aabd8a99b570ce6"
+    },
+    {
+      "path": "scripts/test-auth-http.ts",
+      "sha256": "679ce4dc733d904800b951226ce919e39677fe11e8a0d7de058384acfb12cf33"
+    },
+    {
+      "path": "tests/auth/keycloak-security.ts",
+      "sha256": "ec276563ac65c0b6ff0ee073b3a7df8a66605e51c1f36107fe05e32b9d94ff15"
+    },
+    {
+      "path": "src/modules/auth/infrastructure/jwt-authenticator.ts",
+      "sha256": "1b460490a36b80c278808a61e77e2540d6f0b4c4ed5c579b1bce75af0477d189"
+    },
+    {
+      "path": "src/modules/auth/interfaces/authentication-guard.ts",
+      "sha256": "25a7534a1607f3dd0aecc581255354263c1a5769e8058bca2f8b59d3410fb88a"
+    },
+    {
+      "path": "src/modules/auth/interfaces/authorization-guard.ts",
+      "sha256": "fd2528274860416a329979886a4c61a4b323005e7b1108305e0f52d25e3cb8e5"
+    },
+    {
+      "path": "src/modules/auth/application/authorization-service.ts",
+      "sha256": "a22dec5a2306ae762a674dc5a3188647d1dd4e7bb892093ff578351ade8b1367"
+    }
+  ],
+  "combinedSystem": {
+    "command": "bun run test:system",
+    "exitCode": 0,
+    "typecheck": "passed",
+    "discoveredTests": 502,
+    "failed": 0,
+    "files": 34,
+    "assertions": 5086,
+    "runnerSeconds": 130.89,
+    "realKeycloakChecks": 20,
+    "stages": [
+      "local service preflight",
+      "strict TypeScript",
+      "all discovered tests",
+      "mandatory real Keycloak HTTP acceptance"
+    ],
+    "originalLog": ".auth07-system.log",
+    "originalSha256": "72eac20c8e24c79b477b0d68b9ae0828aeb940a0f5e2d04c6fadd919c18d4bc3"
+  },
+  "realKeycloakHttp": {
+    "phase": "AUTH-07",
+    "project": "wager-acceptance-6bdf7e59dd27",
+    "startedAt": "2026-12-02T18:49:02.387Z",
+    "checks": [
+      "all eight protected business/metrics routes deny missing tokens with zero financial effects and preserved correlation",
+      "both health endpoints remain public and independent of identity keys",
+      "real provider token has no implicit wallet access; explicit trusted grant enables access without financial changes",
+      "real operator PKCE, provider and monitor access tokens authenticate against configured Keycloak JWKS and reach handlers",
+      "real caller permissions reject provider administration, viewer funding, operator impersonation and monitor financial access without effects",
+      "two real provider identities share a balance grant without sharing transaction lookup or global-key replay access",
+      "revoking real provider wallet access blocks reads and exact replay without altering accepted work",
+      "real ID token and tampered access token are rejected without effects or credential disclosure",
+      "real correctly signed token fails issuer and audience mismatch checks through actual HTTP guards with unchanged stored state",
+      "new real provider token without application roles is denied before financial admission",
+      "actual Keycloak-issued short-lived token authenticates before expiry and fails after expiry plus production clock tolerance without effects",
+      "body provider impersonation and nonexistent-wallet disclosure are denied for a real provider without stored-state changes",
+      "warm trusted keys continue validation during outage; cold key lookup returns sanitized 503 with no effects; liveness stays public",
+      "key-service recovery restores authentication after bounded failure cooldown",
+      "real Keycloak RSA rotation selects a new signing key, refreshes production HTTP JWKS and preserves old/new token overlap",
+      "real Keycloak JWKS uses no stale-cache outage fallback; bounded constructor-only cache test recovers after failure cooldown",
+      "retiring real old signing key denies it on a fresh API while a trusted warm cache remains bounded; current key stays valid",
+      "actual Keycloak shutdown preserves known warm-key validation but cold API fails closed without effects and liveness remains public",
+      "Keycloak restart persists rotated signing keys, client configuration and provider grant usability",
+      "API recreation reloads current signing keys and wallet grants, preserves saved replay without writes and rejects retired old key"
+    ],
+    "stage": "complete",
+    "status": "passed",
+    "keyRequests": 13,
+    "finalCounts": {
+      "wallets": 1,
+      "transactions": 2,
+      "ledger": 2,
+      "inbox": 0,
+      "outbox": 4
+    },
+    "scope": "AUTH-07 real Keycloak HTTP security acceptance, rotation, retirement, restart and key-service outage. Live AWS IAM verification is explicitly deferred; complete local demonstration remains AUTH-08.",
+    "cleanedUp": true,
+    "finishedAt": "2026-12-02T18:50:25.594Z",
+    "originalReport": ".auth-infra/wager-acceptance-6bdf7e59dd27-http.json",
+    "originalSha256": "8b88a71b79b68bdc6de53429baa075c00142373066fc4fd517c3db5b3901736f"
+  },
+  "correctedFindings": [
+    {
+      "initialReport": ".auth-infra/wager-acceptance-e1d620322340-http.json",
+      "initialReportSha256": "b505ae3d8c97fd4535a6a0da4740487478ec7b99b51fcb90fb0aad8efb5631b9",
+      "passedChecksBeforeFailure": 15,
+      "finding": "Temporary short-lived-token fixture did not explicitly restore the effective client lifespan.",
+      "resolution": "Explicitly restore the effective lifetime and assert subsequent rotated tokens have the normal 300-second lifespan."
+    },
+    {
+      "initialReport": ".auth-infra/wager-acceptance-8fe5b9c5aca6-http.json",
+      "initialReportSha256": "01d1506166b83ebc91b71059c1a1a65e5c897e8c381d117a898f0a8796e99595",
+      "passedChecksBeforeFailure": 18,
+      "finding": "Restarted isolated Keycloak received a new random published host port.",
+      "resolution": "Rediscover the transport endpoint after restart; preserve the canonical issuer. Final combined acceptance passes."
+    }
+  ],
+  "coverage": [
+    "real token expiry after production clock tolerance",
+    "issuer/audience verification with trusted genuine JWKS",
+    "removed permissions and caller impersonation",
+    "wallet grants and cross-provider transaction/replay isolation",
+    "all stored financial/inbox/outbox fields unchanged on denial",
+    "real RSA rotation and retired-key rejection",
+    "warm/cold and expired-cache key-service outages",
+    "actual Keycloak shutdown/restart and API recreation"
+  ],
+  "limits": [
+    "No development realm/database mutation or exported realm private keys.",
+    "Short-cache expiry test uses constructor-only test deadlines on JwtAuthenticator; actual HTTP guards retain production defaults.",
+    "Signing-key retirement is bounded by cached-key lifetime; immediate revocation/introspection is not claimed.",
+    "Live AWS IAM verification is deferred by explicit user request; full-scale ST-36 remains deferred.",
+    "AUTH-08 fresh-clone demonstration remains a separate task.",
+    "Reports retain no bearer tokens, client secrets or passwords. Financial comparison snapshots remain in memory."
+  ]
+}

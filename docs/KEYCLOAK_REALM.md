@@ -69,7 +69,7 @@ $tokens = bun scripts/auth-login.ts | ConvertFrom-Json
 
 Open the URL printed to the terminal, sign in on Keycloak's hosted page as the chosen operator, and let the browser return to the exact local callback. The CLI exchanges the authorization code using S256 PKCE; it does not collect the operator password. Keep the callback listener's terminal running until completion. `bun run auth:token provider-a` and `bun run auth:login` are equivalent commands. Output is a token response (including any refresh/ID token issued), so do not log, commit or paste it into reports.
 
-API callers send `$tokens.access_token` as `Authorization: Bearer ...`. AUTH-04 validates identity; AUTH-05 enforces the declared permissions, namespace and wallet grant on each operation/replay. Health remains public. AUTH-07 extends the full real-identity rotation/outage/isolation matrix.
+API callers send `$tokens.access_token` as `Authorization: Bearer ...`. AUTH-04 validates identity; AUTH-05 enforces the declared permissions, namespace and wallet grant on each operation/replay. Health remains public. See the [AUTH-07 real-identity security matrix](SECURITY_ACCEPTANCE.md) for rotation, outage, restart and isolation checks.
 
 ## Verification and references
 
@@ -79,4 +79,4 @@ bun run test:auth:realm
 
 This creates fresh isolated Keycloak/PostgreSQL services with random credentials and ports. It verifies signed access-token claims and exact permissions for all caller types, real hosted operator S256 login, denied grant/identity-escalation attempts, managed-state reconciliation and password/secret update behavior, then container recreation. Only sanitized client/permission summaries are retained; no passwords or token values are written to its report. Temporary resources are cleaned up; the development realm remains intact. Local reports/logs are under `.auth-infra/`; committed results appear in [the evidence catalog](evidence/2026-12-02/README.md).
 
-Protocol behavior and provisioning follow the official [Keycloak Admin REST API](https://www.keycloak.org/docs-api/latest/rest-api/), [OIDC application guide](https://www.keycloak.org/securing-apps/oidc-layers), and [protocol mapper reference](https://www.keycloak.org/admin-api/protocol-mappers). AUTH-07 adds real application authentication/isolation, signing-key rotation and unavailable-key coverage; this standalone realm test does not replace that work.
+Protocol behavior and provisioning follow the official [Keycloak Admin REST API](https://www.keycloak.org/docs-api/latest/rest-api/), [OIDC application guide](https://www.keycloak.org/securing-apps/oidc-layers), and [protocol mapper reference](https://www.keycloak.org/admin-api/protocol-mappers). [AUTH-07 acceptance](SECURITY_ACCEPTANCE.md) separately checks real application authentication/isolation, signing-key rotation, restart and unavailable-key behavior; this standalone realm test does not replace that coverage.

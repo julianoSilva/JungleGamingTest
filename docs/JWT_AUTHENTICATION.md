@@ -63,19 +63,19 @@ Missing or invalid authentication returns `401 AUTHENTICATION_REQUIRED`, a gener
 
 HTTP parsing/size validation occurs before Nest guards, so a malformed transport request may receive a sanitized 400/413 (or a server-level header-limit rejection) before authentication. Unknown routes retain generic 404 behavior. Component tests that boot only a financial module test that component; the main AppModule supplies the global guard.
 
-The independent worker runtime still uses trusted SQS intake and has no expiring HTTP-token dependency. Worker metrics remain restricted by the private network/loopback publishing policy. AUTH-06 will formalize broker/producer trust.
+The independent worker runtime uses the [AUTH-06 trusted SQS boundary](SQS_TRUST.md) and has no expiring HTTP-token dependency. Worker metrics remain restricted by the private network/loopback publishing policy. Live AWS IAM verification is currently deferred.
 
 ## Verification
 
 ```powershell
-bun run test:system       # requires both local TEST_* variables; includes JWT and HTTP-boundary cases
+bun run test:system       # both local TEST_* variables and Docker; includes mandatory real Keycloak acceptance
 bun run test:auth:http    # fresh real Keycloak tokens through the actual main AppModule
 ```
 
-Unit tests cover claim/signature/algorithm rejection, fixed key-source selection, immutable principals, cache/outage/expiry behavior and overlapping signing-key rotation. HTTP integration checks every protected route, public health, correlation/challenge headers, duplicate credentials, valid access and zero-effect denial. The real-Keycloak command verifies provider/monitor and hosted-PKCE operator tokens, real ID-token rejection, tampering and warm/cold key-fetch outage/recovery.
+Unit tests cover claim/signature/algorithm rejection, fixed key-source selection, immutable principals, cache/outage/expiry behavior and overlapping signing-key rotation. HTTP integration checks every protected route, public health, correlation/challenge headers, duplicate credentials, valid access and zero-effect denial. [AUTH-07 real-Keycloak acceptance](SECURITY_ACCEPTANCE.md) additionally exercises actual short-lived token expiry, issuer/audience mismatches with trusted signatures, removed permissions, resource isolation, real signing-key rotation/retirement, actual Keycloak shutdown/restart and API recreation. Denial groups compare every stored financial/inbox/outbox field.
 
 Financial regressions/runtime/demo/stress use distinct signed operator/provider/monitor fixture identities through the normal guards. They provision explicit test-only grants; security isolation cases use fresh databases without automatic grants and deliberately mismatched identities. Host tests use local JWKS; disposable container stacks run a private JWKS fixture with an explicit issuer. `tests/auth/signing-key.pem` is a public test credential, never automatically trusted by the application. Keep fixture key/issuer configuration out of development/production deployments. Real identity-provider coverage independently uses fresh actual Keycloak instances.
 
-Live Keycloak signing-key rotation, complete provider/resource isolation and broader identity-service restart/outage acceptance remain AUTH-07. These limits do not erase the recorded full-scale ST-36 backlog issue. Results and raw-report mappings are recorded in [the evidence catalog](evidence/2026-12-02/README.md).
+The real-key cache-expiry case uses constructor-only short cache deadlines on the production JwtAuthenticator class; default AppModule guards retain production cache settings for HTTP rotation/outage/restart checks. These checks do not erase the recorded full-scale ST-36 backlog issue. Results and raw-report mappings are recorded in [the evidence catalog](evidence/2026-12-02/README.md).
 
 Implementation follows the primary [jose JWT verification](https://github.com/panva/jose/blob/main/docs/jwt/verify/functions/jwtVerify.md) and [remote JWKS options](https://github.com/panva/jose/blob/main/docs/jwks/remote/interfaces/RemoteJWKSetOptions.md) documentation.

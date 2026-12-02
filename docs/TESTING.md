@@ -8,11 +8,11 @@ Run commands from the repository root after `bun install --frozen-lockfile` usin
 
 | Command | What runs | Required services/settings |
 | --- | --- | --- |
-| `bun run test:system` | Service preflight, strict TypeScript checking, then every test | PostgreSQL + LocalStack; both TEST_* settings below |
+| `bun run test:system` | Service preflight, strict TypeScript, every discovered test, then mandatory real Keycloak HTTP security acceptance | PostgreSQL + LocalStack; both TEST_* settings below; Docker Desktop/Linux containers for isolated Keycloak |
 | `bun run test:runtime` | Ten production-entry-point container acceptance scenarios; three APIs and three workers | Docker Desktop/Linux containers; no TEST_* settings; isolated services created and removed automatically |
 | `bun run test:auth:infra` | Fresh Keycloak/PostgreSQL setup, restricted database login, host/container issuer, setup rerun and restart/recreation persistence | Docker/Linux containers; isolated fresh services; see [KEYCLOAK_LOCAL.md](KEYCLOAK_LOCAL.md) |
 | `bun run test:auth:realm` | Fresh realm/client provisioning; signed provider/monitor/operator claims; hosted S256 login; denied flows; configuration drift/secret/password updates; restart persistence | Docker/Linux containers; fresh isolated services; see [KEYCLOAK_REALM.md](KEYCLOAK_REALM.md) |
-| `bun run test:auth:http` | Actual AppModule with real Keycloak access/ID/tampered tokens, anonymous-route denial, zero-effect checks, public health and warm/cold JWKS outage/recovery | Docker/Linux containers; fresh isolated Keycloak/PostgreSQL; see [JWT_AUTHENTICATION.md](JWT_AUTHENTICATION.md) |
+| `bun run test:auth:http` | Actual AppModule with real Keycloak expiry, issuer/audience mismatch, permissions/isolation, complete stored-state denial checks, signing-key rotation/retirement, outage and restart | Docker/Linux containers; fresh isolated Keycloak/PostgreSQL; see [SECURITY_ACCEPTANCE.md](SECURITY_ACCEPTANCE.md) |
 | `bun run test:auth:sqs` | Queue policy decision matrix, strict envelopes, repeatable policy provisioning and PostgreSQL/SQS recovery after initiating-token expiry | PostgreSQL + LocalStack; both TEST_* settings; see [SQS_TRUST.md](SQS_TRUST.md); no live AWS IAM enforcement claim |
 | `bun run test:stress` | Quick stress profile; full profile adds all 36 scenarios | Docker/Linux containers; isolated services; see [STRESS_TESTING.md](STRESS_TESTING.md) |
 | `bun run test:load` | Timed mixed HTTP/SQS load with faults, oracle checks and resource/metric reports | Docker/Linux containers; default ten-minute workload; independent of test:system |
@@ -30,13 +30,14 @@ The historical test:sqs name covers the entire tests/recovery directory, not jus
 | Item | Observed result |
 | --- | --- |
 | Date | 2026-12-02 |
-| Code revision | AUTH-06 working tree on `5004d37`; original MVP acceptance remains in [MVP_SIGNOFF.md](MVP_SIGNOFF.md) |
+| Code revision | AUTH-07 working tree on `f4321ef`; original MVP acceptance remains in [MVP_SIGNOFF.md](MVP_SIGNOFF.md) |
 | Command | `bun run test:system` with both local TEST_* settings |
-| Runtime | Bun 1.4.5 on Windows x64; real local PostgreSQL/LocalStack |
+| Runtime | Bun 1.4.5 on Windows x64; real local PostgreSQL/LocalStack and fresh isolated Keycloak/PostgreSQL |
 | Type checking | Passed |
 | Tests | 502 passed, 0 failed, no service-dependent skips; 34 test files |
-| Duration | 140.92 seconds for the test runner, excluding preflight/type checking |
-| Additional checks | Final AUTH-06 focused suite 56/56; runtime 10/10; selected quick ST-01/06/34 passed. Includes policy decision model, fresh/repeat LocalStack policy setup and token-expiry/revocation recovery. Prior AUTH-05 evidence retains real Keycloak 10/10 and demo. [AUTH-06 evidence](evidence/2026-12-02/auth06-sqs-trust.json). Live AWS IAM and full-default ST-36 were not run; the latter remains open in [outbox findings](OUTBOX_OPTIMIZATION.md) |
+| Duration | 130.89 seconds for discovered tests, excluding preflight/type checking and the real-Keycloak stage |
+| Required real-Keycloak stage | 20/20 passed in the same successful system command; includes expiry, permissions/isolation, real rotation/retirement, outage and restart; [AUTH-07 evidence](evidence/2026-12-02/auth07-security-acceptance.json) |
+| Prior operational checks | AUTH-06 evidence retains focused SQS 56/56, runtime 10/10 and quick ST-01/06/34; not rerun for this test-only AUTH-07 change. Live AWS IAM is deferred by user request; full-default ST-36 remains open in [outbox findings](OUTBOX_OPTIMIZATION.md) |
 
 This is a recorded run, not a permanently fixed test-count requirement. Additions change the baseline; concurrent polling can change assertion totals and execution time without changing the number of test cases.
 
@@ -53,7 +54,7 @@ $env:TEST_SQS_ENDPOINT = 'http://127.0.0.1:4566'
 bun run test:system
 ```
 
-`test:system` requires both settings, checks service reachability, runs strict TypeScript checking, and runs every test suite. It exits unsuccessfully if settings/services are missing or any check fails. The PostgreSQL account needs permission to create/drop databases. Tests apply migrations in randomly named disposable databases; they do not modify the application's database. SQS tests create/delete uniquely named local FIFO queues and never purge the application's queues. Cleanup kills child processes and closes ORM/SDK resources before dropping fixtures.
+`test:system` requires both settings, checks service reachability, runs strict TypeScript and every discovered test, then runs mandatory real-Keycloak HTTP security acceptance. It exits unsuccessfully if settings/services/Docker are unavailable or any stage fails. Stages run sequentially. The PostgreSQL account needs permission to create/drop databases. Tests apply migrations in randomly named disposable databases; they do not modify the application's database. SQS tests create/delete uniquely named local FIFO queues and never purge the application's queues. The Keycloak stage provisions its own generated project, fresh realm and credentials, without modifying the development realm. Cleanup kills child processes and closes ORM/SDK resources before dropping fixtures. See [the security matrix](SECURITY_ACCEPTANCE.md) for real-token and fixture coverage.
 
 LocalStack endpoints must identify localhost/127.0.0.1/IPv6 loopback. No cloud account is required; recovery fixtures use local test credentials. Authentication/Keycloak is not part of the current test baseline. API/worker processes under test use ephemeral ports and test resources; independently started development API/worker processes are not a prerequisite.
 
@@ -205,4 +206,4 @@ Outbox delivery is at least once. One test deliberately changes only transport d
 
 Run targeted suites using `bun run test:integration`, `bun run test:concurrency`, or `bun run test:sqs` with the same environment settings. Targeted crash tests have bounded checkpoints and timeouts. The full suite also retains earlier migration rollback/reapply and three-process acceptance coverage.
 
-The system suite includes JWT validation, provider/resource isolation and the AUTH-06 policy/queue boundary tests; the separate `test:auth:http` checks real Keycloak tokens against AppModule, and runtime acceptance checks actual-container behavior. These results do not establish production throughput or live cloud IAM enforcement. Broader security acceptance remains AUTH-07. Add new suites to the catalog and update the verification record as the baseline changes.
+The system command includes financial, JWT, provider/resource isolation, queue trust and real-Keycloak HTTP security acceptance. `test:auth:http` remains available independently for focused diagnosis; runtime acceptance separately checks actual-container behavior. These results do not establish production throughput or live cloud IAM enforcement. Live AWS IAM verification is deferred at the user's request. Add new suites to the catalog and update the verification record as the baseline changes.
