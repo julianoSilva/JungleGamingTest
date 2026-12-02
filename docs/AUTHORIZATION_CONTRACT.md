@@ -77,7 +77,7 @@ Authorization denials and authentication failures create no wallet, wager transa
 
 SQS intake is reserved for trusted internal producers with broker credentials/IAM permissions. Provider Keycloak credentials grant no direct queue-write permission. Durable messages carry validated business identity and correlation metadata, never expiring bearer tokens. An internal producer is responsible for applying the provider/wallet admission policy before enqueueing newly accepted external work; the worker still performs business, inbox and idempotency validation.
 
-LocalStack's development credentials are not a production trust boundary. AUTH-06 must document and test the production IAM/queue-policy model. Direct provider queue writes require authenticated ingress or separate provider-isolated queues/policies and are outside this phase. Do not reauthenticate accepted work with an initiating token that can expire before retry/recovery completes.
+LocalStack's development credentials are not a production trust boundary. [AUTH-06](SQS_TRUST.md) supplies validated IAM/queue policies, deployment instructions, local policy decision/provisioning checks and accepted-work recovery tests. Live AWS enforcement must be verified with actual deployment roles. Direct provider queue writes require authenticated ingress or separate provider-isolated queues/policies and are outside this phase. Do not reauthenticate accepted work with an initiating token that can expire before retry/recovery completes.
 
 ## Implementation acceptance examples
 
@@ -88,4 +88,4 @@ LocalStack's development credentials are not a production trust boundary. AUTH-0
 - A monitor token can scrape API metrics and cannot read financial endpoints. Health remains public; worker exporter exposure stays private.
 - Every denial, token failure and unavailable-authorization path leaves financial/inbox/outbox/idempotency state unchanged. Invalid/expired tokens never become accepted during a key-service outage.
 
-AUTH-05 verifies core isolation, revocation, no-effect denial and replay races with actual guards and real Keycloak identities. AUTH-04 tests token validation and synthetic overlapping-key rotation. AUTH-07 extends the complete real rotation/outage matrix; AUTH-06 formalizes queue trust before the complete secured-system demonstration in AUTH-08.
+AUTH-05 verifies core isolation, revocation, no-effect denial and replay races with actual guards and real Keycloak identities. AUTH-04 tests token validation and synthetic overlapping-key rotation. AUTH-06 formalizes queue trust and accepted-work continuity. AUTH-07 extends the complete real rotation/outage matrix before the complete secured-system demonstration in AUTH-08.

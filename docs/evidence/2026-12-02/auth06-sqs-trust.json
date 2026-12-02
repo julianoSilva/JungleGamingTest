@@ -1,0 +1,677 @@
+{
+  "date": "2026-12-02",
+  "base": "5004d37 plus AUTH-06 working tree",
+  "sourceHashes": [
+    {
+      "path": "scripts/lib/sqs-trust.ts",
+      "sha256": "30dc84bec20a2f1fb042915ed7e39e6c2662e12978206947c1d4a388fa2fd781"
+    },
+    {
+      "path": "scripts/sqs-policies.ts",
+      "sha256": "d43e1f8fadc8a055cbc757fa5cdff16278f27ca271c8e36b4bd6ae792eb2cb52"
+    },
+    {
+      "path": "scripts/setup-queues.ts",
+      "sha256": "1aa7aa8c3cc382de14d5a3f490f16f7f6a83c78aa90757f528e9907acad97a50"
+    },
+    {
+      "path": "infra/sqs/trust.example.json",
+      "sha256": "de114ce41607e2dc4353d67ff50c98db201399b72d4a7ea507f100c49693e460"
+    },
+    {
+      "path": "compose.yaml",
+      "sha256": "5e034d83a0b7aaa54952538cfba7e29f7e3847b327d4072950a111331fac5ae3"
+    },
+    {
+      "path": "tests/runtime/compose.yaml",
+      "sha256": "c4a081ab4e8efcedefe28fbe0123fd035d77439ff1e3be764cb748272ed73eba"
+    },
+    {
+      "path": "tests/stress/compose.yaml",
+      "sha256": "c4a081ab4e8efcedefe28fbe0123fd035d77439ff1e3be764cb748272ed73eba"
+    },
+    {
+      "path": "tests/unit/sqs-trust.test.ts",
+      "sha256": "9cd0df49230cffdc3689b81f04a63a72864b25184b2c921008ce4f6e1d36a3d7"
+    },
+    {
+      "path": "tests/unit/sqs-message.test.ts",
+      "sha256": "c88acb2e92d641635e785a5ad1512aeb95671233ab525f074afcf6f6bcea79b1"
+    },
+    {
+      "path": "tests/recovery/sqs-trust-setup.test.ts",
+      "sha256": "ffc70526fd9daedf87f491ac0772c960d04473b948e27f223a2edd70f73858d7"
+    },
+    {
+      "path": "tests/recovery/sqs-recovery.test.ts",
+      "sha256": "bddfda58675e8a89ec5b378c32883a681d1023732ae18f5513ca487b94eb5ffa"
+    },
+    {
+      "path": "package.json",
+      "sha256": "edcdef0ad2ea255a7c328e98c3843d502837b22277bb22f80f74c067f2f73fdf"
+    }
+  ],
+  "system": {
+    "command": "bun run test:system",
+    "typecheck": "passed",
+    "tests": 502,
+    "failed": 0,
+    "files": 34,
+    "assertions": 5103,
+    "runnerSeconds": 140.92,
+    "originalLog": ".auth06-system.log",
+    "originalSha256": "e98f2969070a3735bf11e6d9e615ac700902d1b8a590ca4fb92835ed86aa8b5a"
+  },
+  "finalFocused": {
+    "command": "bun run test:auth:sqs",
+    "typecheck": "passed",
+    "tests": 56,
+    "failed": 0,
+    "files": 4,
+    "assertions": 238,
+    "runnerSeconds": 29.88,
+    "originalLog": ".auth06-sqs.log",
+    "originalSha256": "a776eb4ef92403d8c4b4d14eb4f7e142e8a279776cf40a34668839e21ea47a03"
+  },
+  "runtime": {
+    "project": "wager-acceptance-47925a24b3ed",
+    "startedAt": "2026-12-02T17:57:59.882Z",
+    "scenarios": [
+      {
+        "name": "three APIs handle 50 identical bets with one debit and saved replay",
+        "status": "passed",
+        "durationMs": 394,
+        "evidence": {
+          "requests": 50,
+          "replayCount": 49,
+          "apiInstances": 3,
+          "transactionId": "4b0acd04-f4cb-4e99-92a2-b6ced399706b"
+        }
+      },
+      {
+        "name": "competing 80 BRL bets leave 20 BRL and one debit",
+        "status": "passed",
+        "durationMs": 100,
+        "evidence": {
+          "finalBalance": "20.00"
+        }
+      },
+      {
+        "name": "independent wallets progress while another wallet is locked",
+        "status": "passed",
+        "durationMs": 128,
+        "evidence": {
+          "independentWallets": 3
+        }
+      },
+      {
+        "name": "out-of-order REFUND and ROLLBACK resume original transactions and publish events",
+        "status": "passed",
+        "durationMs": 2957,
+        "evidence": {
+          "kinds": [
+            "REFUND",
+            "ROLLBACK"
+          ],
+          "expiry": "isolated retry deadline advanced in SQL"
+        }
+      },
+      {
+        "name": "at least two real publishers share committed outbox work",
+        "status": "passed",
+        "durationMs": 567,
+        "evidence": {
+          "concurrentPublisherIPs": "at least two observed at broker boundary"
+        }
+      },
+      {
+        "name": "external SIGTERM stops all three idle workers with lifecycle cleanup",
+        "status": "passed",
+        "durationMs": 23477,
+        "evidence": {
+          "stopDurationMs": 691,
+          "workers": [
+            {
+              "id": "2473a46d5390993b13564a41dcee37ba9374e067194275407ff8f96f78f3d8eb",
+              "exitCode": 0
+            },
+            {
+              "id": "175e09ecebd9bc2b2b7a19348184c7b499180bd1d075c048265f2da420a9eca5",
+              "exitCode": 0
+            },
+            {
+              "id": "65bb3a0feeeff5853cfc3d8b8e63c99e6614cccb201628f0da431eb90e26ddb8",
+              "exitCode": 0
+            }
+          ]
+        }
+      },
+      {
+        "name": "kill after commit before ACK redelivers original message and replays once",
+        "status": "passed",
+        "durationMs": 61079,
+        "evidence": {
+          "messageId": "e317705f-d9a7-479f-a510-46769402ac85",
+          "originalInboxTimestampPreserved": true,
+          "visibility": "natural 30-second expiry",
+          "abandonedOutboxClaims": [
+            {
+              "id": "6cd164f4-3f48-4dd7-97ea-ba1f8e2ac78d",
+              "leased_until": "2026-12-02 18:00:00.570757+00"
+            }
+          ],
+          "leaseRecovery": "natural 60-second expiry, no timestamp edits"
+        }
+      },
+      {
+        "name": "publisher death after broker send recovers expired lease with stable duplicate event ID",
+        "status": "passed",
+        "durationMs": 25035,
+        "evidence": {
+          "eventId": "1d9bfee7-1acb-43a9-827f-a24f6d386e58",
+          "duplicateDeliveries": 1,
+          "lease": "isolated lease timestamp expired in SQL",
+          "brokerDedup": "transport-only dedup ID randomized to model expiry window",
+          "downstreamEffect": "one persisted event inbox row"
+        }
+      },
+      {
+        "name": "external SIGTERM drains an observed in-flight financial transaction",
+        "status": "passed",
+        "durationMs": 23243,
+        "evidence": {
+          "container": "2473a46d5390993b13564a41dcee37ba9374e067194275407ff8f96f78f3d8eb",
+          "exitCode": 0,
+          "completedDelivery": "d8216458-c098-43d8-bb53-e2e0b12b5f67"
+        }
+      },
+      {
+        "name": "restart APIs and workers preserves historical replay and final ledger/event consistency",
+        "status": "passed",
+        "durationMs": 4527,
+        "evidence": {
+          "historicalBalance": "80.00",
+          "currentBalance": "85.00",
+          "eventTypes": [
+            "WagerTransactionPendingReference",
+            "WagerTransactionProcessed",
+            "WagerTransactionRejected",
+            "WalletBalanceChanged"
+          ],
+          "delivered": 67,
+          "duplicateEvents": 1,
+          "logicalEventEffects": 66
+        }
+      }
+    ],
+    "docker": "29.10.1",
+    "compose": "5.8.1",
+    "bun": "1.4.5",
+    "postgres": "17.12",
+    "localstack": "4.14.0",
+    "instances": [
+      {
+        "id": "a2e46277e935cf14f55d8e3faa9b8348fd618485c8ecb3df545fbab3ec3f1e63",
+        "pid": 50308,
+        "command": [
+          "bun",
+          "src/main.ts"
+        ]
+      },
+      {
+        "id": "8196935d338cba2647e4c8ba36640d3a28e452c4b236d2530507f7a77ae8a194",
+        "pid": 50389,
+        "command": [
+          "bun",
+          "src/main.ts"
+        ]
+      },
+      {
+        "id": "0ca38b40f09c87b642d8e68ae3a0b97fce5a77c108cbc32115fef7424da167ed",
+        "pid": 50588,
+        "command": [
+          "bun",
+          "src/main.ts"
+        ]
+      },
+      {
+        "id": "2473a46d5390993b13564a41dcee37ba9374e067194275407ff8f96f78f3d8eb",
+        "pid": 50210,
+        "command": [
+          "bun",
+          "src/worker.ts"
+        ]
+      },
+      {
+        "id": "175e09ecebd9bc2b2b7a19348184c7b499180bd1d075c048265f2da420a9eca5",
+        "pid": 50498,
+        "command": [
+          "bun",
+          "src/worker.ts"
+        ]
+      },
+      {
+        "id": "65bb3a0feeeff5853cfc3d8b8e63c99e6614cccb201628f0da431eb90e26ddb8",
+        "pid": 50681,
+        "command": [
+          "bun",
+          "src/worker.ts"
+        ]
+      }
+    ],
+    "status": "passed",
+    "cleanedUp": true,
+    "finishedAt": "2026-12-02T18:01:00.637Z",
+    "originalReport": ".runtime-acceptance/wager-acceptance-47925a24b3ed.json",
+    "originalSha256": "33f2e40df8a5df2621b5ae9a03fb1a39057fd93dff64bc72048145a7531fbb38"
+  },
+  "stress": {
+    "project": "wager-stress-d96afcd680b5",
+    "startedAt": "2026-12-02T18:01:24.737Z",
+    "options": {
+      "profile": "quick",
+      "operations": 1000,
+      "concurrency": 20,
+      "seed": 2026,
+      "duration": 30,
+      "drainTimeout": 90,
+      "selected": [
+        1,
+        6,
+        34
+      ],
+      "load": false,
+      "help": false,
+      "list": false
+    },
+    "scenarios": [
+      {
+        "id": "ST-01",
+        "name": "Concurrent funded wallet creation",
+        "status": "passed",
+        "evidence": {
+          "wallets": 50,
+          "openingEffectsPerWallet": 1
+        },
+        "audit": {
+          "wallets": 50,
+          "transactions": 50,
+          "ledger": 50,
+          "outbox": 100,
+          "inbox": 0
+        },
+        "durationMs": 4403,
+        "measurements": {
+          "http.workload": {
+            "count": 50,
+            "errors": 0,
+            "statuses": {
+              "201": 50
+            },
+            "throughputPerSecond": 11.355403438066416,
+            "meanMs": 128.53358600000007,
+            "maxMs": 238.22069999999803,
+            "p50Ms": 100.6169000000009,
+            "p95Ms": 231.9323000000004,
+            "p99Ms": 238.22069999999803,
+            "sampleCount": 50
+          }
+        }
+      },
+      {
+        "id": "ST-06",
+        "name": "Invalid traffic alongside valid operations",
+        "status": "passed",
+        "evidence": {
+          "invalidVectors": 14,
+          "mixedRequests": 50
+        },
+        "audit": {
+          "wallets": 51,
+          "transactions": 76,
+          "ledger": 76,
+          "outbox": 152,
+          "inbox": 0
+        },
+        "durationMs": 3617,
+        "measurements": {
+          "http.workload": {
+            "count": 66,
+            "errors": 0,
+            "statuses": {
+              "200": 26,
+              "201": 1,
+              "400": 38,
+              "403": 1
+            },
+            "throughputPerSecond": 18.24623896634725,
+            "meanMs": 123.91843636363636,
+            "maxMs": 460.32510000000184,
+            "p50Ms": 30.070599999999104,
+            "p95Ms": 419.4370000000017,
+            "p99Ms": 460.32510000000184,
+            "sampleCount": 66
+          }
+        }
+      },
+      {
+        "id": "ST-34",
+        "name": "Health, metrics, discrepancy and log diagnostics",
+        "status": "passed",
+        "evidence": {
+          "scrapeTargets": 6,
+          "diagnosticCorruptionRestored": true,
+          "reconciliationWasReadOnly": true,
+          "tokenRedacted": true
+        },
+        "audit": {
+          "wallets": 52,
+          "transactions": 78,
+          "ledger": 78,
+          "outbox": 156,
+          "inbox": 0
+        },
+        "durationMs": 2674,
+        "measurements": {
+          "http.workload": {
+            "count": 5,
+            "errors": 0,
+            "statuses": {
+              "200": 4,
+              "201": 1
+            },
+            "throughputPerSecond": 1.8698125090382078,
+            "meanMs": 11.82621999999974,
+            "maxMs": 21.871500000001106,
+            "p50Ms": 7.9275999999990745,
+            "p95Ms": 21.871500000001106,
+            "p99Ms": 21.871500000001106,
+            "sampleCount": 5
+          },
+          "http.diagnostic": {
+            "count": 7,
+            "errors": 0,
+            "statuses": {
+              "200": 7
+            },
+            "throughputPerSecond": 2.617737512653491,
+            "meanMs": 8.596671428570387,
+            "maxMs": 13.741899999997258,
+            "p50Ms": 13.500899999999092,
+            "p95Ms": 13.741899999997258,
+            "p99Ms": 13.741899999997258,
+            "sampleCount": 7
+          }
+        }
+      }
+    ],
+    "unselected": [
+      {
+        "id": "ST-02",
+        "name": "Duplicate wallet creation races"
+      },
+      {
+        "id": "ST-03",
+        "name": "Zero-funded wallets and reads"
+      },
+      {
+        "id": "ST-04",
+        "name": "Exact repeated cent movements"
+      },
+      {
+        "id": "ST-05",
+        "name": "Maximum balance and overflow"
+      },
+      {
+        "id": "ST-07",
+        "name": "Duplicate HTTP storm"
+      },
+      {
+        "id": "ST-08",
+        "name": "Concurrent HTTP/SQS identity sharing"
+      },
+      {
+        "id": "ST-09",
+        "name": "Divergent payload/key contention"
+      },
+      {
+        "id": "ST-10",
+        "name": "External identity under different keys"
+      },
+      {
+        "id": "ST-11",
+        "name": "Competing insufficient funds"
+      },
+      {
+        "id": "ST-12",
+        "name": "Hot-wallet isolation"
+      },
+      {
+        "id": "ST-13",
+        "name": "Seeded mixed financial model"
+      },
+      {
+        "id": "ST-14",
+        "name": "LOSS batch without movement"
+      },
+      {
+        "id": "ST-15",
+        "name": "Concurrent refunds"
+      },
+      {
+        "id": "ST-16",
+        "name": "Rollback of BET/WIN/REFUND"
+      },
+      {
+        "id": "ST-17",
+        "name": "Mismatched reference identities"
+      },
+      {
+        "id": "ST-18",
+        "name": "Reversal competes with spending"
+      },
+      {
+        "id": "ST-19",
+        "name": "Out-of-order refund and rollback batches"
+      },
+      {
+        "id": "ST-20",
+        "name": "Missing references do not block available work"
+      },
+      {
+        "id": "ST-21",
+        "name": "Reference expiry"
+      },
+      {
+        "id": "ST-22",
+        "name": "Duplicate and reordered queued deliveries"
+      },
+      {
+        "id": "ST-23",
+        "name": "Malformed queue traffic and valid groups"
+      },
+      {
+        "id": "ST-24",
+        "name": "Processing retries, recovery and DLQ exhaustion"
+      },
+      {
+        "id": "ST-25",
+        "name": "Consumer death before commit"
+      },
+      {
+        "id": "ST-26",
+        "name": "Consumer death after commit before ACK"
+      },
+      {
+        "id": "ST-27",
+        "name": "Concurrent outbox backlog drain"
+      },
+      {
+        "id": "ST-28",
+        "name": "Publisher death before/after send"
+      },
+      {
+        "id": "ST-29",
+        "name": "Database outage and recovery"
+      },
+      {
+        "id": "ST-30",
+        "name": "Broker outage and backlog recovery"
+      },
+      {
+        "id": "ST-31",
+        "name": "Live ledger pagination"
+      },
+      {
+        "id": "ST-32",
+        "name": "Historical lookups under concurrent writes"
+      },
+      {
+        "id": "ST-33",
+        "name": "Concurrent reconciliation"
+      },
+      {
+        "id": "ST-35",
+        "name": "Repeated graceful fleet restart"
+      },
+      {
+        "id": "ST-36",
+        "name": "Sustained mixed traffic, bursts and faults"
+      }
+    ],
+    "limits": [
+      "LocalStack emulator; existing development services untouched",
+      "Financial oracle uses bigint cents; telemetry uses numeric durations/counts",
+      "No hardware-independent performance threshold; expected fault errors are reported",
+      "Resource trends are evidence for investigation, not proof of absence of leaks"
+    ],
+    "docker": "29.10.1",
+    "compose": "5.8.1",
+    "bun": "1.4.5",
+    "postgres": "17.12",
+    "localstack": "4.14.0",
+    "instances": [
+      {
+        "id": "14eca860910a773ca6bce50d21ac0b8fcc7f244c6add395e444939ed6f0a859a",
+        "pid": 59585,
+        "command": [
+          "bun",
+          "src/main.ts"
+        ]
+      },
+      {
+        "id": "743dc3ad02eac2cb9fc508693da9571bf2827ea888e1c47ac7bd67dbe2e0e51f",
+        "pid": 59763,
+        "command": [
+          "bun",
+          "src/main.ts"
+        ]
+      },
+      {
+        "id": "c38eccc6aa7441486c1e84fe7144c073e3c9d7b20eca9d018aec1aa00423c038",
+        "pid": 59972,
+        "command": [
+          "bun",
+          "src/main.ts"
+        ]
+      },
+      {
+        "id": "effe418fdd13b98658a6807db3c7ccf62b6259a73d53a0d28b041af17409fc0a",
+        "pid": 59662,
+        "command": [
+          "bun",
+          "src/worker.ts"
+        ]
+      },
+      {
+        "id": "0eaacd958db36fcc31d83fe6c40446f2888ec194ceb770048ba9672ca95db043",
+        "pid": 59852,
+        "command": [
+          "bun",
+          "src/worker.ts"
+        ]
+      },
+      {
+        "id": "1548e1874188eaea94251441d0a71ff3a69afa6b7bbd279f0039a7a30a1f7923",
+        "pid": 60095,
+        "command": [
+          "bun",
+          "src/worker.ts"
+        ]
+      }
+    ],
+    "finalAudit": {
+      "wallets": 52,
+      "transactions": 78,
+      "ledger": 78,
+      "outbox": 156,
+      "inbox": 0
+    },
+    "status": "passed",
+    "cleanedUp": true,
+    "finishedAt": "2026-12-02T18:01:59.434Z",
+    "durationSeconds": 34.6969151,
+    "measurements": {
+      "http.diagnostic": {
+        "count": 10,
+        "errors": 0,
+        "statuses": {
+          "200": 10
+        },
+        "throughputPerSecond": 0.2882100604961275,
+        "meanMs": 19.7034799999994,
+        "maxMs": 49.17319999999927,
+        "p50Ms": 13.70509999999922,
+        "p95Ms": 49.17319999999927,
+        "p99Ms": 49.17319999999927,
+        "sampleCount": 10
+      },
+      "http.workload": {
+        "count": 121,
+        "errors": 0,
+        "statuses": {
+          "200": 30,
+          "201": 52,
+          "400": 38,
+          "403": 1
+        },
+        "throughputPerSecond": 3.4873417320031432,
+        "meanMs": 121.19361322314052,
+        "maxMs": 460.32510000000184,
+        "p50Ms": 83.12540000000081,
+        "p95Ms": 387.48219999999856,
+        "p99Ms": 444.4474999999984,
+        "sampleCount": 121
+      }
+    },
+    "clockAdjustments": [],
+    "deliveredEvents": 156,
+    "duplicateEvents": 0,
+    "logicalEventEffects": 156,
+    "originalReport": ".stress/wager-stress-d96afcd680b5.json",
+    "originalSha256": "13fa76bf3e0f5956fa94e41a769dfd958378f30c861b926e107da9a1286a5b19",
+    "resourceSampleCount": 0,
+    "observabilitySampleCount": 0
+  },
+  "correctedFindings": [
+    {
+      "finding": "Provisioning fail-closed validation rejected the isolated fault-injection proxy endpoint.",
+      "initialReport": ".runtime-acceptance/wager-acceptance-ad7e609402f4.json",
+      "initialReportSha256": "aa4542f37e614670cd47b9247a4db1303181168ceeb632fad4d036e73b0f408a",
+      "resolution": "Runtime/stress setup now provisions directly through its private LocalStack service; runtime fault injection remains active. Final runtime 10/10 and selected stress 3/3 passed."
+    },
+    {
+      "finding": "Skipped provisioning suite initialized an absent endpoint during test registration.",
+      "resolution": "Service initialization moved into beforeAll; no-service invocation skips without errors and final focused suite passes with real local services."
+    }
+  ],
+  "limits": [
+    "Generated policies are installed and inspected locally; decision-matrix tests are not live AWS IAM enforcement.",
+    "Account-specific IAM role trust and attachment plus live assumed-role denial/redrive checks remain deployment responsibilities.",
+    "Initiating JWT verifies at an explicit historical admission time and is expired at processing time; no five-minute sleep or global clock override.",
+    "Accepted work survives grant revocation and transient failure with fresh persistence context and no duplicate debit.",
+    "No bearer tokens, secrets or development financial data retained in this evidence.",
+    "No development database migration, root queue recreation or AWS resource mutation performed.",
+    "Full-scale ST-36 remains deferred; AUTH-07 and AUTH-08 remain separate tasks."
+  ]
+}

@@ -15,6 +15,9 @@ import { SqsWorkerRuntime } from '../../src/modules/wagering/infrastructure/sqs-
 import { Module } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from '../../src/app.module';
+import { createLocalJWKSet, jwtVerify, SignJWT } from 'jose';
+import { fixtureIssuer, fixtureKey, fixtureJwks } from '../auth/signed-fixture';
+import { ApplicationError } from '../../src/shared/application/application-error';
 
 describe.skipIf(!process.env.TEST_DATABASE_URL || !process.env.TEST_SQS_ENDPOINT)('SQS/PostgreSQL recovery acceptance', () => {
   let fixture: Awaited<ReturnType<typeof createRecoveryFixture>>;
@@ -86,6 +89,39 @@ describe.skipIf(!process.env.TEST_DATABASE_URL || !process.env.TEST_SQS_ENDPOINT
     expect(state.events).toHaveLength(4); expect(state.inbox).toHaveLength(1);
     expect(state.inbox[0].message_id).toBe(message.messageId); expect(state.inbox[0].processed_at).not.toBeNull();
     await emptySource();
+  });
+  test('trusted accepted work survives initiating token expiry, grant revocation and consumer recovery', async () => {
+    const wallet = await open(); const message = envelope(wallet);
+    const now = Math.floor(Date.now() / 1000); const admittedAt = now - 90;
+    // Use explicit JWT verification times, avoiding a five-minute wall-clock wait or global clock mocks.
+    const token = await new SignJWT({ typ: 'Bearer', azp: 'provider-a', caller_type: 'provider', provider_id: 'provider-a' })
+      .setProtectedHeader({ alg: 'RS256', typ: 'JWT', kid: 'financial-fixture' })
+      .setIssuer(fixtureIssuer).setAudience('wagering-api').setSubject('accepted-provider')
+      .setIssuedAt(now - 120).setExpirationTime(now - 60).sign(fixtureKey);
+    const publicKey = fixtureJwks.keys[0]!;
+    if (!publicKey.kty || !publicKey.n || !publicKey.e) throw new Error('Incomplete fixture public key');
+    const keys = createLocalJWKSet({ keys: [{ kty: publicKey.kty, n: publicKey.n, e: publicKey.e, kid: publicKey.kid }] });
+    await jwtVerify(token, keys, { issuer: fixtureIssuer, audience: 'wagering-api', currentDate: new Date(admittedAt * 1000) });
+    await expect(jwtVerify(token, keys, { issuer: fixtureIssuer, audience: 'wagering-api' }))
+      .rejects.toMatchObject({ code: 'ERR_JWT_EXPIRED' });
+    message.occurredAt = new Date(admittedAt * 1000).toISOString();
+    expect(JSON.stringify(message)).not.toContain(token);
+    await send(message);
+    await fixture.client.query('DELETE FROM wagering.provider_wallet_access WHERE wallet_id=$1', [wallet.id]);
+    const before = await snapshot(wallet.id);
+    consumer = makeConsumer({ async execute() { throw new ApplicationError('STORAGE_UNAVAILABLE', 'Test retry'); } });
+    expect(await poll()).toBe('retry');
+    expect(await snapshot(wallet.id)).toEqual(before);
+    const recoveredOrm = await createOrm(fixture.url);
+    try {
+      consumer = makeConsumer(new ProcessWager(new PostgresWagerProcessingStore(recoveredOrm)));
+      expect(await poll()).toBe('acknowledged');
+      const after = await snapshot(wallet.id);
+      expect(after).toMatchObject({ balance: '80.00', version: 2, transactions: '2', ledger: '2' });
+      expect(after.inbox).toHaveLength(1); expect(after.events).toHaveLength(4);
+      await send(message); expect(await poll()).toBe('acknowledged');
+      expect(await snapshot(wallet.id)).toEqual(after);
+    } finally { await recoveredOrm.close(true); }
   });
   test('two consumers receiving duplicate application message IDs produce one inbox and debit', async () => {
     const wallet = await open(); const message = envelope(wallet);

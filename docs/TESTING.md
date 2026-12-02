@@ -13,6 +13,7 @@ Run commands from the repository root after `bun install --frozen-lockfile` usin
 | `bun run test:auth:infra` | Fresh Keycloak/PostgreSQL setup, restricted database login, host/container issuer, setup rerun and restart/recreation persistence | Docker/Linux containers; isolated fresh services; see [KEYCLOAK_LOCAL.md](KEYCLOAK_LOCAL.md) |
 | `bun run test:auth:realm` | Fresh realm/client provisioning; signed provider/monitor/operator claims; hosted S256 login; denied flows; configuration drift/secret/password updates; restart persistence | Docker/Linux containers; fresh isolated services; see [KEYCLOAK_REALM.md](KEYCLOAK_REALM.md) |
 | `bun run test:auth:http` | Actual AppModule with real Keycloak access/ID/tampered tokens, anonymous-route denial, zero-effect checks, public health and warm/cold JWKS outage/recovery | Docker/Linux containers; fresh isolated Keycloak/PostgreSQL; see [JWT_AUTHENTICATION.md](JWT_AUTHENTICATION.md) |
+| `bun run test:auth:sqs` | Queue policy decision matrix, strict envelopes, repeatable policy provisioning and PostgreSQL/SQS recovery after initiating-token expiry | PostgreSQL + LocalStack; both TEST_* settings; see [SQS_TRUST.md](SQS_TRUST.md); no live AWS IAM enforcement claim |
 | `bun run test:stress` | Quick stress profile; full profile adds all 36 scenarios | Docker/Linux containers; isolated services; see [STRESS_TESTING.md](STRESS_TESTING.md) |
 | `bun run test:load` | Timed mixed HTTP/SQS load with faults, oracle checks and resource/metric reports | Docker/Linux containers; default ten-minute workload; independent of test:system |
 | `bun run demo` | Fresh migration/queue CLI lifecycle, wager/reference/replay/restart/publication/reconciliation demonstration | Docker Desktop/Linux containers; no TEST_* settings; fresh services removed afterward; see [LOCAL_DEMO.md](LOCAL_DEMO.md) |
@@ -29,13 +30,13 @@ The historical test:sqs name covers the entire tests/recovery directory, not jus
 | Item | Observed result |
 | --- | --- |
 | Date | 2026-12-02 |
-| Code revision | AUTH-05 working tree on `3b0b19d`; original MVP acceptance remains in [MVP_SIGNOFF.md](MVP_SIGNOFF.md) |
+| Code revision | AUTH-06 working tree on `5004d37`; original MVP acceptance remains in [MVP_SIGNOFF.md](MVP_SIGNOFF.md) |
 | Command | `bun run test:system` with both local TEST_* settings |
 | Runtime | Bun 1.4.5 on Windows x64; real local PostgreSQL/LocalStack |
 | Type checking | Passed |
-| Tests | 478 passed, 0 failed, no service-dependent skips; 32 test files |
-| Duration | 118.62 seconds for the test runner, excluding preflight/type checking |
-| Additional checks | Real Keycloak authentication/authorization 10/10; runtime 10/10; demo and selected quick ST-01/06/34 passed with separate callers and explicit fixture grants. Full-default ST-36 was not rerun and remains open; see [outbox findings](OUTBOX_OPTIMIZATION.md) |
+| Tests | 502 passed, 0 failed, no service-dependent skips; 34 test files |
+| Duration | 140.92 seconds for the test runner, excluding preflight/type checking |
+| Additional checks | Final AUTH-06 focused suite 56/56; runtime 10/10; selected quick ST-01/06/34 passed. Includes policy decision model, fresh/repeat LocalStack policy setup and token-expiry/revocation recovery. Prior AUTH-05 evidence retains real Keycloak 10/10 and demo. [AUTH-06 evidence](evidence/2026-12-02/auth06-sqs-trust.json). Live AWS IAM and full-default ST-36 were not run; the latter remains open in [outbox findings](OUTBOX_OPTIMIZATION.md) |
 
 This is a recorded run, not a permanently fixed test-count requirement. Additions change the baseline; concurrent polling can change assertion totals and execution time without changing the number of test cases.
 
@@ -96,6 +97,7 @@ Each row links to the actual executable test file. Use this catalog to locate ch
 | [process-wager.test.ts](../tests/unit/process-wager.test.ts) | BET/WIN/LOSS/REFUND/ROLLBACK decisions, reversal direction/funds/overflow, missing/invalid references, rejection versus infrastructure errors, detached aggregates |
 | [wager-contract.test.ts](../tests/unit/wager-contract.test.ts) | Canonical hash golden vector, normalized-equivalent requests, identity/key validation, saved-result/HTTP mapping and absolute reference TTL/backoff |
 | [sqs-message.test.ts](../tests/unit/sqs-message.test.ts) | Strict envelope parsing, application message identity, canonical inbox hash and exclusion of transport metadata |
+| [sqs-trust.test.ts](../tests/unit/sqs-trust.test.ts) | Exact IAM identities/resources, producer/consumer isolation, explicit denials, TLS, DLQ source, safe configuration and local-only provisioning exception; decision model rather than live AWS enforcement |
 | [reconcile-wallet.test.ts](../tests/unit/reconcile-wallet.test.ts) | Missing wallet, signed/out-of-range diagnostic amounts, malformed snapshots and safe entry-count conversion |
 | [structured-logging.test.ts](../tests/unit/structured-logging.test.ts) | JSON field allowlist, redaction, bounded strings, concurrent async context, sink failures, safe error classification and actual bootstrap sanitation |
 | [metrics.test.ts](../tests/unit/metrics.test.ts) | Prometheus names/labels/buckets, rejected identifier labels, failed observation safety, process reset and clock-skew clamping |
@@ -137,6 +139,7 @@ See the [concurrency protocol and scenario details](../tests/concurrency/README.
 | File | What to check |
 | --- | --- |
 | [sqs-recovery.test.ts](../tests/recovery/sqs-recovery.test.ts) | Atomic inbox/finance, duplicate/conflicting deliveries, HTTP/SQS identity, retry/DLQ, heartbeat/drain, runtime loops, transport outage and consumer death before/after commit |
+| [sqs-trust-setup.test.ts](../tests/recovery/sqs-trust-setup.test.ts) | Fresh/repeated setup, reviewed policy installation, SQS-managed encryption and exact-source DLQ attributes on disposable LocalStack queues; IAM enforcement requires AWS verification |
 | [sqs-hardening.test.ts](../tests/recovery/sqs-hardening.test.ts) | Continuous three-process fleet, competing wagers, forced/graceful shutdown, stale receipt actions, heartbeat/ACK/release races, lost ACK/DLQ confirmation and overlapping polls |
 | [recovery-workers.test.ts](../tests/recovery/recovery-workers.test.ts) | Reference continuation/replay/expiry/schedule preservation, competing workers, atomic failure rollback, concurrent event publication, broker backoff and publisher crash checkpoints |
 | [outbox-hardening.test.ts](../tests/recovery/outbox-hardening.test.ts) | Future/active claims, uncommitted-event invisibility, lock skipping, broker I/O without SQL locks, persistent backoff, failed confirmation/retry writes, duplicate downstream effects and lease fencing |
@@ -202,4 +205,4 @@ Outbox delivery is at least once. One test deliberately changes only transport d
 
 Run targeted suites using `bun run test:integration`, `bun run test:concurrency`, or `bun run test:sqs` with the same environment settings. Targeted crash tests have bounded checkpoints and timeouts. The full suite also retains earlier migration rollback/reapply and three-process acceptance coverage.
 
-The system suite now includes JWT/HTTP-boundary validation; the separate `test:auth:http` checks real Keycloak tokens against AppModule, and runtime acceptance checks actual-container behavior. These results do not establish production throughput, cloud IAM policy enforcement or complete provider/resource authorization (AUTH-05/07). Add new suites to the catalog and update the verification record as the baseline changes.
+The system suite includes JWT validation, provider/resource isolation and the AUTH-06 policy/queue boundary tests; the separate `test:auth:http` checks real Keycloak tokens against AppModule, and runtime acceptance checks actual-container behavior. These results do not establish production throughput or live cloud IAM enforcement. Broader security acceptance remains AUTH-07. Add new suites to the catalog and update the verification record as the baseline changes.

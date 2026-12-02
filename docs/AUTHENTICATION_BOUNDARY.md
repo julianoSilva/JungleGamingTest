@@ -1,6 +1,6 @@
 # Authentication integration boundary
 
-The phase has the [access contract](AUTHORIZATION_CONTRACT.md), [local infrastructure](KEYCLOAK_LOCAL.md), [realm/client provisioning](KEYCLOAK_REALM.md), [token validation](JWT_AUTHENTICATION.md), and [AUTH-05 permissions/resource access](RESOURCE_AUTHORIZATION.md). AppModule applies authentication then explicit route policies, provider/wallet grants and transaction isolation. Only the two health routes are public. Authenticated routes without a policy fail closed. A request-body providerId never overrides trusted identity. Broker/IAM admission and broader security acceptance remain AUTH-06/07.
+The phase has the [access contract](AUTHORIZATION_CONTRACT.md), [local infrastructure](KEYCLOAK_LOCAL.md), [realm/client provisioning](KEYCLOAK_REALM.md), [token validation](JWT_AUTHENTICATION.md), [permissions/resource access](RESOURCE_AUTHORIZATION.md) and [worker/SQS trust policies](SQS_TRUST.md). AppModule applies authentication then explicit route policies, provider/wallet grants and transaction isolation. Only the two health routes are public. Authenticated routes without a policy fail closed. A request-body providerId never overrides trusted identity. Broader security acceptance remains AUTH-07; live AWS IAM verification remains a deployment requirement.
 
 ## Code extension point
 
@@ -19,6 +19,6 @@ Provider/wallet/reference consistency remains a domain/application requirement a
 
 ## Trusted queue boundary
 
-[worker.ts](../src/worker.ts) composes SqsWorkerRuntime and ProcessWager independently of AppModule. SQS is currently an internal trusted transport; its envelopes still undergo strict shape, provider namespace, wallet/player/currency/reference and persistent inbox/idempotency validation. Do not attach an HTTP bearer-token requirement to queued envelopes. Broker credential/IAM policy and any future producer authorization must be designed separately from HTTP guards.
+[worker.ts](../src/worker.ts) composes SqsWorkerRuntime and ProcessWager independently of AppModule. [AUTH-06 queue policies](SQS_TRUST.md) restrict input writes to internal producer/deployment roles, consumption to worker/deployment roles, and administration to deployment. AWS clients use the SDK credential chain; expiring HTTP credentials never enter durable envelopes. LocalStack is an explicitly private development transport and does not establish IAM enforcement. Direct external-provider queue access is unsupported. Accepted work survives token expiry and later grant revocation; new admissions require current authorization. Envelopes retain strict shape, provider namespace, wallet/player/currency/reference and persistent inbox/idempotency validation.
 
 See [TASKS.md](../TASKS.md#authentication-backlog-and-execution-order) for AUTH-01 through AUTH-08. Authentication is active; the remaining authorization and queue-trust work stays explicitly separate.

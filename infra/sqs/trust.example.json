@@ -1,0 +1,12 @@
+{
+  "accountId": "123456789012",
+  "region": "us-east-1",
+  "inputQueueName": "wager-transactions.fifo",
+  "dlqName": "wager-transactions-dlq.fifo",
+  "eventsQueueName": "wager-events.fifo",
+  "producerRoleArns": ["arn:aws:iam::123456789012:role/wagering-internal-producer"],
+  "workerRoleArn": "arn:aws:iam::123456789012:role/wagering-worker",
+  "apiRoleArn": "arn:aws:iam::123456789012:role/wagering-api",
+  "eventsReaderRoleArn": "arn:aws:iam::123456789012:role/wagering-events-reader",
+  "deploymentRoleArn": "arn:aws:iam::123456789012:role/wagering-deployment"
+}

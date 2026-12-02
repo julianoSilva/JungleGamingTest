@@ -42,7 +42,8 @@ services:
       postgres: { condition: service_healthy }
       localstack: { condition: service_healthy }
       sqs-proxy: { condition: service_started }
-    command: ["sh", "-c", "bun scripts/migrate.ts up && bun tests/auth/setup-grants.ts && bun scripts/setup-queues.ts"]
+    # Provision directly against the private emulator; fault injection proxies only runtime traffic.
+    command: ["sh", "-c", "bun scripts/migrate.ts up && bun tests/auth/setup-grants.ts && SQS_ENDPOINT=http://localstack:4566 bun scripts/setup-queues.ts"]
   sqs-proxy:
     build: *build
     environment:

@@ -34,6 +34,9 @@ describe('SQS envelope and persistent inbox identity', () => {
     { occurredAt: 'invalid' }, { correlationId: '' }, { data: null }, { extra: true },
     { data: { ...message.data, idempotencyKey: undefined } }, { data: { ...message.data, kind: 'OPENING' } },
     { data: { ...message.data, providerId: '__internal__' } },
+    { authorization: 'Bearer durable-secrets-are-forbidden' }, { accessToken: 'forbidden' },
+    { data: { ...message.data, authorization: 'Bearer forbidden' } },
+    { data: { ...message.data, accessToken: 'forbidden' } },
   ])('rejects invalid transport or business fields %#', (change) => {
     expect(() => parseSqsWagerMessage(JSON.stringify({ ...message, ...change }))).toThrow();
   });
