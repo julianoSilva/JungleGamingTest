@@ -1,0 +1,162 @@
+{
+  "date": "2026-12-02",
+  "base": "bd8a4479ac5492ebb799ac96aacfe4350cc12a47",
+  "scope": "Reject monetary input beyond two fractional places at the database boundary",
+  "decision": "Reject extra decimal places, including trailing zeroes; do not truncate or round",
+  "representation": "Exact unconstrained numeric, scale <= 2 CHECKs on all five monetary columns, existing range/nonnegative constraints, DecimalType string mapping",
+  "system": {
+    "project": "wager-acceptance-2f14310045a4",
+    "startedAt": "2026-12-02T22:55:59.724Z",
+    "stages": [
+      "containerized TypeScript and discovered tests",
+      "test:runtime",
+      "test:auth:http",
+      "test:broker:recovery"
+    ],
+    "status": "passed",
+    "cleanedUp": true,
+    "finishedAt": "2026-12-02T23:04:06.946Z"
+  },
+  "components": {
+    "seconds": 131.28,
+    "failed": 0,
+    "passed": 523,
+    "files": 36,
+    "assertions": 4909,
+    "typecheck": "passed"
+  },
+  "focused": {
+    "failed": 0,
+    "files": 5,
+    "passed": 71,
+    "seconds": 45.06
+  },
+  "runtime": {
+    "passed": 11,
+    "cleanedUp": true
+  },
+  "realKeycloak": {
+    "passed": 20,
+    "cleanedUp": true
+  },
+  "brokerReplacement": {
+    "project": "wager-acceptance-9ed752a99070",
+    "startedAt": "2026-12-02T23:03:40.383Z",
+    "status": "passed",
+    "checks": {
+      "publishedReplayed": 4,
+      "pendingPublishedNormally": 2,
+      "uniqueConsumerEffects": 6,
+      "sourceUnchanged": true,
+      "originalEnvelopesPreserved": true,
+      "lostIntakeAndDlqNotRestored": true
+    },
+    "cleanedUp": true,
+    "finishedAt": "2026-12-02T23:04:04.485Z"
+  },
+  "developmentMigration": {
+    "date": "2026-12-02T23:04:20.327Z",
+    "migration": "0005_exact_money_scale.up.sql",
+    "status": "passed",
+    "financialAmountsUnchanged": true,
+    "snapshotSha256": "ff363aa171b0889be7114e2d4ccceb9da447bc0b0cd7719bee150ae4d6825419",
+    "checks": [
+      {
+        "amount": "25.009",
+        "rejectedBy": "wallets_balance_scale"
+      },
+      {
+        "amount": "25.000",
+        "rejectedBy": "wallets_balance_scale"
+      }
+    ]
+  },
+  "developmentAppUpdate": "bun run app:up passed; infrastructure preserved, rebuilt API/worker healthy",
+  "corrections": [
+    "Initial complete component run: 520 passed, 3 diagnostics failures. Integer-scale stored balances required fixed two-decimal reconciliation output.",
+    "Second component run: 522 passed, one raw SQL assertion still expected padded scale. Updated it to verify preservation of the injected integer scale.",
+    "Final complete aggregate run passed all stages after 71 focused tests passed."
+  ],
+  "limits": [
+    "Explicit client-side rounding/casts discard precision before storage and cannot be detected retrospectively.",
+    "Raw SQL numeric may retain zero or one decimal place; API/domain serialization remains two-place strings.",
+    "Down migration restores previous numeric(20,2) typmods and their input-rounding behavior.",
+    "Original migration and historical evidence are preserved; no full optional stress/load rerun."
+  ],
+  "sourceHashes": [
+    {
+      "sha256": "8167f7ab4a41cbc2d6b4da947425ee9e4db961961f40c8c88a85641af19750a3",
+      "path": "migrations/0005_exact_money_scale.up.sql"
+    },
+    {
+      "sha256": "a0e7c0799ae43b88c740f6311601ae18c2d251c1d344e2586e41aa160537cdcd",
+      "path": "migrations/0005_exact_money_scale.down.sql"
+    },
+    {
+      "sha256": "e9554fa19e3b2cd002d069f1be9143b4173c2945ebc30b6b5fa531770d4defc6",
+      "path": "src/shared/infrastructure/persistence/entities.ts"
+    },
+    {
+      "sha256": "992b5f8d816f8526f53764880ac2cb356960a69d651708c5520ec600aeb8e1c8",
+      "path": "src/modules/wallets/infrastructure/postgres-wallet-reconciliation-reader.ts"
+    },
+    {
+      "sha256": "24e833e0153c26ef444e8aa5ad6b2fe46a38d8f938c3f2827c7662a0e152be1a",
+      "path": "tests/integration/schema.test.ts"
+    },
+    {
+      "sha256": "501fa7ef450ed7de2c97de43947d6c67dd0b0d81de4d55ccd4e04899935c523b",
+      "path": "tests/recovery/operational-integration.test.ts"
+    },
+    {
+      "sha256": "9360076cf3e2712d160e1a745eb4f843f95b9246bdf43c0e054aad2b809f7a60",
+      "path": "ARCHITECTURE.md"
+    },
+    {
+      "sha256": "4d4204f04ecd07938cd29d7c75a84c526682aec2fc3d87cd00b8694729cf6732",
+      "path": "docs/OPERATIONS.md"
+    }
+  ],
+  "rawHashes": [
+    {
+      "sha256": "81cb6561534490ee3ea7a831a406cae0efd8b29be1abe109388685ceb06f5b48",
+      "path": "logs/money-scale-system.log"
+    },
+    {
+      "sha256": "604ba6125a1b12e41dd4082eb72222407bb88bd627e74a04afea71e204d86815",
+      "path": "logs/money-scale-system-final.log"
+    },
+    {
+      "sha256": "550353086d14e22aa8c82bf90dc92ca980684b1d1f10586467f639a6a893c46f",
+      "path": "logs/money-scale-focused.log"
+    },
+    {
+      "sha256": "d005a4527b958710c1ae1895e59684eeb8108496825c5496d78bb541150e1d46",
+      "path": "logs/money-scale-verified.log"
+    },
+    {
+      "sha256": "e216af774a2957286df8bd4ac9dd82c8648fd2271988c464f99b993d2245ee57",
+      "path": "logs/money-scale-development.json"
+    },
+    {
+      "sha256": "a2ac70a338c0e1fd33f868029511df961377d288097ad8b6b510f4287bf931b0",
+      "path": "logs/money-scale-app-update.log"
+    },
+    {
+      "sha256": "19c887c3bb93f4c83f8738e81480870bc82994d275cd06bf8ab3f8d71e862137",
+      "path": ".system-tests/wager-acceptance-2f14310045a4.json"
+    },
+    {
+      "sha256": "4bdfb7044b70b4701e0bdc30cd096391c09ab66c97917271082c520fe2804e1b",
+      "path": ".runtime-acceptance/wager-acceptance-734cea25d364.json"
+    },
+    {
+      "sha256": "45f9602e8fbd22d16f72075a46f933ebfab26773a06690cd3ed8455ae41073a1",
+      "path": ".auth-infra/wager-acceptance-4a2ab7e66734-http.json"
+    },
+    {
+      "sha256": "2722b70b598d2c56dcadbed962ae35faeb7a27d7cacd1dcbb0ded9b3ddef23b7",
+      "path": ".broker-recovery/wager-acceptance-9ed752a99070.json"
+    }
+  ]
+}

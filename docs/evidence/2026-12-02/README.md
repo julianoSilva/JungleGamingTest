@@ -2,6 +2,8 @@
 
 These committed files preserve the findings independently of ignored local artifacts.
 
+- `money-scale.json`: strict monetary scale CHECKs and string ORM mapping; 523 passing component tests, 11 runtime scenarios, 20 Keycloak checks, broker recovery, 71 focused tests and development migration with unchanged monetary values. Includes the reconciliation/raw-scale compatibility fixes found during verification.
+
 Root-level captured `.log` files were subsequently moved into `logs/` with their original basenames and contents. Historical JSON references to a root log such as `.auth07-system.log` now resolve locally as `logs/.auth07-system.log`; original hashes and recorded paths are retained as execution history. Suite-specific artifact folders are unchanged. New manual captures should use `logs/`, as shown in [the test guide](../../TESTING.md).
 
 - `challenge-evaluation.json`: fresh section 14 assessment on `3d90f5b`, complete passing system command (518 tests, 11 runtime scenarios, 20 Keycloak checks and actual broker recovery), eight weighted areas and eight automatic-fail conditions, source/report hashes and retained performance/durability limits. See [the criteria crosswalk](../../CHALLENGE_EVALUATION.md).

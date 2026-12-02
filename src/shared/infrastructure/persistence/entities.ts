@@ -32,7 +32,8 @@ export interface OutboxRecord {
 const uuid = { type: 'uuid' } as const;
 const text = { type: 'text' } as const;
 const timestamp = { type: 'datetime', columnType: 'timestamptz' } as const;
-const money = { type: new DecimalType('string'), precision: 20, scale: 2 };
+// SQL CHECKs enforce scale/range without the pre-validation rounding of numeric(20,2).
+const money = { type: new DecimalType('string'), columnType: 'numeric' };
 const hash = { type: 'string', columnType: 'char(64)' } as const;
 const currency = { type: 'string', length: 3 } as const;
 

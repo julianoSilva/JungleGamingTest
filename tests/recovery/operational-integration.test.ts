@@ -154,7 +154,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL || !process.env.TEST_SQS_ENDPOINT
     const warning = api.child.records.filter(record => record.event === 'reconciliation_discrepancy');
     expect(warning).toEqual([expect.objectContaining({ correlationId: 'operational-audit', walletId: wallet.id, level: 'warn' })]);
     expect(JSON.stringify(warning)).not.toContain('-10.00');
-    expect((await fixture.client.query('SELECT balance FROM wagering.wallets WHERE id=$1', [wallet.id])).rows[0].balance).toBe('90.00');
+    expect((await fixture.client.query('SELECT balance FROM wagering.wallets WHERE id=$1', [wallet.id])).rows[0].balance).toBe('90');
   });
 
   test('a missing events queue makes readiness fail even when input and DLQ exist', async () => {

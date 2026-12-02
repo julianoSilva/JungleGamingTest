@@ -22,6 +22,7 @@
     "test:broker:recovery": "bun scripts/test-broker-recovery.ts",
     "test:components": "bun scripts/test-components.ts",
     "test:runtime": "bun scripts/test-runtime.ts",
+    "test:development": "bun scripts/test-development.ts",
     "test:stress": "bun scripts/test-stress.ts",
     "test:load": "bun scripts/test-stress.ts --load",
     "demo": "bun scripts/demo.ts",

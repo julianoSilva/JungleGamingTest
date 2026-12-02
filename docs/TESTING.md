@@ -10,6 +10,7 @@ Run commands from the repository root after `bun install --frozen-lockfile` usin
 | --- | --- | --- |
 | `bun run test:system` | Automatic isolated container TypeScript/component tests, real-Keycloak multi-instance runtime and focused security acceptance | Bun + Docker/Linux containers; no TEST_* settings or manual services |
 | `bun run test:runtime` | Eleven real-Keycloak production-entry-point container acceptance scenarios; three APIs and three workers | Docker Desktop/Linux containers; no TEST_* settings; isolated services created and removed automatically |
+| `bun run test:development` | Three retained wallets with mixed operations, competing bets, replay/conflict/rejection and queued reference recovery | Existing development API/worker, PostgreSQL, Keycloak and SQS; deliberately retains data; see [inspection guide](DEVELOPMENT_SCENARIO.md) |
 | `bun run test:broker:recovery` | Actual disposable broker replacement, preview CLI, original-envelope replay, pending continuation and durable downstream deduplication | Bun + Docker/Linux containers; automatic isolated PostgreSQL/LocalStack; see [recovery procedure](BROKER_RECOVERY.md) |
 | `bun run test:auth:infra` | Fresh Keycloak/PostgreSQL setup, restricted database login, host/container issuer, setup rerun and restart/recreation persistence | Docker/Linux containers; isolated fresh services; see [KEYCLOAK_LOCAL.md](KEYCLOAK_LOCAL.md) |
 | `bun run test:auth:realm` | Fresh realm/client provisioning; signed provider/monitor/operator claims; hosted S256 login; denied flows; configuration drift/secret/password updates; restart persistence | Docker/Linux containers; fresh isolated services; see [KEYCLOAK_REALM.md](KEYCLOAK_REALM.md) |
@@ -27,6 +28,8 @@ Run commands from the repository root after `bun install --frozen-lockfile` usin
 The historical test:sqs name covers the entire tests/recovery directory, not just input-queue parsing. Test files use the `.test.ts` suffix; fixture/helper files are support code, not standalone suites. Runtime acceptance is documented in [RUNTIME_ACCEPTANCE.md](RUNTIME_ACCEPTANCE.md) and is required by test:system. Host component tests remain available as test:components.
 
 ## Latest container verification
+
+The monetary-scale follow-up passed the complete `bun run test:system` command: strict TypeScript, 523 tests in 36 files (zero failures), 11 production runtime scenarios, 20 real-Keycloak checks and broker-replacement recovery. The focused schema/reconciliation/diagnostics group also passed 71 tests. Migration 0005 was applied to development with unchanged exact monetary snapshots and confirmed excess-scale rejection. See [results, compatibility corrections and hashes](evidence/2026-12-02/money-scale.json).
 
 The [section 14 evaluation](CHALLENGE_EVALUATION.md) reran the entire `bun run test:system` command on committed revision `3d90f5b`: exit 0, strict TypeScript, 518 tests in 36 files, 11 production runtime scenarios, 20 real-Keycloak checks and actual broker-replacement recovery all passed, with generated resources cleaned up. This is the new complete aggregate verification after the separately corrected point 4 stage below. See [retained results and hashes](evidence/2026-12-02/challenge-evaluation.json).
 

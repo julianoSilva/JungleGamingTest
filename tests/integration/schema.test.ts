@@ -27,13 +27,14 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('PostgreSQL financial schema', (
   beforeEach(async () => { await database.query('BEGIN'); });
   afterEach(async () => { await database.query('ROLLBACK'); });
 
-  async function rejects(action: () => Promise<unknown>, code = '23514') {
+  async function rejects(action: () => Promise<unknown>, code = '23514', constraint?: string) {
     await database.query('SAVEPOINT invalid_operation');
     let caught: unknown;
     try { await action(); await database.query('SET CONSTRAINTS ALL IMMEDIATE'); }
     catch (error) { caught = error; }
     await database.query('ROLLBACK TO SAVEPOINT invalid_operation');
     expect(caught).toHaveProperty('code', code);
+    if (constraint) expect(caught).toHaveProperty('constraint', constraint);
   }
   async function wallet(balance = '0.00') {
     const id = crypto.randomUUID(); const player = crypto.randomUUID();
@@ -83,6 +84,29 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('PostgreSQL financial schema', (
     await rejects(() => database.query("UPDATE wagering.wallets SET balance='NaN',version=2 WHERE id=$1", [w.id]));
     await rejects(() => database.query('UPDATE wagering.wallets SET version=2 WHERE id=$1', [w.id]));
     await rejects(() => transaction({ ...w, player: crypto.randomUUID() }), '23503');
+  });
+  test.each(['0.001', '1.999', '25.009', '25.000'])('rejects extra monetary decimal places without rounding: %s', async (amount) => {
+    await rejects(() => wallet(amount), '23514', 'wallets_balance_scale');
+    const w = await wallet();
+    await rejects(() => database.query('UPDATE wagering.wallets SET balance=$1,version=version+1 WHERE id=$2', [amount, w.id]), '23514', 'wallets_balance_scale');
+    await rejects(() => transaction(w, { amount }), '23514', 'wager_amount_scale');
+    const tx = await transaction(w);
+    // Assert the named scale guard, rather than passing on an unrelated arithmetic failure.
+    await rejects(() => entry(w, tx, '0.00', '100.00', amount), '23514', 'ledger_amount_scale');
+    await rejects(() => entry(w, tx, amount, '100.00', '1.00'), '23514', 'ledger_balance_before_scale');
+    await rejects(() => entry(w, tx, '0.00', amount, '1.00'), '23514', 'ledger_balance_after_scale');
+    expect((await database.query('SELECT balance FROM wagering.wallets WHERE id=$1', [w.id])).rows[0].balance).toBe('0.00');
+  });
+  test('retains finite nonnegative monetary limits with unconstrained numeric storage', async () => {
+    for (const amount of ['NaN', 'Infinity', '-Infinity', '-0.01', '1000000000000000000.00']) {
+      await rejects(() => wallet(amount));
+      const w = await wallet(); await rejects(() => transaction(w, { amount }));
+    }
+    const w = await funded();
+    const metadata = await database.query(`SELECT numeric_precision,numeric_scale FROM information_schema.columns
+      WHERE table_schema='wagering' AND table_name='wallets' AND column_name='balance'`);
+    expect(metadata.rows[0]).toEqual({ numeric_precision: null, numeric_scale: null });
+    expect((await database.query('SELECT balance FROM wagering.wallets WHERE id=$1', [w.id])).rows[0].balance).toBe('100.00');
   });
   test('requires matching ledger for all funding and processed financial transactions', async () => {
     await rejects(() => wallet('100'));

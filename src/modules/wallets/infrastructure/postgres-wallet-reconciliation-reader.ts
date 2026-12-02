@@ -13,7 +13,7 @@ export class PostgresWalletReconciliationReader implements WalletReconciliationR
         // Wallet, count and sum share a single MVCC statement snapshot. No financial write locks.
         // PostgreSQL numeric, rather than the bounded wallet Money input type, handles diagnostic sums.
         const rows = await em.execute<WalletReconciliationSnapshot[]>(`
-          SELECT w.id AS "walletId",w.currency,w.balance::text AS "storedBalance",
+          SELECT w.id AS "walletId",w.currency,trunc(w.balance,2)::text AS "storedBalance",
             trunc(l.balance,2)::text AS "calculatedBalance",trunc(w.balance-l.balance,2)::text AS difference,
             l.entries::text AS "checkedEntries"
           FROM wagering.wallets w

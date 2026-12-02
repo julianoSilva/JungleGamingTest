@@ -56,6 +56,7 @@ Money inputs are decimal strings in BRL; outputs always have two decimal places.
 | `bun run demo` / `bun run demo --no-cache` | Fresh real-Keycloak setup, operator/provider isolation, financial recovery and identity persistence walkthrough |
 | `bun run test:system` | Build disposable container tests, then real-Keycloak multi-instance runtime and security acceptance; no TEST_* setup |
 | `bun run test:runtime` | Isolated Docker multi-instance/crash/signal acceptance |
+| `bun run test:development` | Exercise the running development API/worker and retain three wallets plus financial/inbox/outbox records for inspection |
 | `bun run test:auth:infra` | Isolated Keycloak fresh setup, issuer/network, database isolation and restart/recreation persistence checks |
 | `bun run test:auth:realm` | Isolated realm provisioning, signed scoped tokens, real operator PKCE login, grant denials and configuration-update/restart checks |
 | `bun run test:auth:http` | Actual API guard with real Keycloak tokens, zero-effect denials and warm/cold signing-key outage recovery |
@@ -71,6 +72,8 @@ Money inputs are decimal strings in BRL; outputs always have two decimal places.
 Run complete isolated verification with `bun run test:system`. Docker services and test settings are created automatically; development data is not used. The command requires all component, runtime and real-Keycloak stages to pass. Advanced host-only component checks use `test:components` with local TEST_* settings. See [TESTING.md](docs/TESTING.md).
 
 The [stress/load guide](docs/STRESS_TESTING.md) documents all 39 scenarios, quick/full profiles, scale/concurrency/seed/duration controls, direct scenario reruns, reports and cleanup. Stress/load commands also create their own isolated Docker services and do not target development data.
+
+To populate the existing development database deliberately, use `bun run test:development` after `app:up`. It leaves its data in place and prints wallet IDs; [the development scenario guide](docs/DEVELOPMENT_SCENARIO.md) includes expected balances, row counts and SQL inspection queries.
 
 ## Operations and design
 
