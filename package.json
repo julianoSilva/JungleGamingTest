@@ -16,6 +16,8 @@
     "test:sqs": "bun test tests/recovery",
     "test:system": "bun scripts/test-system.ts",
     "test:runtime": "bun scripts/test-runtime.ts",
+    "test:stress": "bun scripts/test-stress.ts",
+    "test:load": "bun scripts/test-stress.ts --load",
     "demo": "bun scripts/demo.ts",
     "db:migrate": "bun scripts/migrate.ts up",
     "db:rollback": "bun scripts/migrate.ts down",

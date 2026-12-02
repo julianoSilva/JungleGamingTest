@@ -1,0 +1,15 @@
+{
+  "capturedAt": "2026-12-02T08:55:52.0104260-03:00",
+  "plan": [
+    "Limit  (cost=24216.92..24216.94 rows=1 width=30)",
+    "  ->  LockRows  (cost=24216.92..26698.79 rows=198549 width=30)",
+    "        ->  Sort  (cost=24216.92..24713.30 rows=198549 width=30)",
+    "              Sort Key: occurred_at, id",
+    "              ->  Seq Scan on outbox_messages  (cost=0.00..23224.18 rows=198549 width=30)",
+    "                    Filter: ((published_at IS NULL) AND ((next_attempt_at IS NULL) OR (next_attempt_at <= clock_timestamp())) AND ((leased_until IS NULL) OR (leased_until <= clock_timestamp())))"
+  ],
+  "counts": [
+    "transactions|124503|0",
+    "outbox|221456|200277"
+  ]
+}

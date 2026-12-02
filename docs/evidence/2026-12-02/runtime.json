@@ -1,0 +1,190 @@
+{
+  "project": "wager-acceptance-71406305b669",
+  "startedAt": "2026-12-02T11:31:28.208Z",
+  "scenarios": [
+    {
+      "name": "three APIs handle 50 identical bets with one debit and saved replay",
+      "status": "passed",
+      "durationMs": 368,
+      "evidence": {
+        "requests": 50,
+        "replayCount": 49,
+        "apiInstances": 3,
+        "transactionId": "ffabf09f-27c5-4bec-8be0-36b7ac1ad4fe"
+      }
+    },
+    {
+      "name": "competing 80 BRL bets leave 20 BRL and one debit",
+      "status": "passed",
+      "durationMs": 75,
+      "evidence": {
+        "finalBalance": "20.00"
+      }
+    },
+    {
+      "name": "independent wallets progress while another wallet is locked",
+      "status": "passed",
+      "durationMs": 109,
+      "evidence": {
+        "independentWallets": 3
+      }
+    },
+    {
+      "name": "out-of-order REFUND and ROLLBACK resume original transactions and publish events",
+      "status": "passed",
+      "durationMs": 3226,
+      "evidence": {
+        "kinds": [
+          "REFUND",
+          "ROLLBACK"
+        ],
+        "expiry": "isolated retry deadline advanced in SQL"
+      }
+    },
+    {
+      "name": "at least two real publishers share committed outbox work",
+      "status": "passed",
+      "durationMs": 341,
+      "evidence": {
+        "concurrentPublisherIPs": "at least two observed at broker boundary"
+      }
+    },
+    {
+      "name": "external SIGTERM stops all three idle workers with lifecycle cleanup",
+      "status": "passed",
+      "durationMs": 23527,
+      "evidence": {
+        "stopDurationMs": 719,
+        "workers": [
+          {
+            "id": "fe500d49594096e7a552cff6cc0e0f0af84773c55b1628e5556c87b80516d7b5",
+            "exitCode": 0
+          },
+          {
+            "id": "274aa737cea4b53e9d47c9d9d229bbd91550239d5fc8f17c223f6bd52e3e5b28",
+            "exitCode": 0
+          },
+          {
+            "id": "7e1fab9db8992ebe5fa8b22f98c5ba332fab955aea93269059260e0236f63f3a",
+            "exitCode": 0
+          }
+        ]
+      }
+    },
+    {
+      "name": "kill after commit before ACK redelivers original message and replays once",
+      "status": "passed",
+      "durationMs": 61491,
+      "evidence": {
+        "messageId": "01f52cfb-7d0b-4797-aac5-ab566f5640fd",
+        "originalInboxTimestampPreserved": true,
+        "visibility": "natural 30-second expiry",
+        "abandonedOutboxClaims": [
+          {
+            "id": "15e29967-d423-4a13-acaf-3e1b8c259b81",
+            "leased_until": "2026-12-02 11:33:14.69677+00"
+          }
+        ],
+        "leaseRecovery": "natural 60-second expiry, no timestamp edits"
+      }
+    },
+    {
+      "name": "publisher death after broker send recovers expired lease with stable duplicate event ID",
+      "status": "passed",
+      "durationMs": 24770,
+      "evidence": {
+        "eventId": "83d08ff2-2420-4d8c-a654-4b79a069567f",
+        "duplicateDeliveries": 1,
+        "lease": "isolated lease timestamp expired in SQL",
+        "brokerDedup": "transport-only dedup ID randomized to model expiry window",
+        "downstreamEffect": "one persisted event inbox row"
+      }
+    },
+    {
+      "name": "external SIGTERM drains an observed in-flight financial transaction",
+      "status": "passed",
+      "durationMs": 22962,
+      "evidence": {
+        "container": "fe500d49594096e7a552cff6cc0e0f0af84773c55b1628e5556c87b80516d7b5",
+        "exitCode": 0,
+        "completedDelivery": "b028f229-9951-4049-ab38-9d7e76c6442c"
+      }
+    },
+    {
+      "name": "restart APIs and workers preserves historical replay and final ledger/event consistency",
+      "status": "passed",
+      "durationMs": 3914,
+      "evidence": {
+        "historicalBalance": "80.00",
+        "currentBalance": "85.00",
+        "eventTypes": [
+          "WagerTransactionPendingReference",
+          "WagerTransactionProcessed",
+          "WagerTransactionRejected",
+          "WalletBalanceChanged"
+        ],
+        "delivered": 67,
+        "duplicateEvents": 1,
+        "logicalEventEffects": 66
+      }
+    }
+  ],
+  "docker": "29.10.1",
+  "compose": "5.8.1",
+  "bun": "1.4.5",
+  "postgres": "17.12",
+  "localstack": "4.14.0",
+  "instances": [
+    {
+      "id": "74b06fc277c4b953f016d10053f09858e4157375e7963e201c078c8afa9c487b",
+      "pid": 1865,
+      "command": [
+        "bun",
+        "src/main.ts"
+      ]
+    },
+    {
+      "id": "91aefe18d1a8da68ad0f73327ba8a2cd7d72d66b76eeed2d701d60daf9a0fbe4",
+      "pid": 2074,
+      "command": [
+        "bun",
+        "src/main.ts"
+      ]
+    },
+    {
+      "id": "96b3078d78dee032f9bd32ce33ef25bded069dc0f7f164ef3a94dcdbe3f41740",
+      "pid": 2380,
+      "command": [
+        "bun",
+        "src/main.ts"
+      ]
+    },
+    {
+      "id": "fe500d49594096e7a552cff6cc0e0f0af84773c55b1628e5556c87b80516d7b5",
+      "pid": 1976,
+      "command": [
+        "bun",
+        "src/worker.ts"
+      ]
+    },
+    {
+      "id": "274aa737cea4b53e9d47c9d9d229bbd91550239d5fc8f17c223f6bd52e3e5b28",
+      "pid": 2162,
+      "command": [
+        "bun",
+        "src/worker.ts"
+      ]
+    },
+    {
+      "id": "7e1fab9db8992ebe5fa8b22f98c5ba332fab955aea93269059260e0236f63f3a",
+      "pid": 2509,
+      "command": [
+        "bun",
+        "src/worker.ts"
+      ]
+    }
+  ],
+  "status": "passed",
+  "cleanedUp": true,
+  "finishedAt": "2026-12-02T11:34:13.007Z"
+}

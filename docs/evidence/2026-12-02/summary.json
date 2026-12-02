@@ -1,0 +1,390 @@
+{
+  "date": "2026-12-02",
+  "baseCommit": "d1e340dd04a4f3bbad442e2edff63178824a9479",
+  "sourceFingerprint": "f46ea4738b14853c7a4858b5a6dc138462de4b101d752b4203ee98433719485f",
+  "applicationCodeChangedDuringRun": false,
+  "environment": {
+    "bun": "1.4.5",
+    "postgres": "17.12",
+    "localstack": "4.14.0",
+    "docker": "29.10.1",
+    "compose": "5.8.1",
+    "dockerCpus": 16,
+    "dockerMemoryBytes": 16712073216
+  },
+  "checks": {
+    "system": {
+      "status": "passed",
+      "tests": 416,
+      "files": 26,
+      "durationSeconds": 146.55
+    },
+    "runtime": {
+      "status": "passed",
+      "scenarios": 10,
+      "project": "wager-acceptance-71406305b669"
+    },
+    "demo": {
+      "status": "passed",
+      "project": "wager-demo-199560248d13"
+    },
+    "stress": {
+      "status": "failed",
+      "all36Exercised": true,
+      "passedAtLeastOnce": 35,
+      "failures": [
+        {
+          "scenario": "ST-06",
+          "project": "wager-stress-b2218c475ace",
+          "http503": 8,
+          "isolatedRetest": "passed"
+        },
+        {
+          "scenario": "ST-36",
+          "project": "wager-stress-f25ab7e3e12c",
+          "error": "Stress checkpoint timed out: outbox drain including natural leases",
+          "unpublishedEventsAtTimeout": 286737
+        }
+      ]
+    }
+  },
+  "financialSnapshot": {
+    "storedTransactionsAfterTraffic": 176574,
+    "walletLedgerDiscrepancies": 0,
+    "evidence": ".stress/complete-2026-12-02-soak-observations.jsonl"
+  },
+  "queryPlanEvidence": ".stress/complete-2026-12-02-outbox-observation.json",
+  "allTemporaryProjectsCleaned": true,
+  "scenarioAttempts": [
+    {
+      "id": "ST-01",
+      "attempts": [
+        {
+          "project": "wager-stress-b2218c475ace",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-02",
+      "attempts": [
+        {
+          "project": "wager-stress-b2218c475ace",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-03",
+      "attempts": [
+        {
+          "project": "wager-stress-b2218c475ace",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-04",
+      "attempts": [
+        {
+          "project": "wager-stress-b2218c475ace",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-05",
+      "attempts": [
+        {
+          "project": "wager-stress-b2218c475ace",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-06",
+      "attempts": [
+        {
+          "project": "wager-stress-b2218c475ace",
+          "status": "failed",
+          "error": "{\"status\":503,\"body\":{\"statusCode\":503,\"code\":\"STORAGE_UNAVAILABLE\",\"message\":\"Storage is temporarily unavailable\"}}"
+        },
+        {
+          "project": "wager-stress-199be4836745",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-07",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-08",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-09",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-10",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-11",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-12",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-13",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-14",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-15",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-16",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-17",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-18",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-19",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-20",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-21",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-22",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-23",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-24",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-25",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-26",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-27",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-28",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-29",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-30",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-31",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-32",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-33",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-34",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-35",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ST-36",
+      "attempts": [
+        {
+          "project": "wager-stress-f25ab7e3e12c",
+          "status": "failed",
+          "error": "Stress checkpoint timed out: outbox drain including natural leases"
+        }
+      ]
+    }
+  ]
+}

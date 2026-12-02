@@ -1,0 +1,17 @@
+# Complete test evidence — 2026-12-02
+
+These committed files preserve the findings independently of ignored local artifacts.
+
+- `summary.json`: commands/results, source identity and all 36 scenario attempts.
+- `source-manifest.json`: hashes of the 133 runtime/build/test inputs used by this run.
+- `system-result.json`: strict typecheck and 416-test result, output tail and original log hash.
+- `runtime.json` / `demo.json`: passing production-entry-point acceptance and demo results.
+- `stress-initial.json`: original full-profile failure at ST-06, including eight HTTP 503 responses.
+- `stress-st06-retest.json`: successful isolated reproduction attempt at the same concurrency/scale.
+- `stress-continuation.json`: ST-07–35 results and ST-36 outbox timeout, with the total pending-row count and representative samples.
+- `outbox-plan.json` / `soak-observations.jsonl`: read-only query-plan/backlog/financial-consistency observations.
+- `raw-report-hashes.json`: original artifact hashes and mappings to these copies.
+
+The continuation's 286,737-row pending list and intermediate resource/metrics samples are abbreviated to keep the repository manageable. Counts, all scenario outcomes/timings/measurements, first/last telemetry samples and original report hash remain available. Full generated logs/reports stay locally in `.stress/`, `.runtime-acceptance/`, `.demo/` and root `.complete-2026-12-02-*.log` files. Amounts and identifiers here are disposable test fixtures, not production data.
+
+The full stress run failed. The successful focused ST-06 retest does not erase its earlier failure, and the financial snapshots do not convert ST-36 into a passing result. See [the interpretation and findings](../../STRESS_TESTING.md#full-scale-run-on-2026-12-02).

@@ -65,7 +65,13 @@ Begin after MVP-11 is complete. Reuse the existing PostgreSQL/LocalStack, seeded
 
 5. [x] **MVP-12.5 — Final verification and MVP sign-off:** GAP-07 and all required audit gaps are closed. The final working-tree candidate on 962ac71 passed frozen install, Compose validation, strict TypeScript and all 398 tests/25 files, ten actual three-API/three-worker runtime scenarios, and an uncached frozen demo build with CLI lifecycle/restart/event/reconciliation checks. Corrected the acceptance harness to observe an abandoned outbox claim during consumer death and allow natural 60-second lease recovery; production financial behavior is unchanged. Final source fingerprint, versions, failure/correction history, restart consistency, cleanup and accepted limits are recorded in [MVP_SIGNOFF.md](docs/MVP_SIGNOFF.md). MVP-11/MVP-12 are complete; next is AUTH-01.
 
+## Additional verification before authentication
+
+- [x] **On-demand stress/load suite:** 36 ST scenarios cover functional traffic, contention, cross-transport identity, references, retry/DLQ, consumer/publisher death, database/broker outages, queries/pagination, reconciliation, diagnostics and sustained load. `test:stress` supports quick/full profiles, selected IDs, workload scale/concurrency/seed/duration and bounded drain waits; `test:load` runs the sustained workload separately. Reports retain latencies/statuses, throughput, recovery evidence, CPU/memory/PIDs, per-target metrics, clock adjustments and cleanup. The 29-case quick profile, all 36 at development scale, a standalone 30-second load run and the expanded 416-test regression suite passed. See [STRESS_TESTING.md](docs/STRESS_TESTING.md). Authentication remains the next separate AUTH phase.
+
 ## Authentication backlog and execution order
+
+The 2026-12-02 complete full-scale test exposed intermittent ST-06 storage 503s and an ST-36 outbox publication-drain timeout. These are unresolved capacity findings; see [the full-scale test report](docs/STRESS_TESTING.md#full-scale-run-on-2026-12-02). The earlier reduced-scale pass is retained as historical evidence, not a claim that default full stress is green.
 
 Authentication is a separate phase after MVP-11 and MVP-12 are complete and verified. Use self-hosted Keycloak alongside the existing local Docker infrastructure. Work through AUTH-01 through AUTH-08 one at a time, completing and verifying each before starting the next. These IDs are independent of the MVP IDs and the earlier numbered implementation steps.
 

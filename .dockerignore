@@ -5,4 +5,5 @@ coverage
 dist
 .runtime-acceptance
 .demo
+.stress
 *.log

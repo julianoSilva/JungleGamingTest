@@ -1,0 +1,612 @@
+{
+  "project": "wager-stress-b2218c475ace",
+  "startedAt": "2026-12-02T11:34:57.877Z",
+  "options": {
+    "profile": "full",
+    "operations": 10000,
+    "concurrency": 50,
+    "seed": 2026,
+    "duration": 600,
+    "drainTimeout": 300,
+    "selected": [
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36
+    ],
+    "load": false,
+    "help": false,
+    "list": false
+  },
+  "scenarios": [
+    {
+      "id": "ST-01",
+      "name": "Concurrent funded wallet creation",
+      "status": "passed",
+      "evidence": {
+        "wallets": 500,
+        "openingEffectsPerWallet": 1
+      },
+      "audit": {
+        "wallets": 500,
+        "transactions": 500,
+        "ledger": 500,
+        "outbox": 1000,
+        "inbox": 0
+      },
+      "durationMs": 18544,
+      "measurements": {
+        "http.workload": {
+          "count": 500,
+          "errors": 0,
+          "statuses": {
+            "201": 500
+          },
+          "throughputPerSecond": 26.962949940856774,
+          "meanMs": 117.35359200000006,
+          "maxMs": 287.9326000000001,
+          "p50Ms": 111.88639999999941,
+          "p95Ms": 207.96570000000065,
+          "p99Ms": 264.6844000000001,
+          "sampleCount": 500
+        }
+      }
+    },
+    {
+      "id": "ST-02",
+      "name": "Duplicate wallet creation races",
+      "status": "passed",
+      "evidence": {
+        "attempts": 500,
+        "created": 1,
+        "conflicts": 499
+      },
+      "audit": {
+        "wallets": 501,
+        "transactions": 501,
+        "ledger": 501,
+        "outbox": 1002,
+        "inbox": 0
+      },
+      "durationMs": 2569,
+      "measurements": {
+        "http.workload": {
+          "count": 500,
+          "errors": 0,
+          "statuses": {
+            "201": 1,
+            "409": 499
+          },
+          "throughputPerSecond": 194.63291181813366,
+          "meanMs": 30.05705059999997,
+          "maxMs": 55.88130000000092,
+          "p50Ms": 29.279099999999744,
+          "p95Ms": 42.36709999999948,
+          "p99Ms": 55.10269999999946,
+          "sampleCount": 500
+        }
+      }
+    },
+    {
+      "id": "ST-03",
+      "name": "Zero-funded wallets and reads",
+      "status": "passed",
+      "evidence": {
+        "zeroWallets": 500
+      },
+      "audit": {
+        "wallets": 1001,
+        "transactions": 501,
+        "ledger": 501,
+        "outbox": 1002,
+        "inbox": 0
+      },
+      "durationMs": 3221,
+      "measurements": {
+        "http.workload": {
+          "count": 1000,
+          "errors": 0,
+          "statuses": {
+            "200": 500,
+            "201": 500
+          },
+          "throughputPerSecond": 310.45005945118663,
+          "meanMs": 13.068398299999979,
+          "maxMs": 52.3411999999953,
+          "p50Ms": 6.91710000000603,
+          "p95Ms": 38.336199999997916,
+          "p99Ms": 47.954499999999825,
+          "sampleCount": 1000
+        }
+      }
+    },
+    {
+      "id": "ST-04",
+      "name": "Exact repeated cent movements",
+      "status": "passed",
+      "evidence": {
+        "centMovements": 1000,
+        "balance": "100.00"
+      },
+      "audit": {
+        "wallets": 1002,
+        "transactions": 1502,
+        "ledger": 1502,
+        "outbox": 3004,
+        "inbox": 0
+      },
+      "durationMs": 50704,
+      "measurements": {
+        "http.workload": {
+          "count": 1003,
+          "errors": 0,
+          "statuses": {
+            "200": 1002,
+            "201": 1
+          },
+          "throughputPerSecond": 19.781579491001143,
+          "meanMs": 12.46053499501477,
+          "maxMs": 47.292600000000675,
+          "p50Ms": 11.941599999998289,
+          "p95Ms": 16.714899999999034,
+          "p99Ms": 21.29239999999845,
+          "sampleCount": 1003
+        }
+      }
+    },
+    {
+      "id": "ST-05",
+      "name": "Maximum balance and overflow",
+      "status": "passed",
+      "evidence": {
+        "maximum": "999999999999999999.99",
+        "overflowRejected": true
+      },
+      "audit": {
+        "wallets": 1003,
+        "transactions": 1505,
+        "ledger": 1504,
+        "outbox": 3009,
+        "inbox": 0
+      },
+      "durationMs": 2461,
+      "measurements": {
+        "http.workload": {
+          "count": 5,
+          "errors": 0,
+          "statuses": {
+            "200": 2,
+            "201": 1,
+            "400": 1,
+            "422": 1
+          },
+          "throughputPerSecond": 2.031475023949064,
+          "meanMs": 16.847060000000056,
+          "maxMs": 29.02730000000156,
+          "p50Ms": 20.790099999998347,
+          "p95Ms": 29.02730000000156,
+          "p99Ms": 29.02730000000156,
+          "sampleCount": 5
+        }
+      }
+    },
+    {
+      "id": "ST-06",
+      "name": "Invalid traffic alongside valid operations",
+      "status": "failed",
+      "error": "{\"status\":503,\"body\":{\"statusCode\":503,\"code\":\"STORAGE_UNAVAILABLE\",\"message\":\"Storage is temporarily unavailable\"}}",
+      "durationMs": 9855,
+      "measurements": {
+        "http.workload": {
+          "count": 257,
+          "errors": 8,
+          "statuses": {
+            "200": 120,
+            "201": 1,
+            "400": 128,
+            "503": 8
+          },
+          "throughputPerSecond": 26.079076061157615,
+          "meanMs": 1822.8440922178993,
+          "maxMs": 7744.365300000005,
+          "p50Ms": 31.574200000002747,
+          "p95Ms": 7435.279900000009,
+          "p99Ms": 7688.956300000005,
+          "sampleCount": 257
+        }
+      }
+    }
+  ],
+  "unselected": [],
+  "limits": [
+    "LocalStack emulator; existing development services untouched",
+    "Financial oracle uses bigint cents; telemetry uses numeric durations/counts",
+    "No hardware-independent performance threshold; expected fault errors are reported",
+    "Resource trends are evidence for investigation, not proof of absence of leaks"
+  ],
+  "docker": "29.10.1",
+  "compose": "5.8.1",
+  "bun": "1.4.5",
+  "postgres": "17.12",
+  "localstack": "4.14.0",
+  "instances": [
+    {
+      "id": "4161f1f5a82fc3eb05674bb741848ae795c7c95e890a95d8ac1cf0f331687633",
+      "pid": 10829,
+      "command": [
+        "bun",
+        "src/main.ts"
+      ]
+    },
+    {
+      "id": "1cfc1fd6cb519d6d8063d4224b706f09f202f4a56e7beaf40c2a96ea44256639",
+      "pid": 10987,
+      "command": [
+        "bun",
+        "src/main.ts"
+      ]
+    },
+    {
+      "id": "cdc7bbc35af5fe3752d41b6136922e314c2d1fbb6e6e1de62f2c360e58946bb3",
+      "pid": 11166,
+      "command": [
+        "bun",
+        "src/main.ts"
+      ]
+    },
+    {
+      "id": "db899a28de69b778500908f504abea47d17a6e2309e35ff223612faa03b7b65c",
+      "pid": 10904,
+      "command": [
+        "bun",
+        "src/worker.ts"
+      ]
+    },
+    {
+      "id": "e954411b3dbcd7a6c84b2c3939ee6b5a8774b10dab3aaf251aa6249d3d012c3f",
+      "pid": 11076,
+      "command": [
+        "bun",
+        "src/worker.ts"
+      ]
+    },
+    {
+      "id": "c19a7cfff4a151097b9e4b9e1d746fa359c52ba8dda936f0923cec9837326b27",
+      "pid": 11277,
+      "command": [
+        "bun",
+        "src/worker.ts"
+      ]
+    }
+  ],
+  "status": "failed",
+  "error": "{\"status\":503,\"body\":{\"statusCode\":503,\"code\":\"STORAGE_UNAVAILABLE\",\"message\":\"Storage is temporarily unavailable\"}}",
+  "transport": {
+    "gateAck": false,
+    "gateSend": false,
+    "gateSendAfter": false,
+    "bypassDedup": false,
+    "unavailable": false,
+    "counts": {
+      "CreateQueue": 3,
+      "GetQueueAttributes": 1,
+      "GetQueueUrl": 18,
+      "ReceiveMessage": 15,
+      "SendMessage": 3213
+    },
+    "inFlight": {
+      "CreateQueue": 0,
+      "GetQueueAttributes": 0,
+      "GetQueueUrl": 0,
+      "ReceiveMessage": 3,
+      "SendMessage": 0
+    },
+    "waiting": []
+  },
+  "pending": [
+    {
+      "id": "feb8851e-936d-475e-8dba-8fa4b0f98075",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "250ccd4f-9297-42ef-926c-6edb231ce79d",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "73c5933f-a86c-46a5-be4d-87110e7146a4",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "ceec83e2-3fab-4ce1-9ed9-161a70352c77",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "6ac7a1c6-53e0-4758-818b-f38aa89fbeba",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "e5fe298d-6095-4240-b1e0-33a7bc86c35a",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "0a8913c4-8e95-4a4e-83d2-1ec1023bdda2",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "21b991e1-639f-4f2e-bfe9-74dae27f03ea",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "c947ee57-e9e0-40a5-a5d7-fc97e935ed76",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "27ddb5e9-3fd8-461b-a31a-56e3eed87bdc",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "a3d6c85f-055a-4b92-beab-a3d944054c02",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "05a1bb68-bcec-4a33-aefe-66d482a3341c",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "91f7a80c-2f40-439a-9698-059fb24da378",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "37f255cb-f714-4d31-bb03-fd8c68ad7d9a",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "5abea824-fb45-407d-afc3-98ae20a1c128",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "382cd0a4-fb52-49f6-b0b6-060f45f331f8",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "6dd59eca-4b29-470c-8819-e44756b44bbe",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "eb27f0c2-80ce-4768-9f60-e72a55660d85",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "fa48fe62-4542-4cef-b8f0-b4bef681a72e",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "62f6faa2-4efe-412c-a94a-547cc754c49d",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "09cdb790-7487-46fc-a150-9f96bfb1f7a0",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "516aaaba-b447-4548-9887-8bf5657b59ab",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "0f0b490f-1c1a-482f-ad60-769f7020a63e",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "07fb00fa-ac25-4175-95d4-de436c934443",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "c2253265-a682-43d0-b482-636203bfadf6",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "72de40e8-f789-4ca4-8573-ec209e5f3ee0",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "a7ac9c66-2aef-4d00-a1da-34533d4b62d2",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "2bca7ee3-4f2f-4880-8947-c5de21e4e988",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "abeda8f9-cb71-443c-a81e-adc51bffd73f",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "0ba37105-a54b-41e3-8ffa-71a394dbefc1",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "e9ec4870-29f6-474c-b2c7-b260231a351a",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "43b20edf-ad61-45b7-aded-d027fd8e41ca",
+      "attempts": 0,
+      "leased_until": "2026-12-02T11:37:39.090Z",
+      "next_attempt_at": null
+    },
+    {
+      "id": "717d3ea9-f662-4193-8ba6-2cf2f8c315d7",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "6618dae5-6eff-4ce7-8f0b-f1f02b1b050a",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "da4753da-978d-4936-91b7-03d811101134",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "99ebde6b-d1c3-49d1-ae12-ee3e419a7171",
+      "attempts": 0,
+      "leased_until": null,
+      "next_attempt_at": null
+    },
+    {
+      "id": "51922762-6da8-4d0e-bb4f-47e9b2193b9b",
+      "attempts": 0,
+      "leased_until": "2026-12-02T11:37:39.090Z",
+      "next_attempt_at": null
+    },
+    {
+      "id": "7d2d407e-a9ba-4d4f-b198-7b75b96a47dc",
+      "attempts": 0,
+      "leased_until": "2026-12-02T11:37:39.090Z",
+      "next_attempt_at": null
+    }
+  ],
+  "cleanedUp": true,
+  "finishedAt": "2026-12-02T11:36:45.666Z",
+  "durationSeconds": 107.78882500000002,
+  "measurements": {
+    "http.diagnostic": {
+      "count": 3,
+      "errors": 0,
+      "statuses": {
+        "200": 3
+      },
+      "throughputPerSecond": 0.027832198746020283,
+      "meanMs": 38.3104333333334,
+      "maxMs": 39.87780000000021,
+      "p50Ms": 38.57220000000052,
+      "p95Ms": 39.87780000000021,
+      "p99Ms": 39.87780000000021,
+      "sampleCount": 3
+    },
+    "http.workload": {
+      "count": 3265,
+      "errors": 8,
+      "statuses": {
+        "200": 1624,
+        "201": 1004,
+        "400": 129,
+        "409": 499,
+        "422": 1,
+        "503": 8
+      },
+      "throughputPerSecond": 30.29070963525207,
+      "meanMs": 173.91326284839192,
+      "maxMs": 7744.365300000005,
+      "p50Ms": 14.738400000002002,
+      "p95Ms": 180.56950000000143,
+      "p99Ms": 5558.466,
+      "sampleCount": 3265
+    }
+  },
+  "resources": [],
+  "observability": [],
+  "clockAdjustments": [],
+  "deliveredEvents": 3009,
+  "duplicateEvents": 0,
+  "logicalEventEffects": 3009
+}

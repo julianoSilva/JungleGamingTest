@@ -1,0 +1,307 @@
+{
+  "project": "wager-stress-199be4836745",
+  "startedAt": "2026-12-02T11:38:26.592Z",
+  "options": {
+    "profile": "full",
+    "operations": 10000,
+    "concurrency": 50,
+    "seed": 2026,
+    "duration": 3,
+    "drainTimeout": 300,
+    "selected": [
+      6
+    ],
+    "load": false,
+    "help": false,
+    "list": false
+  },
+  "scenarios": [
+    {
+      "id": "ST-06",
+      "name": "Invalid traffic alongside valid operations",
+      "status": "passed",
+      "evidence": {
+        "invalidVectors": 14,
+        "mixedRequests": 500
+      },
+      "audit": {
+        "wallets": 1,
+        "transactions": 251,
+        "ledger": 251,
+        "outbox": 502,
+        "inbox": 0
+      },
+      "durationMs": 11666,
+      "measurements": {
+        "http.workload": {
+          "count": 516,
+          "errors": 0,
+          "statuses": {
+            "200": 251,
+            "201": 1,
+            "400": 264
+          },
+          "throughputPerSecond": 44.22929729452475,
+          "meanMs": 328.75171531007766,
+          "maxMs": 1096.4696999999996,
+          "p50Ms": 46.316500000000815,
+          "p95Ms": 891.4321999999993,
+          "p99Ms": 1016.5167999999994,
+          "sampleCount": 516
+        }
+      }
+    }
+  ],
+  "unselected": [
+    {
+      "id": "ST-01",
+      "name": "Concurrent funded wallet creation"
+    },
+    {
+      "id": "ST-02",
+      "name": "Duplicate wallet creation races"
+    },
+    {
+      "id": "ST-03",
+      "name": "Zero-funded wallets and reads"
+    },
+    {
+      "id": "ST-04",
+      "name": "Exact repeated cent movements"
+    },
+    {
+      "id": "ST-05",
+      "name": "Maximum balance and overflow"
+    },
+    {
+      "id": "ST-07",
+      "name": "Duplicate HTTP storm"
+    },
+    {
+      "id": "ST-08",
+      "name": "Concurrent HTTP/SQS identity sharing"
+    },
+    {
+      "id": "ST-09",
+      "name": "Divergent payload/key contention"
+    },
+    {
+      "id": "ST-10",
+      "name": "External identity under different keys"
+    },
+    {
+      "id": "ST-11",
+      "name": "Competing insufficient funds"
+    },
+    {
+      "id": "ST-12",
+      "name": "Hot-wallet isolation"
+    },
+    {
+      "id": "ST-13",
+      "name": "Seeded mixed financial model"
+    },
+    {
+      "id": "ST-14",
+      "name": "LOSS batch without movement"
+    },
+    {
+      "id": "ST-15",
+      "name": "Concurrent refunds"
+    },
+    {
+      "id": "ST-16",
+      "name": "Rollback of BET/WIN/REFUND"
+    },
+    {
+      "id": "ST-17",
+      "name": "Mismatched reference identities"
+    },
+    {
+      "id": "ST-18",
+      "name": "Reversal competes with spending"
+    },
+    {
+      "id": "ST-19",
+      "name": "Out-of-order refund and rollback batches"
+    },
+    {
+      "id": "ST-20",
+      "name": "Missing references do not block available work"
+    },
+    {
+      "id": "ST-21",
+      "name": "Reference expiry"
+    },
+    {
+      "id": "ST-22",
+      "name": "Duplicate and reordered queued deliveries"
+    },
+    {
+      "id": "ST-23",
+      "name": "Malformed queue traffic and valid groups"
+    },
+    {
+      "id": "ST-24",
+      "name": "Processing retries, recovery and DLQ exhaustion"
+    },
+    {
+      "id": "ST-25",
+      "name": "Consumer death before commit"
+    },
+    {
+      "id": "ST-26",
+      "name": "Consumer death after commit before ACK"
+    },
+    {
+      "id": "ST-27",
+      "name": "Concurrent outbox backlog drain"
+    },
+    {
+      "id": "ST-28",
+      "name": "Publisher death before/after send"
+    },
+    {
+      "id": "ST-29",
+      "name": "Database outage and recovery"
+    },
+    {
+      "id": "ST-30",
+      "name": "Broker outage and backlog recovery"
+    },
+    {
+      "id": "ST-31",
+      "name": "Live ledger pagination"
+    },
+    {
+      "id": "ST-32",
+      "name": "Historical lookups under concurrent writes"
+    },
+    {
+      "id": "ST-33",
+      "name": "Concurrent reconciliation"
+    },
+    {
+      "id": "ST-34",
+      "name": "Health, metrics, discrepancy and log diagnostics"
+    },
+    {
+      "id": "ST-35",
+      "name": "Repeated graceful fleet restart"
+    },
+    {
+      "id": "ST-36",
+      "name": "Sustained mixed traffic, bursts and faults"
+    }
+  ],
+  "limits": [
+    "LocalStack emulator; existing development services untouched",
+    "Financial oracle uses bigint cents; telemetry uses numeric durations/counts",
+    "No hardware-independent performance threshold; expected fault errors are reported",
+    "Resource trends are evidence for investigation, not proof of absence of leaks"
+  ],
+  "docker": "29.10.1",
+  "compose": "5.8.1",
+  "bun": "1.4.5",
+  "postgres": "17.12",
+  "localstack": "4.14.0",
+  "instances": [
+    {
+      "id": "7ae2d3f03d8ab470040b9a65c644c7fca659a5d8e8a1d41591f4605fed82ba09",
+      "pid": 15614,
+      "command": [
+        "bun",
+        "src/main.ts"
+      ]
+    },
+    {
+      "id": "3b1ff143187b8d06e06cce8939a781883e5cfe4e2db54f1a46945dba0d3c4e75",
+      "pid": 15801,
+      "command": [
+        "bun",
+        "src/main.ts"
+      ]
+    },
+    {
+      "id": "e6a7bce7d18c61f99e2d5c100cfb3bb2f20ee5f482750219039fcab743b942c8",
+      "pid": 16004,
+      "command": [
+        "bun",
+        "src/main.ts"
+      ]
+    },
+    {
+      "id": "14cefcaef36db11fc7b4add843840688b4c9b034bc3c81be9d72a8667163e51f",
+      "pid": 15530,
+      "command": [
+        "bun",
+        "src/worker.ts"
+      ]
+    },
+    {
+      "id": "afb7eb294fca1acbc4e0a95f782876a789b8384b895be146f3ac1a4319e79acc",
+      "pid": 15710,
+      "command": [
+        "bun",
+        "src/worker.ts"
+      ]
+    },
+    {
+      "id": "10bd19abb2ea6e684a2cec45cf1e00b839da5e8db1f5d8108f4cc623494b382f",
+      "pid": 15895,
+      "command": [
+        "bun",
+        "src/worker.ts"
+      ]
+    }
+  ],
+  "finalAudit": {
+    "wallets": 1,
+    "transactions": 251,
+    "ledger": 251,
+    "outbox": 502,
+    "inbox": 0
+  },
+  "status": "passed",
+  "cleanedUp": true,
+  "finishedAt": "2026-12-02T11:38:58.875Z",
+  "durationSeconds": 32.283472,
+  "measurements": {
+    "http.diagnostic": {
+      "count": 3,
+      "errors": 0,
+      "statuses": {
+        "200": 3
+      },
+      "throughputPerSecond": 0.09292680787246178,
+      "meanMs": 40.730299999999865,
+      "maxMs": 43.852100000000064,
+      "p50Ms": 40.65890000000036,
+      "p95Ms": 43.852100000000064,
+      "p99Ms": 43.852100000000064,
+      "sampleCount": 3
+    },
+    "http.workload": {
+      "count": 516,
+      "errors": 0,
+      "statuses": {
+        "200": 251,
+        "201": 1,
+        "400": 264
+      },
+      "throughputPerSecond": 15.983410954063428,
+      "meanMs": 328.75171531007766,
+      "maxMs": 1096.4696999999996,
+      "p50Ms": 46.316500000000815,
+      "p95Ms": 891.4321999999993,
+      "p99Ms": 1016.5167999999994,
+      "sampleCount": 516
+    }
+  },
+  "resources": [],
+  "observability": [],
+  "clockAdjustments": [],
+  "deliveredEvents": 502,
+  "duplicateEvents": 0,
+  "logicalEventEffects": 502
+}

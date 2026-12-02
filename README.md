@@ -64,6 +64,9 @@ Money inputs are decimal strings in BRL; outputs always have two decimal places.
 | `bun run demo` / `bun run demo --no-cache` | Fresh disposable setup and financial/recovery walkthrough |
 | `bun run test:system` | Require test services, run strict TypeScript and all discovered tests |
 | `bun run test:runtime` | Isolated Docker multi-instance/crash/signal acceptance |
+| `bun run test:stress` | On-demand quick stress profile: 29 isolated Docker scenarios |
+| `bun run test:stress --profile full` | All 36 stress scenarios, including crashes/outages and a ten-minute soak |
+| `bun run test:load` | Sustained mixed HTTP/SQS workload with performance/resource reports |
 | `bun run typecheck` | Strict TypeScript checking |
 | `bun run test:unit` | Domain, application, transport/observability and command-guard tests |
 | `bun run test:integration` | Real PostgreSQL schema, processing, HTTP and reconciliation tests |
@@ -79,6 +82,8 @@ bun run test:system
 ```
 
 The test database role needs create/drop database permission. Fixtures use randomly named disposable databases/queues. Plain `bun test` permits service-dependent suites to skip if settings are absent; `test:system` fails instead. The demo/runtime commands create their own Docker services and need no TEST_* settings. See [TESTING.md](docs/TESTING.md) for coverage, evidence and targeted commands.
+
+The [stress/load guide](docs/STRESS_TESTING.md) documents all 36 scenarios, quick/full profiles, scale/concurrency/seed/duration controls, direct scenario reruns, reports and cleanup. Stress/load commands also create their own isolated Docker services and do not target development data.
 
 ## Operations and design
 

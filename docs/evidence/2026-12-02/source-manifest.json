@@ -1,0 +1,538 @@
+{
+  "baseCommit": "d1e340dd04a4f3bbad442e2edff63178824a9479",
+  "fingerprint": "f46ea4738b14853c7a4858b5a6dc138462de4b101d752b4203ee98433719485f",
+  "entries": [
+    {
+      "path": ".dockerignore",
+      "sha256": "b18a60c8330245e34d22446d5d8501c894d37b2fb232c9f62c8fc059940b8e4c"
+    },
+    {
+      "path": ".env.example",
+      "sha256": "a0fe182db6263587e697e8f9eb1a3bad54b915d0b4e946d9adfc03f8ddfe67c4"
+    },
+    {
+      "path": "Dockerfile",
+      "sha256": "819a4cee0ba12a72eb96bb78935924140cfd474ef6f5fff58f07bfa5f3e51df2"
+    },
+    {
+      "path": "bun.lock",
+      "sha256": "5c2e12370f363fdc3517309d54a21b96c4b689d038471cbc7aec0de7f99de7f3"
+    },
+    {
+      "path": "compose.yaml",
+      "sha256": "b287681588a70ae491ff27e9c3d2926aa11e851d56e4e5ccb74e59c8ed57b871"
+    },
+    {
+      "path": "migrations/0001_bootstrap.down.sql",
+      "sha256": "028fcb8162527429b60effa1008d35f36a2f32012b6b144812677e07822cf0f2"
+    },
+    {
+      "path": "migrations/0001_bootstrap.up.sql",
+      "sha256": "f04011b3c20076a63af8e91a141ba8ed3d0166aaedc9420ca8bcf0d90881161e"
+    },
+    {
+      "path": "migrations/0002_financial_models.down.sql",
+      "sha256": "491355ba5447fd596525a4b5e265b53708f9c7d6511e7fbb0aa8fcd832a8d635"
+    },
+    {
+      "path": "migrations/0002_financial_models.up.sql",
+      "sha256": "0d3e2286dcf757def7f9fc84511bd7e247ee80e8f2133cbc485ec1ab872c00b2"
+    },
+    {
+      "path": "package.json",
+      "sha256": "3a1659ded952fffd93738a32de87bb3417664e77ab06ce16ff595d2e5b2f0acf"
+    },
+    {
+      "path": "scripts/demo.ts",
+      "sha256": "90b683e840daa7fa39654d9f6c17d93bbfac1ab1cb9d260d094f9a5fda7c53fb"
+    },
+    {
+      "path": "scripts/demo/compose.yaml",
+      "sha256": "02428a5c36e8b28eeb3f2d4eb8e4c2a50c52bb1531970549446bb08b14b807c4"
+    },
+    {
+      "path": "scripts/lib/isolated-docker-project.ts",
+      "sha256": "0f58728f9a1dc6e4e8d0a10723f5711b8888a19dee615e23f437473ddbc6d7f5"
+    },
+    {
+      "path": "scripts/migrate.ts",
+      "sha256": "af6fafb1161f48aec44a3d78e0976b28a7aa934d5cd63acbebdb2613018942e2"
+    },
+    {
+      "path": "scripts/setup-queues.ts",
+      "sha256": "af097a408554e6096551eb561a8dc6100e4e3233148f3a8024c78df7a0c79e1c"
+    },
+    {
+      "path": "scripts/test-runtime.ts",
+      "sha256": "ab57ae5de462af39e373c3379353cdb0d6b319e288127f6862ec2fe1b93c99e2"
+    },
+    {
+      "path": "scripts/test-stress.ts",
+      "sha256": "1f916b32162db1636a2a1d8ec743408bfb11c1557835f2a1e0ed74249946c5c5"
+    },
+    {
+      "path": "scripts/test-system.ts",
+      "sha256": "4a9879f4e92cae5f9965d6f71df2099f3f8c48ddab51af2f84da7768190d0e43"
+    },
+    {
+      "path": "src/app.module.ts",
+      "sha256": "b0c2623d6c88d889d0dc4c2470bedb4bb04703e29df2f44d9036d6e1a5fb2065"
+    },
+    {
+      "path": "src/config/environment.ts",
+      "sha256": "66fc69ef579d012afed55c1667815e6fb297bb4ff96643248755aa0c1fd41306"
+    },
+    {
+      "path": "src/health/health.module.ts",
+      "sha256": "65392c4ba17538fc3b1d577b2a4a768a339b29a53fc67144c41bdb71d025f329"
+    },
+    {
+      "path": "src/main.ts",
+      "sha256": "c7b575a3e7517d1e69918073218fb54804c8ddf611bffb4656544a0721ce9b6e"
+    },
+    {
+      "path": "src/modules/wagering/application/process-wager.ts",
+      "sha256": "03998f7ff54e7c077133b12e5339a556381b5aa966c4e35e28c033a6aede470c"
+    },
+    {
+      "path": "src/modules/wagering/application/processing-result.ts",
+      "sha256": "797831668b518c707b0f57c6c17a0a789974e70e496b930efa9f9e316922f592"
+    },
+    {
+      "path": "src/modules/wagering/application/reference-retry-policy.ts",
+      "sha256": "1f8ebb91681cb94835037c41bccdddb3c23c33c7997be11f8b2192288e211cda"
+    },
+    {
+      "path": "src/modules/wagering/application/wager-execution-observer.ts",
+      "sha256": "0bd96bf7c614404c82c1f1f8e7c2c7a6aefd1aac0b722c5ab0e4d1ca96397478"
+    },
+    {
+      "path": "src/modules/wagering/application/wager-processing-store.ts",
+      "sha256": "aa23d9eef1926b78106a61fddcd7552b3c546cfedcb06440b3f08fea2695e1ee"
+    },
+    {
+      "path": "src/modules/wagering/application/wager-request.ts",
+      "sha256": "666e2a6922479036fa82f7f9a1170d799d3a004f6ad66bd50035396df33d05c6"
+    },
+    {
+      "path": "src/modules/wagering/application/wager-transaction-reader.ts",
+      "sha256": "c2be4082a46da4016d0cfccc7c5e91dc88a67d9e7a0ce52343b034872a240036"
+    },
+    {
+      "path": "src/modules/wagering/domain/events.ts",
+      "sha256": "961268318093a6370f5fa9f83d7cb88b5f930cca6694a84c1200a235d8dd647a"
+    },
+    {
+      "path": "src/modules/wagering/domain/wager-transaction.ts",
+      "sha256": "a4662d892807d5bf368ca8920f4f22cd61a90b461ce0ec01ba506276d29af361"
+    },
+    {
+      "path": "src/modules/wagering/infrastructure/outbox-publisher.ts",
+      "sha256": "8d696e3627b3e16ea745fa2cec9f8b13ad34cad34003735279edccafa7e393da"
+    },
+    {
+      "path": "src/modules/wagering/infrastructure/postgres-wager-processing-store.ts",
+      "sha256": "7f8623713947f49847b77eb91648058719b3d786b959def4de6165892e4ee637"
+    },
+    {
+      "path": "src/modules/wagering/infrastructure/postgres-wager-transaction-reader.ts",
+      "sha256": "f9425471bc5648b9b7ca7e5ae3bb687c4b9be78cb8d2819a1138920e21003de5"
+    },
+    {
+      "path": "src/modules/wagering/infrastructure/reference-retry-worker.ts",
+      "sha256": "e40e081ce4ef7f3536ec3771248054bbf6cca31422d3819b875241c0f0f19929"
+    },
+    {
+      "path": "src/modules/wagering/infrastructure/saved-processing-result.ts",
+      "sha256": "99df01e06c575deb8403e5846f1b8f930948b92febeabdf0bf087a08cd2bc48e"
+    },
+    {
+      "path": "src/modules/wagering/infrastructure/sqs-receipt.ts",
+      "sha256": "7ecab5825e37c1a40306c242339304ee032815dc3b60309e764b7465c7f909b6"
+    },
+    {
+      "path": "src/modules/wagering/infrastructure/sqs-wager-consumer.ts",
+      "sha256": "f580c2b11e3bb80ce142c9122034ee0d941e45c7c0acee6a7a101a7a2e71dbe6"
+    },
+    {
+      "path": "src/modules/wagering/infrastructure/sqs-worker-runtime.ts",
+      "sha256": "adda740ba36a404496542cdd208f043ee51828bc5b12dbb71ecc4bf6a2949eaf"
+    },
+    {
+      "path": "src/modules/wagering/interfaces/sqs-wager-message.ts",
+      "sha256": "e4184472e473e499b42b0301526c5543ee4946c63b7c65c62095192487e03e40"
+    },
+    {
+      "path": "src/modules/wagering/interfaces/wager-controller.ts",
+      "sha256": "8803d52aa6ec8a3e2bd1814b2f5658338b871f322216f457ab6a723c25a640a6"
+    },
+    {
+      "path": "src/modules/wagering/interfaces/wager-http-contract.ts",
+      "sha256": "fae92f9b5fe98a597d001683af1f1e5d812fe7f357ae21559dd1f06eb58f018a"
+    },
+    {
+      "path": "src/modules/wagering/wager.module.ts",
+      "sha256": "41d03feeb8fc08ce0cf0d49d8a8b92b34b9903ab6669f53f7ba993e5ad3f8043"
+    },
+    {
+      "path": "src/modules/wallets/application/reconcile-wallet.ts",
+      "sha256": "d7c5009878f5db11ae57ea94267d789979576c89020ec23f92963ebd8259fece"
+    },
+    {
+      "path": "src/modules/wallets/application/wallet-reconciliation-reader.ts",
+      "sha256": "d5718d834afc79b5c0e17fd527c487a0d1a8e0ccd7c919a9e504412cb0767ba4"
+    },
+    {
+      "path": "src/modules/wallets/application/wallet-service.ts",
+      "sha256": "0ae9c04f0f0ca3dfb9678eac8d635cd10d6e9f290f262cc3b49b63f67303ba8e"
+    },
+    {
+      "path": "src/modules/wallets/application/wallet-store.ts",
+      "sha256": "789265c2a7ad3cd8051af29aa5a9c20e4407fadbafe948ea8d3dd4cb242d1349"
+    },
+    {
+      "path": "src/modules/wallets/domain/wallet-ledger-entry.ts",
+      "sha256": "3dd8ea9d39314ca3161b067fc66d236022b1b53f35c473d5684bc07a0a9218c2"
+    },
+    {
+      "path": "src/modules/wallets/domain/wallet.ts",
+      "sha256": "81c741b752730106ded3a0fe7b49020d12558cb7d6056181279a86a159766da4"
+    },
+    {
+      "path": "src/modules/wallets/infrastructure/postgres-wallet-reconciliation-reader.ts",
+      "sha256": "dcd5fff71995bf46c1ae74e233447e5388e679acc7a8e2d51fb1cb03f4b5c3a6"
+    },
+    {
+      "path": "src/modules/wallets/infrastructure/postgres-wallet-store.ts",
+      "sha256": "1b03fb90c31894b90dea1b33599bde8874efe0a8e24b582b68cf0783922a8fa0"
+    },
+    {
+      "path": "src/modules/wallets/interfaces/wallet-controller.ts",
+      "sha256": "5bdcd94b0e004b158249b689bfeb31ab0459b6ee048a30be02c987c3e9f61d88"
+    },
+    {
+      "path": "src/modules/wallets/wallet.module.ts",
+      "sha256": "4f3ace86f9b99cd2e5343d05be7154cbe05b87c99a2c73817e6c3469029f94a3"
+    },
+    {
+      "path": "src/shared/application/application-error.ts",
+      "sha256": "a2c122852bf3970d58f0161cff103af779070a3aa718d68f4d601981714c9ee0"
+    },
+    {
+      "path": "src/shared/application/operational-logger.ts",
+      "sha256": "84ea863df07546a5f147b047de48d990c8600e7f234b69c8f35c276265cb5dc4"
+    },
+    {
+      "path": "src/shared/domain/domain-error.ts",
+      "sha256": "f20bb1780c90091570dd6007e3070555bdd20e64734d55fff6202d1076bb1ed4"
+    },
+    {
+      "path": "src/shared/domain/inbox-message.ts",
+      "sha256": "967f6027dc9dc5ab4b0bc16ddfd42fb035f93176994a78752199ca12934e6b24"
+    },
+    {
+      "path": "src/shared/domain/integration-event.ts",
+      "sha256": "8827fa230fa085d4d5434ae34df3369e7967d7800a8c7037ea00533603c8dd2e"
+    },
+    {
+      "path": "src/shared/domain/money.ts",
+      "sha256": "f7ac6a924fe8995fe45b79f427b9f69b643c107fefaefbf1604f8927ed9f4a4a"
+    },
+    {
+      "path": "src/shared/domain/outbox-message.ts",
+      "sha256": "b7adbc1345600a9acfbf2b72383d0c0227ad6138a207164b8e6cd6a173a6b2c6"
+    },
+    {
+      "path": "src/shared/infrastructure/messaging/sqs-client.ts",
+      "sha256": "22ed03b9d185cf0e0c55be7e26c5a04a5243d46392a00545553ee1b27f0ecc0e"
+    },
+    {
+      "path": "src/shared/infrastructure/observability/logger.ts",
+      "sha256": "f985d70579502bcbb5a8c857ffe99fcde210c63c1edb456d6255187da61b3b55"
+    },
+    {
+      "path": "src/shared/infrastructure/observability/metrics-exporter.ts",
+      "sha256": "4264862055f66c52bd18f1f0ea8f0c80958eafcbd593070abf3dd153c82368f3"
+    },
+    {
+      "path": "src/shared/infrastructure/observability/metrics.ts",
+      "sha256": "042c5123be3eb4456afd68af21c0d901792fa37eed654bb64a94e8851589b2a0"
+    },
+    {
+      "path": "src/shared/infrastructure/observability/nest-logger.ts",
+      "sha256": "82f1cbe177bd4f701ceb0eaddf4228936da6e4866d73ac6d14a668baf3004f82"
+    },
+    {
+      "path": "src/shared/infrastructure/observability/worker-metrics-server.ts",
+      "sha256": "db7f39ca6ffe2620a319dd5590304617c3d56adb1034ff9d6c47acdebe3b9a1b"
+    },
+    {
+      "path": "src/shared/infrastructure/persistence/database-errors.ts",
+      "sha256": "6e123b5ac67448374ae32a0a31f60a6a7e73c0c0b49c00d8b2551fed198953b5"
+    },
+    {
+      "path": "src/shared/infrastructure/persistence/entities.ts",
+      "sha256": "d6c2d4c11b321395c6af9b9b73c3c92624a5a33f83b9bf7f6b5db4dd3a37daa9"
+    },
+    {
+      "path": "src/shared/infrastructure/persistence/mappers.ts",
+      "sha256": "b76423fdc2b62e71b312faaa579237da66b373a1ad9858e7aed927dc5891141e"
+    },
+    {
+      "path": "src/shared/infrastructure/persistence/orm.ts",
+      "sha256": "878c03799d8c6864a9acfdd03cbfafd56330b14490bb1c75878bfa8ffff879d6"
+    },
+    {
+      "path": "src/shared/infrastructure/persistence/persistence.module.ts",
+      "sha256": "32eb026e668c3e148f9b3f60d03f8866bc84bb3925cacc4494fc80ce1fcc51a2"
+    },
+    {
+      "path": "src/shared/infrastructure/worker-loop.ts",
+      "sha256": "4d6d5648d492253bb3854293d2fe9aaf73616151c8c8cd2574cb9f0618d51611"
+    },
+    {
+      "path": "src/shared/interfaces/http-error-status.ts",
+      "sha256": "1e9ed0e500384303887faf7860abedc8613ea0a230d6a59a809dbafc285419bb"
+    },
+    {
+      "path": "src/shared/interfaces/http-input.ts",
+      "sha256": "dfe854d460f5490a6f08cf2b6c94a580414b3b3605f6442cec2c2f31fac07e3a"
+    },
+    {
+      "path": "src/shared/interfaces/http-log-context.ts",
+      "sha256": "b2f2214be77019edd32323c6e9e84b158274f1f3c0538c09e3d8412f811351e7"
+    },
+    {
+      "path": "src/shared/interfaces/http.module.ts",
+      "sha256": "f18f798d823379e9eaddc6cfb7e3a058ad10927ba3ec3f6e22147f848cef4b70"
+    },
+    {
+      "path": "src/shared/interfaces/metrics.module.ts",
+      "sha256": "b0d9e4c675f2a722c80b272546feb48508f6de0e2e019984a1067768c1b33b92"
+    },
+    {
+      "path": "src/worker.ts",
+      "sha256": "c833a47f75a6f4c3236a42f6f02f348bedac4e77d232a9d7e6f0d999bfd86749"
+    },
+    {
+      "path": "tests/concurrency/fixtures/processing-child.ts",
+      "sha256": "429b0523cf67ec4aa479263e2ffe3130dbc1761e7c29ea0fae1015137f697cd5"
+    },
+    {
+      "path": "tests/concurrency/fixtures/protocol.ts",
+      "sha256": "3d4dcfc0289589493dbb25bbd6b778087982e91ce9d95eb16cae89d174043f74"
+    },
+    {
+      "path": "tests/concurrency/processing-process.ts",
+      "sha256": "d12665e582afdb886412bd9fc9987860433f17a8b863cf0f41d6177da4babdb3"
+    },
+    {
+      "path": "tests/concurrency/wager-concurrency.test.ts",
+      "sha256": "cbaffeabfc83847cf1a25d65ac1541956c31393fff1160dc21479f795b8b98e5"
+    },
+    {
+      "path": "tests/integration/financial-sequences.test.ts",
+      "sha256": "a6a2c7fdc5cfc3acb3573245bd4594fc1feb0293d21173e3664fb4b97090c57e"
+    },
+    {
+      "path": "tests/integration/reference-worker-hardening.test.ts",
+      "sha256": "f2aed9abaee285551e2ab341adc4d2ac23318cef7de344c8e49ec8bf5c8b103c"
+    },
+    {
+      "path": "tests/integration/schema.test.ts",
+      "sha256": "d723ff3659972d3220aaf8131cd7dce52fe389063752cb7bc85f66020d2f24b4"
+    },
+    {
+      "path": "tests/integration/test-database.ts",
+      "sha256": "5ef1a6dd7706b43b96ca57c653c4157e50b8e1fbd23334c6ab5abd61c6805714"
+    },
+    {
+      "path": "tests/integration/wager-http.test.ts",
+      "sha256": "301149989c31b362bd4504cbf7f845d3f0923a90020ff37c903d7cd4aeff79ce"
+    },
+    {
+      "path": "tests/integration/wager-idempotency.test.ts",
+      "sha256": "34b84937fa0de5bb3958ca8bdfdeecdb601c922080e0319ac4bf0f2423bb9389"
+    },
+    {
+      "path": "tests/integration/wager-processing.test.ts",
+      "sha256": "5c4fa1246d2c368b29ef9529eae287284a6132cbde69ff561fd1ec4b9cbf0240"
+    },
+    {
+      "path": "tests/integration/wallet-http.test.ts",
+      "sha256": "8c2bab3a0a5109704db62a5818ad1ca1afc3abda7fac2c97faa34dae3aa01ac1"
+    },
+    {
+      "path": "tests/integration/wallet-reconciliation.test.ts",
+      "sha256": "c7b161eddf6213b9947db6bb990f4bbb884bf5693f09f754987bd3107d9838ee"
+    },
+    {
+      "path": "tests/metrics-helpers.ts",
+      "sha256": "bc1c43f32ed653eddcacbd6e5b1989beddf4d712b2275f87623d453110a35786"
+    },
+    {
+      "path": "tests/recovery/fixtures/fleet-child.ts",
+      "sha256": "f8070919f581c96726223b75104d5f4a0234c699ec110f0065fb17ef991e8277"
+    },
+    {
+      "path": "tests/recovery/fixtures/metrics-worker-child.ts",
+      "sha256": "df17e272fc8c2be0f172bb906c571d267823e81947bb66c0025062ddb36b65c4"
+    },
+    {
+      "path": "tests/recovery/fixtures/operational-child.ts",
+      "sha256": "66abb490a17ca883d8ef0386e06e5b9e760d83163e30b737b1a93322927a2faa"
+    },
+    {
+      "path": "tests/recovery/fixtures/outbox-child.ts",
+      "sha256": "38268a44a4f8e86f7361809b869b3ed5af03128f19fb81f41f21f407e3e5108f"
+    },
+    {
+      "path": "tests/recovery/fixtures/reference-child.ts",
+      "sha256": "cb8b26ce97e501509fc1581e53fe01840576294d264a54c6d5f956021cc30b50"
+    },
+    {
+      "path": "tests/recovery/fixtures/sqs-child.ts",
+      "sha256": "7e7a26924c9de66753d5217d124257cf5aa702fb37315a02c274f0e796074ad3"
+    },
+    {
+      "path": "tests/recovery/metrics.test.ts",
+      "sha256": "2acfbef98b0d1dc0e3b7bbe95baa1bc2f5a30d04f9d39633b9652173ec41e156"
+    },
+    {
+      "path": "tests/recovery/operational-fixture.ts",
+      "sha256": "e4b245a5093cd00460f2737e683a698280c1f7a0e137f8dece44ef73fb78dfb5"
+    },
+    {
+      "path": "tests/recovery/operational-integration.test.ts",
+      "sha256": "eed485da1189c7c3dc9f9d5403af6278d52464042cc291dc4a10d647f86a1346"
+    },
+    {
+      "path": "tests/recovery/outbox-hardening.test.ts",
+      "sha256": "a11697f62cfd8144a5678b36bf5c29a745fd20c86659aa8999996e6aa0f7b80a"
+    },
+    {
+      "path": "tests/recovery/recovery-fixture.ts",
+      "sha256": "dfffb28c77cb7d05d538f3847fda991d75e7816762fc59d7a8b642b786a2818c"
+    },
+    {
+      "path": "tests/recovery/recovery-process.ts",
+      "sha256": "7a63c85ea5789ead47dff1aa8e45fc68a84ad0c7fe7d648c9bd0c2bb94c90185"
+    },
+    {
+      "path": "tests/recovery/recovery-workers.test.ts",
+      "sha256": "6d47a26ad07b6274ab6e16ec1a5aa48dddfbc79acdedf6230669705d3175d986"
+    },
+    {
+      "path": "tests/recovery/sqs-hardening.test.ts",
+      "sha256": "ccf04a673e35590e55c2260b1ff86490fefb75e789e691cd1c6a597b02de21b8"
+    },
+    {
+      "path": "tests/recovery/sqs-recovery.test.ts",
+      "sha256": "8253493a66b696c137b7be4a3c0e3f2f3ace96983a0d7b9b30b26df0293a516f"
+    },
+    {
+      "path": "tests/recovery/structured-logging.test.ts",
+      "sha256": "edf529b96e09f4a33d44a7a307635a84ec3df7bed52c6e25728fc6ab26d95f73"
+    },
+    {
+      "path": "tests/runtime/acceptance.ts",
+      "sha256": "82a6a2ca3a3bd8602165ecec093d915051c39434c595a3aa68c4dacd1041e376"
+    },
+    {
+      "path": "tests/runtime/compose.yaml",
+      "sha256": "259db83ded538c175c308398eb000c644f9b02b62300998a5cfff0e8574c01cc"
+    },
+    {
+      "path": "tests/runtime/sqs-proxy.ts",
+      "sha256": "250ebee27f7c234268aac9568f10ba4973782a881cc415e852a90ab6056b3526"
+    },
+    {
+      "path": "tests/stress/catalog.ts",
+      "sha256": "d5071321389d71672b2663cbd686b0447fb367ff004014d0ab9b0babafba25cb"
+    },
+    {
+      "path": "tests/stress/compose.yaml",
+      "sha256": "259db83ded538c175c308398eb000c644f9b02b62300998a5cfff0e8574c01cc"
+    },
+    {
+      "path": "tests/stress/context.ts",
+      "sha256": "228ddc7ea2d248f833d4daaf92f0f7fcfd31b5e06bf328e2419fd58a2be6cd2f"
+    },
+    {
+      "path": "tests/stress/financial.ts",
+      "sha256": "e59f0a19361eb90ba72a7c50590d31d289e53defb47a9b537482d082356c5fb0"
+    },
+    {
+      "path": "tests/stress/measurements.ts",
+      "sha256": "27fc411877556d5c622dba8edac9727603ec14ef8cc0e571beea819de8bcbd4f"
+    },
+    {
+      "path": "tests/stress/operations.ts",
+      "sha256": "c12afd1430d84ef470401f03d2b870ce642356f7d96e94db1c0e69a9dc79181e"
+    },
+    {
+      "path": "tests/stress/options.ts",
+      "sha256": "1e4986c1ad133e902865d3de63c62cc643df5a889646eb6713f5882d5d08951e"
+    },
+    {
+      "path": "tests/stress/recovery.ts",
+      "sha256": "6e0dd1a67724f2fdf885c72c653f556c64631e6658a2a6c0090515029ffb75c9"
+    },
+    {
+      "path": "tests/stress/runner.ts",
+      "sha256": "2d177c1f14d1248463b06c7501e0431a46575ad71578f7687e03ce21b4388c89"
+    },
+    {
+      "path": "tests/stress/sql-connection.ts",
+      "sha256": "4a394b4a38a6955a09ed7cd43a6d8b60f54d0ba76eb162d10e5515d12e49d40b"
+    },
+    {
+      "path": "tests/stress/workload.ts",
+      "sha256": "243a16b62310271008914e5bb4dd3ecb4af745c246b9e4264f51ebad75a4254e"
+    },
+    {
+      "path": "tests/unit/domain.test.ts",
+      "sha256": "767d7486eefaf18f3748d5f2f0ea0ba9dcd2bc52321454e03821efa3e4746040"
+    },
+    {
+      "path": "tests/unit/metrics.test.ts",
+      "sha256": "7551194e00952552425557abdfd4d9488e5efa433fbcad0b4ea6e85675d805a4"
+    },
+    {
+      "path": "tests/unit/process-wager.test.ts",
+      "sha256": "879ec669d24886a78c1c3b216bdec8f06b856a7f2f233966702140aa5a58b958"
+    },
+    {
+      "path": "tests/unit/reconcile-wallet.test.ts",
+      "sha256": "9396e04290103eae08a3500fff28ea98ff15a505d7746a9ae6732587a6b3dd6a"
+    },
+    {
+      "path": "tests/unit/runtime-project.test.ts",
+      "sha256": "e1152f5298552772b45b5cd51d5e294dc88f9bf6b3f5acc8d88ac4656cfad7a1"
+    },
+    {
+      "path": "tests/unit/sqs-message.test.ts",
+      "sha256": "6b8f097b5e1ba068b013131e779d037ae2aefe14b1a74d2f9f83b804fe0c4638"
+    },
+    {
+      "path": "tests/unit/stress-command.test.ts",
+      "sha256": "4f0a8de1ae5b20309eac9044195e0ed25f238b5a78b556768a3363cadd85b134"
+    },
+    {
+      "path": "tests/unit/structured-logging.test.ts",
+      "sha256": "31f8721b5dfd285577586fba520d9fc886c84e0ac176875566d7bedeb594cb75"
+    },
+    {
+      "path": "tests/unit/system-test-command.test.ts",
+      "sha256": "ab8774e50888f52edb9bd48969e2e25d842c58e9f8f752af2c992d15b6d648ed"
+    },
+    {
+      "path": "tests/unit/wager-contract.test.ts",
+      "sha256": "b2bcf125bde2fd66ef0ff2ed68b1253ff42951043ab0d69980ffa1e3ee85207e"
+    },
+    {
+      "path": "tsconfig.json",
+      "sha256": "e6bac0188b6ea74f62ce03396377ac69fddc1c0b6814055e2a83161cb6d83c25"
+    }
+  ]
+}

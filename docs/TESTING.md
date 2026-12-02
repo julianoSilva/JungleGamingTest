@@ -10,6 +10,8 @@ Run commands from the repository root after `bun install --frozen-lockfile` usin
 | --- | --- | --- |
 | `bun run test:system` | Service preflight, strict TypeScript checking, then every test | PostgreSQL + LocalStack; both TEST_* settings below |
 | `bun run test:runtime` | Ten production-entry-point container acceptance scenarios; three APIs and three workers | Docker Desktop/Linux containers; no TEST_* settings; isolated services created and removed automatically |
+| `bun run test:stress` | Quick stress profile; full profile adds all 36 scenarios | Docker/Linux containers; isolated services; see [STRESS_TESTING.md](STRESS_TESTING.md) |
+| `bun run test:load` | Timed mixed HTTP/SQS load with faults, oracle checks and resource/metric reports | Docker/Linux containers; default ten-minute workload; independent of test:system |
 | `bun run demo` | Fresh migration/queue CLI lifecycle, wager/reference/replay/restart/publication/reconciliation demonstration | Docker Desktop/Linux containers; no TEST_* settings; fresh services removed afterward; see [LOCAL_DEMO.md](LOCAL_DEMO.md) |
 | `bun run test:unit` | Domain, use-case decisions, transport contracts, diagnostic formatting, logging/metrics primitives, command guards | No external services |
 | `bun run test:integration` | Schema, HTTP, atomic processing, idempotency, financial sequences, reference/reconciliation hardening | PostgreSQL; TEST_DATABASE_URL |
@@ -23,13 +25,14 @@ The historical test:sqs name covers the entire tests/recovery directory, not jus
 
 | Item | Observed result |
 | --- | --- |
-| Date | 2026-12-01 |
-| Code revision | MVP-12.5 working tree on top of `962ac71`; changes uncommitted; [source fingerprint and sign-off](MVP_SIGNOFF.md) |
+| Date | 2026-12-02 |
+| Code revision | Stress/load suite working tree on top of `d1e340d`; changes uncommitted; original MVP acceptance remains in [MVP_SIGNOFF.md](MVP_SIGNOFF.md) |
 | Command | `bun run test:system` with both local TEST_* settings |
 | Runtime | Bun 1.4.5 on Windows x64; real local PostgreSQL/LocalStack |
 | Type checking | Passed |
-| Tests | 398 passed, 0 failed, no service-dependent skips; 25 test files |
-| Duration | 146.84 seconds for the test runner, excluding preflight/type checking |
+| Tests | 416 passed, 0 failed, no service-dependent skips; 26 test files |
+| Duration | 146.55 seconds for the test runner, excluding preflight/type checking |
+| Additional complete-run checks | Runtime 10/10 and demo passed. Default full-size stress exposed ST-06 transient 503s and ST-36 publication-drain failure; see [full-scale findings](STRESS_TESTING.md#full-scale-run-on-2026-12-02) |
 
 This is a recorded run, not a permanently fixed test-count requirement. Additions change the baseline; concurrent polling can change assertion totals and execution time without changing the number of test cases.
 
@@ -94,6 +97,8 @@ Each row links to the actual executable test file. Use this catalog to locate ch
 | [structured-logging.test.ts](../tests/unit/structured-logging.test.ts) | JSON field allowlist, redaction, bounded strings, concurrent async context, sink failures, safe error classification and actual bootstrap sanitation |
 | [metrics.test.ts](../tests/unit/metrics.test.ts) | Prometheus names/labels/buckets, rejected identifier labels, failed observation safety, process reset and clock-skew clamping |
 | [system-test-command.test.ts](../tests/unit/system-test-command.test.ts) | System command rejects missing/malformed settings and remote broker endpoints before starting verification |
+| [runtime-project.test.ts](../tests/unit/runtime-project.test.ts) | Acceptance/demo/stress project names, scoped cleanup and refusal to clean another project's resources |
+| [stress-command.test.ts](../tests/unit/stress-command.test.ts) | Profiles/scenario selection and invalid arguments, bounded scheduler failure drain, latency percentiles and bounded sampling |
 
 Decision-store fakes in unit tests inspect business decisions; they do not claim PostgreSQL locking, persistence, commit, or broker correctness.
 

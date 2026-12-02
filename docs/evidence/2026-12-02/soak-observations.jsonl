@@ -1,0 +1,3 @@
+{"capturedAt":"2026-12-02T08:58:31.7253687-03:00","snapshot":["transactions|168575","pending_outbox|277297","wallet_ledger_discrepancies|0"]}
+{"capturedAt":"2026-12-02T09:01:22.7664439-03:00","snapshot":["transactions|176574","pending_outbox|289416","seconds_since_last_transaction|137"]}
+{"capturedAt":"2026-12-02T09:02:55.1401408-03:00","snapshot":["wallet_ledger_discrepancies|0","pending_outbox|287927"]}

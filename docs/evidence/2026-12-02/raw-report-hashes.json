@@ -1,0 +1,48 @@
+[
+  {
+    "source": ".stress/complete-2026-12-02-summary.json",
+    "preservedAs": "summary.json",
+    "sha256": "7b153dd0dd9deed49c8a2ae89b7413a6cee62c5d79945f286de65b11fe084c6e"
+  },
+  {
+    "source": ".stress/complete-2026-12-02-source.json",
+    "preservedAs": "source-manifest.json",
+    "sha256": "2fe3cfa636d897fb1e1889c8720e10a6a0ec6462c6bca218cbaf3f31b6714d8f"
+  },
+  {
+    "source": ".stress/complete-2026-12-02-outbox-observation.json",
+    "preservedAs": "outbox-plan.json",
+    "sha256": "7cf3be3363ba79964622064a7da9d0bb3f182f31f819350f7db6e0c19b497d93"
+  },
+  {
+    "source": ".stress/complete-2026-12-02-soak-observations.jsonl",
+    "preservedAs": "soak-observations.jsonl",
+    "sha256": "79a0110003dd97c905279d60a17e305e37a54fe7d5d314d537eeda60a42e459e"
+  },
+  {
+    "source": ".stress/wager-stress-b2218c475ace.json",
+    "preservedAs": "stress-initial.json",
+    "sha256": "a0decb3f2ecec3b1b2c3285a3cbbb099372f7e2cbe59296c33f2dba820264060"
+  },
+  {
+    "source": ".stress/wager-stress-199be4836745.json",
+    "preservedAs": "stress-st06-retest.json",
+    "sha256": "d67ed30cb41c24a07dca919879e087e475c4f4fc745bc0e94e2a31b2d601caed"
+  },
+  {
+    "source": ".runtime-acceptance/wager-acceptance-71406305b669.json",
+    "preservedAs": "runtime.json",
+    "sha256": "c635dec3ec471c07e164ebe25e40adf2d4055a9109f1baad189e8d5214939edb"
+  },
+  {
+    "source": ".demo/wager-demo-199560248d13.json",
+    "preservedAs": "demo.json",
+    "sha256": "34e4f9737bf09da99f733d5e0b3b7de18b0604412366b8b49c9957ac85f4abba"
+  },
+  {
+    "source": ".stress/wager-stress-f25ab7e3e12c.json",
+    "preservedAs": "stress-continuation.json",
+    "sha256": "9167f5feb76ac28fa0879591b3e60f1264ca87c611a04a7a04eef2eff07147fe",
+    "curated": true
+  }
+]

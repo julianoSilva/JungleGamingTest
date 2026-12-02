@@ -1,0 +1,386 @@
+{
+  "project": "wager-demo-199560248d13",
+  "startedAt": "2026-12-02T11:31:28.863Z",
+  "steps": [
+    {
+      "name": "build with pinned Bun and frozen dependencies",
+      "evidence": {
+        "noCache": false,
+        "bun": "1.4.5",
+        "install": "bun install --frozen-lockfile"
+      }
+    },
+    {
+      "name": "fresh migration runner: up, repeated up, latest down, up",
+      "evidence": {
+        "applied": [
+          "0001_bootstrap.up.sql",
+          "0002_financial_models.up.sql"
+        ],
+        "repeatedUpPreservedMetadata": true,
+        "latestDownUpRestoredSchema": true
+      }
+    },
+    {
+      "name": "real queue setup and safe rerun",
+      "evidence": {
+        "queues": [
+          {
+            "name": "wager-transactions.fifo",
+            "url": "http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/wager-transactions.fifo",
+            "attributes": {
+              "QueueArn": "arn:aws:sqs:us-east-1:000000000000:wager-transactions.fifo",
+              "CreatedTimestamp": "1796211105",
+              "FifoQueue": "true",
+              "VisibilityTimeout": "30",
+              "ReceiveMessageWaitTimeSeconds": "20",
+              "MessageRetentionPeriod": "345600",
+              "RedrivePolicy": "{\"deadLetterTargetArn\":\"arn:aws:sqs:us-east-1:000000000000:wager-transactions-dlq.fifo\",\"maxReceiveCount\":5}"
+            }
+          },
+          {
+            "name": "wager-transactions-dlq.fifo",
+            "url": "http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/wager-transactions-dlq.fifo",
+            "attributes": {
+              "QueueArn": "arn:aws:sqs:us-east-1:000000000000:wager-transactions-dlq.fifo",
+              "CreatedTimestamp": "1796211105",
+              "FifoQueue": "true",
+              "VisibilityTimeout": "30",
+              "ReceiveMessageWaitTimeSeconds": "0",
+              "MessageRetentionPeriod": "1209600"
+            }
+          },
+          {
+            "name": "wager-events.fifo",
+            "url": "http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/wager-events.fifo",
+            "attributes": {
+              "QueueArn": "arn:aws:sqs:us-east-1:000000000000:wager-events.fifo",
+              "CreatedTimestamp": "1796211105",
+              "FifoQueue": "true",
+              "VisibilityTimeout": "30",
+              "ReceiveMessageWaitTimeSeconds": "20",
+              "MessageRetentionPeriod": "345600"
+            }
+          }
+        ],
+        "rerunPreservedUrlsAndAttributes": true
+      }
+    },
+    {
+      "name": "fund wallet and replay a BET without another debit",
+      "evidence": {
+        "walletId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+        "openingBalance": "100.00",
+        "transactionId": "bde296a8-5aec-4dfa-abb3-c3b0eed7ab05",
+        "balance": "80.00",
+        "replayCreatedNoRows": true
+      }
+    },
+    {
+      "name": "persist a pending REFUND and publish its event",
+      "evidence": {
+        "transactionId": "00d1b5de-c73f-46ed-ac74-fe4c57886559",
+        "status": "PENDING_REFERENCE",
+        "receivedEvents": 5
+      }
+    },
+    {
+      "name": "restart API and worker with financial and pending state preserved",
+      "evidence": {
+        "persistedWalletId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+        "pendingTransactionId": "00d1b5de-c73f-46ed-ac74-fe4c57886559",
+        "historicalReplayBalance": "80.00"
+      }
+    },
+    {
+      "name": "supply the reference and let the real worker resume the REFUND",
+      "evidence": {
+        "transactionId": "00d1b5de-c73f-46ed-ac74-fe4c57886559",
+        "status": "PROCESSED",
+        "balance": "80.00"
+      }
+    },
+    {
+      "name": "new WIN changes current balance while BET replay remains historical",
+      "evidence": {
+        "currentBalance": "85.00",
+        "savedBetBalance": "80.00",
+        "replayCreatedNoRows": true
+      }
+    },
+    {
+      "name": "receive committed events and reconcile final balance",
+      "evidence": {
+        "reconciliation": {
+          "walletId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+          "storedBalance": {
+            "amount": "85.00",
+            "currency": "BRL"
+          },
+          "calculatedBalance": {
+            "amount": "85.00",
+            "currency": "BRL"
+          },
+          "difference": {
+            "amount": "0.00",
+            "currency": "BRL"
+          },
+          "consistent": true,
+          "checkedEntries": 5
+        },
+        "ledgerEntries": 5,
+        "transactions": 5,
+        "publishedEvents": 11
+      }
+    }
+  ],
+  "docker": "29.10.1",
+  "compose": "5.8.1",
+  "postgres": "17.12",
+  "localstack": "4.14.0",
+  "bun": "1.4.5",
+  "lockfileSha256": "5c2e12370f363fdc3517309d54a21b96c4b689d038471cbc7aec0de7f99de7f3",
+  "endpoints": {
+    "api": "http://127.0.0.1:61617",
+    "postgres": "http://127.0.0.1:61524",
+    "localstack": "http://127.0.0.1:61526"
+  },
+  "events": [
+    {
+      "data": {
+        "money": {
+          "amount": "100.00",
+          "currency": "BRL"
+        },
+        "walletId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+        "direction": "CREDIT",
+        "balanceAfter": {
+          "amount": "100.00",
+          "currency": "BRL"
+        },
+        "balanceBefore": {
+          "amount": "0.00",
+          "currency": "BRL"
+        },
+        "transactionId": "d9c16b62-44cd-4f15-a35c-2deec3bd4b73",
+        "walletVersion": 1
+      },
+      "eventId": "7a67fc78-16f8-40e4-8050-d425b99eca63",
+      "version": 1,
+      "eventType": "WalletBalanceChanged",
+      "occurredAt": "2026-12-02T11:31:49.461Z",
+      "aggregateId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+      "causationId": "d9c16b62-44cd-4f15-a35c-2deec3bd4b73",
+      "correlationId": "19e74c06-f6ff-4b80-847d-8318ae4e2b38"
+    },
+    {
+      "data": {
+        "balance": {
+          "amount": "100.00",
+          "currency": "BRL"
+        },
+        "walletId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+        "providerId": "__internal__",
+        "transactionId": "d9c16b62-44cd-4f15-a35c-2deec3bd4b73"
+      },
+      "eventId": "8492e330-c8c1-4136-a620-631751eebb70",
+      "version": 1,
+      "eventType": "WagerTransactionProcessed",
+      "occurredAt": "2026-12-02T11:31:49.461Z",
+      "aggregateId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+      "causationId": "d9c16b62-44cd-4f15-a35c-2deec3bd4b73",
+      "correlationId": "19e74c06-f6ff-4b80-847d-8318ae4e2b38"
+    },
+    {
+      "data": {
+        "balance": {
+          "amount": "80.00",
+          "currency": "BRL"
+        },
+        "walletId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+        "providerId": "local-demo",
+        "transactionId": "bde296a8-5aec-4dfa-abb3-c3b0eed7ab05"
+      },
+      "eventId": "099ff4b4-c5b2-4999-ba15-64dbcce16687",
+      "version": 1,
+      "eventType": "WagerTransactionProcessed",
+      "occurredAt": "2026-12-02T11:31:49.544Z",
+      "aggregateId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+      "correlationId": "wager-demo-199560248d13-bet"
+    },
+    {
+      "data": {
+        "money": {
+          "amount": "20.00",
+          "currency": "BRL"
+        },
+        "walletId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+        "direction": "DEBIT",
+        "balanceAfter": {
+          "amount": "80.00",
+          "currency": "BRL"
+        },
+        "balanceBefore": {
+          "amount": "100.00",
+          "currency": "BRL"
+        },
+        "transactionId": "bde296a8-5aec-4dfa-abb3-c3b0eed7ab05",
+        "walletVersion": 2
+      },
+      "eventId": "97c968ee-d7ce-4c52-b698-66b8fcea9049",
+      "version": 1,
+      "eventType": "WalletBalanceChanged",
+      "occurredAt": "2026-12-02T11:31:49.544Z",
+      "aggregateId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+      "correlationId": "wager-demo-199560248d13-bet"
+    },
+    {
+      "data": {
+        "walletId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+        "providerId": "local-demo",
+        "transactionId": "00d1b5de-c73f-46ed-ac74-fe4c57886559",
+        "referenceExternalTransactionId": "wager-demo-199560248d13-reference-bet"
+      },
+      "eventId": "c4573d74-3427-47de-a632-1fa76f1e8cfa",
+      "version": 1,
+      "eventType": "WagerTransactionPendingReference",
+      "occurredAt": "2026-12-02T11:31:49.613Z",
+      "aggregateId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+      "correlationId": "wager-demo-199560248d13-refund"
+    },
+    {
+      "data": {
+        "money": {
+          "amount": "10.00",
+          "currency": "BRL"
+        },
+        "walletId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+        "direction": "DEBIT",
+        "balanceAfter": {
+          "amount": "70.00",
+          "currency": "BRL"
+        },
+        "balanceBefore": {
+          "amount": "80.00",
+          "currency": "BRL"
+        },
+        "transactionId": "e447eb55-3c9d-4069-8a41-e2dd241b9eac",
+        "walletVersion": 3
+      },
+      "eventId": "23ba6e26-ab96-4d5e-a2af-91bfcc6a25a5",
+      "version": 1,
+      "eventType": "WalletBalanceChanged",
+      "occurredAt": "2026-12-02T11:31:51.791Z",
+      "aggregateId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+      "correlationId": "wager-demo-199560248d13-reference-bet"
+    },
+    {
+      "data": {
+        "balance": {
+          "amount": "70.00",
+          "currency": "BRL"
+        },
+        "walletId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+        "providerId": "local-demo",
+        "transactionId": "e447eb55-3c9d-4069-8a41-e2dd241b9eac"
+      },
+      "eventId": "330dddd7-6b83-4426-a695-389c38f63add",
+      "version": 1,
+      "eventType": "WagerTransactionProcessed",
+      "occurredAt": "2026-12-02T11:31:51.791Z",
+      "aggregateId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+      "correlationId": "wager-demo-199560248d13-reference-bet"
+    },
+    {
+      "data": {
+        "money": {
+          "amount": "10.00",
+          "currency": "BRL"
+        },
+        "walletId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+        "direction": "CREDIT",
+        "balanceAfter": {
+          "amount": "80.00",
+          "currency": "BRL"
+        },
+        "balanceBefore": {
+          "amount": "70.00",
+          "currency": "BRL"
+        },
+        "transactionId": "00d1b5de-c73f-46ed-ac74-fe4c57886559",
+        "walletVersion": 4
+      },
+      "eventId": "31931b99-78e0-450d-ad16-fe44db99530d",
+      "version": 1,
+      "eventType": "WalletBalanceChanged",
+      "occurredAt": "2026-12-02T11:31:53.768Z",
+      "aggregateId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+      "causationId": "00d1b5de-c73f-46ed-ac74-fe4c57886559",
+      "correlationId": "wager-demo-199560248d13-refund"
+    },
+    {
+      "data": {
+        "balance": {
+          "amount": "80.00",
+          "currency": "BRL"
+        },
+        "walletId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+        "providerId": "local-demo",
+        "transactionId": "00d1b5de-c73f-46ed-ac74-fe4c57886559"
+      },
+      "eventId": "616a3778-6514-4227-bfc9-748078891d4e",
+      "version": 1,
+      "eventType": "WagerTransactionProcessed",
+      "occurredAt": "2026-12-02T11:31:53.768Z",
+      "aggregateId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+      "causationId": "00d1b5de-c73f-46ed-ac74-fe4c57886559",
+      "correlationId": "wager-demo-199560248d13-refund"
+    },
+    {
+      "data": {
+        "balance": {
+          "amount": "85.00",
+          "currency": "BRL"
+        },
+        "walletId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+        "providerId": "local-demo",
+        "transactionId": "d906b4f5-fa91-4cbb-ab64-b9bf6227c1b0"
+      },
+      "eventId": "a65ed3d4-e58b-41b5-b0f9-2908d455f44b",
+      "version": 1,
+      "eventType": "WagerTransactionProcessed",
+      "occurredAt": "2026-12-02T11:31:53.892Z",
+      "aggregateId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+      "correlationId": "wager-demo-199560248d13-win"
+    },
+    {
+      "data": {
+        "money": {
+          "amount": "5.00",
+          "currency": "BRL"
+        },
+        "walletId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+        "direction": "CREDIT",
+        "balanceAfter": {
+          "amount": "85.00",
+          "currency": "BRL"
+        },
+        "balanceBefore": {
+          "amount": "80.00",
+          "currency": "BRL"
+        },
+        "transactionId": "d906b4f5-fa91-4cbb-ab64-b9bf6227c1b0",
+        "walletVersion": 5
+      },
+      "eventId": "e2d6282e-bbb6-41ca-91ea-f1904d5c5ab4",
+      "version": 1,
+      "eventType": "WalletBalanceChanged",
+      "occurredAt": "2026-12-02T11:31:53.892Z",
+      "aggregateId": "b8cd47d9-3e8b-4206-94ba-e14c22075353",
+      "correlationId": "wager-demo-199560248d13-win"
+    }
+  ],
+  "status": "passed",
+  "cleanedUp": true,
+  "finishedAt": "2026-12-02T11:31:57.100Z"
+}

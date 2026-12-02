@@ -1,0 +1,2351 @@
+{
+  "project": "wager-stress-f25ab7e3e12c",
+  "startedAt": "2026-12-02T11:40:30.279Z",
+  "options": {
+    "profile": "full",
+    "operations": 10000,
+    "concurrency": 50,
+    "seed": 2026,
+    "duration": 600,
+    "drainTimeout": 300,
+    "selected": [
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35,
+      36
+    ],
+    "load": false,
+    "help": false,
+    "list": false
+  },
+  "scenarios": [
+    {
+      "id": "ST-07",
+      "name": "Duplicate HTTP storm",
+      "status": "passed",
+      "evidence": {
+        "duplicateRequests": 1000,
+        "financialEffects": 1
+      },
+      "audit": {
+        "wallets": 1,
+        "transactions": 2,
+        "ledger": 2,
+        "outbox": 4,
+        "inbox": 0
+      },
+      "durationMs": 3635,
+      "measurements": {
+        "http.workload": {
+          "count": 1002,
+          "errors": 0,
+          "statuses": {
+            "200": 1001,
+            "201": 1
+          },
+          "throughputPerSecond": 275.6603468368388,
+          "meanMs": 63.567267664670624,
+          "maxMs": 211.59189999999944,
+          "p50Ms": 60.1488999999965,
+          "p95Ms": 117.95630000000165,
+          "p99Ms": 188.71419999999853,
+          "sampleCount": 1002
+        }
+      }
+    },
+    {
+      "id": "ST-08",
+      "name": "Concurrent HTTP/SQS identity sharing",
+      "status": "passed",
+      "evidence": {
+        "submissions": 500,
+        "inboxDeliveries": 250,
+        "effects": 1
+      },
+      "audit": {
+        "wallets": 2,
+        "transactions": 4,
+        "ledger": 4,
+        "outbox": 8,
+        "inbox": 250
+      },
+      "durationMs": 4595,
+      "measurements": {
+        "http.workload": {
+          "count": 252,
+          "errors": 0,
+          "statuses": {
+            "200": 251,
+            "201": 1
+          },
+          "throughputPerSecond": 54.8397910995672,
+          "meanMs": 16.760913492063356,
+          "maxMs": 145.0780999999988,
+          "p50Ms": 6.639800000000832,
+          "p95Ms": 115.10779999999795,
+          "p99Ms": 139.16269999999713,
+          "sampleCount": 252
+        },
+        "sqs.send": {
+          "count": 250,
+          "errors": 0,
+          "statuses": {
+            "confirmed": 250
+          },
+          "throughputPerSecond": 54.40455466226904,
+          "meanMs": 110.0878356000001,
+          "maxMs": 217.11349999999948,
+          "p50Ms": 102.0522000000019,
+          "p95Ms": 178.46589999999924,
+          "p99Ms": 200.21670000000086,
+          "sampleCount": 250
+        }
+      }
+    },
+    {
+      "id": "ST-09",
+      "name": "Divergent payload/key contention",
+      "status": "passed",
+      "evidence": {
+        "conflicts": 250
+      },
+      "audit": {
+        "wallets": 3,
+        "transactions": 6,
+        "ledger": 6,
+        "outbox": 12,
+        "inbox": 250
+      },
+      "durationMs": 2784,
+      "measurements": {
+        "http.workload": {
+          "count": 502,
+          "errors": 0,
+          "statuses": {
+            "200": 251,
+            "201": 1,
+            "409": 250
+          },
+          "throughputPerSecond": 180.34171161887392,
+          "meanMs": 49.40512031872511,
+          "maxMs": 258.0627999999997,
+          "p50Ms": 32.82579999999871,
+          "p95Ms": 123.15490000000136,
+          "p99Ms": 211.65910000000076,
+          "sampleCount": 502
+        }
+      }
+    },
+    {
+      "id": "ST-10",
+      "name": "External identity under different keys",
+      "status": "passed",
+      "evidence": {
+        "competingKeys": 500,
+        "effects": 1
+      },
+      "audit": {
+        "wallets": 4,
+        "transactions": 8,
+        "ledger": 8,
+        "outbox": 16,
+        "inbox": 250
+      },
+      "durationMs": 2695,
+      "measurements": {
+        "http.workload": {
+          "count": 502,
+          "errors": 0,
+          "statuses": {
+            "200": 2,
+            "201": 1,
+            "409": 499
+          },
+          "throughputPerSecond": 186.2756342824499,
+          "meanMs": 41.92329521912356,
+          "maxMs": 229.01390000000174,
+          "p50Ms": 35.91609999999855,
+          "p95Ms": 62.88100000000122,
+          "p99Ms": 180.26800000000003,
+          "sampleCount": 502
+        }
+      }
+    },
+    {
+      "id": "ST-11",
+      "name": "Competing insufficient funds",
+      "status": "passed",
+      "evidence": {
+        "competitors": 500,
+        "processed": 1
+      },
+      "audit": {
+        "wallets": 5,
+        "transactions": 509,
+        "ledger": 10,
+        "outbox": 519,
+        "inbox": 250
+      },
+      "durationMs": 11386,
+      "measurements": {
+        "http.workload": {
+          "count": 502,
+          "errors": 0,
+          "statuses": {
+            "200": 2,
+            "201": 1,
+            "422": 499
+          },
+          "throughputPerSecond": 44.09026707529972,
+          "meanMs": 323.32425318725114,
+          "maxMs": 489.64860000000044,
+          "p50Ms": 329.03540000000066,
+          "p95Ms": 394.5492000000013,
+          "p99Ms": 444.65629999999874,
+          "sampleCount": 502
+        }
+      }
+    },
+    {
+      "id": "ST-12",
+      "name": "Hot-wallet isolation",
+      "status": "passed",
+      "evidence": {
+        "independentlyCompletedWallets": 20
+      },
+      "audit": {
+        "wallets": 26,
+        "transactions": 551,
+        "ledger": 52,
+        "outbox": 603,
+        "inbox": 250
+      },
+      "durationMs": 3616,
+      "measurements": {
+        "http.workload": {
+          "count": 42,
+          "errors": 0,
+          "statuses": {
+            "200": 21,
+            "201": 21
+          },
+          "throughputPerSecond": 11.615510667076562,
+          "meanMs": 49.43836666666747,
+          "maxMs": 79.86909999999625,
+          "p50Ms": 52.204600000004575,
+          "p95Ms": 59.24700000000303,
+          "p99Ms": 79.86909999999625,
+          "sampleCount": 42
+        }
+      }
+    },
+    {
+      "id": "ST-13",
+      "name": "Seeded mixed financial model",
+      "status": "passed",
+      "evidence": {
+        "completedOperations": 1000,
+        "duplicateRequests": 460,
+        "actors": 50,
+        "actualWorkloadSeconds": 3.8457488999999985,
+        "requestedSeconds": null,
+        "completedOperationsPerSecond": 260.0273772424404,
+        "brokerFaultWindows": 0,
+        "oracle": "Independent bigint-cent expected balances, wallet versions and every ledger row",
+        "seed": 2026
+      },
+      "audit": {
+        "wallets": 76,
+        "transactions": 1601,
+        "ledger": 893,
+        "outbox": 2494,
+        "inbox": 449
+      },
+      "durationMs": 32889,
+      "measurements": {
+        "http.workload": {
+          "count": 1411,
+          "errors": 0,
+          "statuses": {
+            "200": 1296,
+            "201": 50,
+            "422": 65
+          },
+          "throughputPerSecond": 42.90208493034774,
+          "meanMs": 43.960796031183456,
+          "maxMs": 203.61039999999775,
+          "p50Ms": 30.87890000000334,
+          "p95Ms": 129.37629999999626,
+          "p99Ms": 158.39779999999882,
+          "sampleCount": 1411
+        },
+        "sqs.send": {
+          "count": 199,
+          "errors": 0,
+          "statuses": {
+            "confirmed": 199
+          },
+          "throughputPerSecond": 6.050683842054713,
+          "meanMs": 21.60901758793987,
+          "maxMs": 54.130599999996775,
+          "p50Ms": 19.57549999999901,
+          "p95Ms": 44.21229999999923,
+          "p99Ms": 51.09689999999682,
+          "sampleCount": 199
+        },
+        "http.metrics": {
+          "count": 6,
+          "errors": 0,
+          "statuses": {
+            "200": 6
+          },
+          "throughputPerSecond": 0.18243267865491597,
+          "meanMs": 41.30533333333248,
+          "maxMs": 59.04809999999998,
+          "p50Ms": 38.495999999999185,
+          "p95Ms": 59.04809999999998,
+          "p99Ms": 59.04809999999998,
+          "sampleCount": 6
+        }
+      }
+    },
+    {
+      "id": "ST-14",
+      "name": "LOSS batch without movement",
+      "status": "passed",
+      "evidence": {
+        "lossOutcomes": 500,
+        "balanceChanged": false
+      },
+      "audit": {
+        "wallets": 77,
+        "transactions": 2102,
+        "ledger": 894,
+        "outbox": 2996,
+        "inbox": 449
+      },
+      "durationMs": 10636,
+      "measurements": {
+        "http.workload": {
+          "count": 503,
+          "errors": 0,
+          "statuses": {
+            "200": 502,
+            "201": 1
+          },
+          "throughputPerSecond": 47.29011872029179,
+          "meanMs": 253.4339045725648,
+          "maxMs": 344.98429999999644,
+          "p50Ms": 260.8729000000021,
+          "p95Ms": 313.96339999999327,
+          "p99Ms": 331.10549999999057,
+          "sampleCount": 503
+        }
+      }
+    },
+    {
+      "id": "ST-15",
+      "name": "Concurrent refunds",
+      "status": "passed",
+      "evidence": {
+        "refundCompetitors": 500,
+        "refundedOnce": true
+      },
+      "audit": {
+        "wallets": 78,
+        "transactions": 2604,
+        "ledger": 897,
+        "outbox": 3501,
+        "inbox": 449
+      },
+      "durationMs": 11310,
+      "measurements": {
+        "http.workload": {
+          "count": 503,
+          "errors": 0,
+          "statuses": {
+            "200": 3,
+            "201": 1,
+            "422": 499
+          },
+          "throughputPerSecond": 44.47394008808548,
+          "meanMs": 317.96125666003974,
+          "maxMs": 419.0650999999925,
+          "p50Ms": 346.38189999999304,
+          "p95Ms": 399.99340000000666,
+          "p99Ms": 414.1898000000074,
+          "sampleCount": 503
+        }
+      }
+    },
+    {
+      "id": "ST-16",
+      "name": "Rollback of BET/WIN/REFUND",
+      "status": "passed",
+      "evidence": {
+        "reversedKinds": [
+          "BET",
+          "WIN",
+          "REFUND"
+        ],
+        "atMostOnePerKind": true
+      },
+      "audit": {
+        "wallets": 81,
+        "transactions": 2671,
+        "ledger": 907,
+        "outbox": 3578,
+        "inbox": 449
+      },
+      "durationMs": 3674,
+      "measurements": {
+        "http.workload": {
+          "count": 70,
+          "errors": 0,
+          "statuses": {
+            "200": 10,
+            "201": 3,
+            "422": 57
+          },
+          "throughputPerSecond": 19.051043051411,
+          "meanMs": 70.9566957142861,
+          "maxMs": 155.5213999999978,
+          "p50Ms": 69.9540999999881,
+          "p95Ms": 140.65029999999388,
+          "p99Ms": 155.5213999999978,
+          "sampleCount": 70
+        }
+      }
+    },
+    {
+      "id": "ST-17",
+      "name": "Mismatched reference identities",
+      "status": "passed",
+      "evidence": {
+        "referenceMismatchVectors": 6,
+        "financialEffects": 0
+      },
+      "audit": {
+        "wallets": 83,
+        "transactions": 2678,
+        "ledger": 910,
+        "outbox": 3589,
+        "inbox": 449
+      },
+      "durationMs": 2692,
+      "measurements": {
+        "http.workload": {
+          "count": 12,
+          "errors": 0,
+          "statuses": {
+            "200": 3,
+            "201": 2,
+            "202": 1,
+            "400": 2,
+            "422": 4
+          },
+          "throughputPerSecond": 4.457607263403561,
+          "meanMs": 8.149149999997462,
+          "maxMs": 13.375799999994342,
+          "p50Ms": 8.487699999997858,
+          "p95Ms": 13.375799999994342,
+          "p99Ms": 13.375799999994342,
+          "sampleCount": 12
+        }
+      }
+    },
+    {
+      "id": "ST-18",
+      "name": "Reversal competes with spending",
+      "status": "passed",
+      "evidence": {
+        "processed": 1,
+        "rejectionCode": "REVERSAL_INSUFFICIENT_FUNDS"
+      },
+      "audit": {
+        "wallets": 84,
+        "transactions": 2681,
+        "ledger": 912,
+        "outbox": 3594,
+        "inbox": 449
+      },
+      "durationMs": 2507,
+      "measurements": {
+        "http.workload": {
+          "count": 5,
+          "errors": 0,
+          "statuses": {
+            "200": 3,
+            "201": 1,
+            "422": 1
+          },
+          "throughputPerSecond": 1.994164754860911,
+          "meanMs": 9.082619999998133,
+          "maxMs": 16.11609999999928,
+          "p50Ms": 10.146999999997206,
+          "p95Ms": 16.11609999999928,
+          "p99Ms": 16.11609999999928,
+          "sampleCount": 5
+        }
+      }
+    },
+    {
+      "id": "ST-19",
+      "name": "Out-of-order refund and rollback batches",
+      "status": "passed",
+      "evidence": {
+        "outOfOrderOperations": 20,
+        "originalIdentityPreserved": true
+      },
+      "audit": {
+        "wallets": 104,
+        "transactions": 2741,
+        "ledger": 972,
+        "outbox": 3734,
+        "inbox": 449
+      },
+      "durationMs": 5184,
+      "measurements": {
+        "http.workload": {
+          "count": 100,
+          "errors": 0,
+          "statuses": {
+            "200": 60,
+            "201": 20,
+            "202": 20
+          },
+          "throughputPerSecond": 19.290276022630625,
+          "meanMs": 24.083061999998755,
+          "maxMs": 68.52999999999884,
+          "p50Ms": 29.651899999997113,
+          "p95Ms": 45.17639999999665,
+          "p99Ms": 56.51910000000498,
+          "sampleCount": 100
+        }
+      }
+    },
+    {
+      "id": "ST-20",
+      "name": "Missing references do not block available work",
+      "status": "passed",
+      "evidence": {
+        "missingReferences": 10,
+        "availableWorkCompletedIndependently": true,
+        "scheduleRows": [
+          {
+            "id": "306975de-ba1d-43be-aa2a-7917189478bc",
+            "status": "PENDING_REFERENCE",
+            "reference_attempts": 1,
+            "next_attempt_at": "2026-12-02T11:42:29.174Z",
+            "reference_expires_at": "2026-12-03T11:42:26.056Z"
+          },
+          {
+            "id": "e0e459d9-277a-4ca0-9ac6-6b546d7ebc52",
+            "status": "PENDING_REFERENCE",
+            "reference_attempts": 1,
+            "next_attempt_at": "2026-12-02T11:42:29.183Z",
+            "reference_expires_at": "2026-12-03T11:42:26.059Z"
+          },
+          {
+            "id": "a9ac68d5-5b4a-4db9-8634-a9b143b08598",
+            "status": "PENDING_REFERENCE",
+            "reference_attempts": 1,
+            "next_attempt_at": "2026-12-02T11:42:29.192Z",
+            "reference_expires_at": "2026-12-03T11:42:26.061Z"
+          },
+          {
+            "id": "220b92ab-0688-4a25-865d-6b43745b3e11",
+            "status": "PENDING_REFERENCE",
+            "reference_attempts": 1,
+            "next_attempt_at": "2026-12-02T11:42:29.161Z",
+            "reference_expires_at": "2026-12-03T11:42:26.054Z"
+          },
+          {
+            "id": "23ef9348-78a2-4487-8687-271cc6dca8d6",
+            "status": "PENDING_REFERENCE",
+            "reference_attempts": 1,
+            "next_attempt_at": "2026-12-02T11:42:29.180Z",
+            "reference_expires_at": "2026-12-03T11:42:26.059Z"
+          },
+          {
+            "id": "ac224306-2f3a-45ce-848f-95c189c3f9a5",
+            "status": "PENDING_REFERENCE",
+            "reference_attempts": 1,
+            "next_attempt_at": "2026-12-02T11:42:29.149Z",
+            "reference_expires_at": "2026-12-03T11:42:26.053Z"
+          },
+          {
+            "id": "3e4c6c2e-2ec3-4eb1-832c-f4e0ff23a8c2",
+            "status": "PENDING_REFERENCE",
+            "reference_attempts": 1,
+            "next_attempt_at": "2026-12-02T11:42:29.170Z",
+            "reference_expires_at": "2026-12-03T11:42:26.054Z"
+          },
+          {
+            "id": "fd65ceae-1f93-4a5a-ab32-423c83b97981",
+            "status": "PENDING_REFERENCE",
+            "reference_attempts": 1,
+            "next_attempt_at": "2026-12-02T11:42:29.189Z",
+            "reference_expires_at": "2026-12-03T11:42:26.060Z"
+          },
+          {
+            "id": "dd3b5099-2596-4c14-9b4c-497167aa4ad9",
+            "status": "PENDING_REFERENCE",
+            "reference_attempts": 1,
+            "next_attempt_at": "2026-12-02T11:42:29.152Z",
+            "reference_expires_at": "2026-12-03T11:42:26.053Z"
+          },
+          {
+            "id": "2e26170c-63b3-41a1-a9a1-5921ee1f0012",
+            "status": "PENDING_REFERENCE",
+            "reference_attempts": 1,
+            "next_attempt_at": "2026-12-02T11:42:29.164Z",
+            "reference_expires_at": "2026-12-03T11:42:26.054Z"
+          }
+        ]
+      },
+      "audit": {
+        "wallets": 134,
+        "transactions": 2821,
+        "ledger": 1042,
+        "outbox": 3914,
+        "inbox": 449
+      },
+      "durationMs": 5909,
+      "measurements": {
+        "http.workload": {
+          "count": 130,
+          "errors": 0,
+          "statuses": {
+            "200": 60,
+            "201": 30,
+            "202": 30,
+            "422": 10
+          },
+          "throughputPerSecond": 21.99876888120488,
+          "meanMs": 16.381489999998863,
+          "maxMs": 44.08040000000619,
+          "p50Ms": 14.440099999992526,
+          "p95Ms": 35.42960000000312,
+          "p99Ms": 42.939400000002934,
+          "sampleCount": 130
+        }
+      }
+    },
+    {
+      "id": "ST-21",
+      "name": "Reference expiry",
+      "status": "passed",
+      "evidence": {
+        "expiredReferences": 20,
+        "expiryMode": "Explicit isolated SQL deadline advancement; retry worker is production code"
+      },
+      "audit": {
+        "wallets": 154,
+        "transactions": 2861,
+        "ledger": 1062,
+        "outbox": 3994,
+        "inbox": 449
+      },
+      "durationMs": 3696,
+      "measurements": {
+        "http.workload": {
+          "count": 80,
+          "errors": 0,
+          "statuses": {
+            "200": 20,
+            "201": 20,
+            "202": 20,
+            "422": 20
+          },
+          "throughputPerSecond": 21.64470540744262,
+          "meanMs": 16.45974375000096,
+          "maxMs": 52.75710000000254,
+          "p50Ms": 13.204899999996996,
+          "p95Ms": 42.86930000000575,
+          "p99Ms": 52.75710000000254,
+          "sampleCount": 80
+        }
+      }
+    },
+    {
+      "id": "ST-22",
+      "name": "Duplicate and reordered queued deliveries",
+      "status": "passed",
+      "evidence": {
+        "brokerDeliveries": 502,
+        "distinctDuplicateInboxIdentities": 251,
+        "financialEffects": 3
+      },
+      "audit": {
+        "wallets": 155,
+        "transactions": 2865,
+        "ledger": 1066,
+        "outbox": 4002,
+        "inbox": 702
+      },
+      "durationMs": 5839,
+      "measurements": {
+        "http.workload": {
+          "count": 2,
+          "errors": 0,
+          "statuses": {
+            "200": 1,
+            "201": 1
+          },
+          "throughputPerSecond": 0.3425040036149249,
+          "meanMs": 6.426400000003923,
+          "maxMs": 6.877700000011828,
+          "p50Ms": 5.975099999996019,
+          "p95Ms": 6.877700000011828,
+          "p99Ms": 6.877700000011828,
+          "sampleCount": 2
+        },
+        "sqs.send": {
+          "count": 502,
+          "errors": 0,
+          "statuses": {
+            "confirmed": 502
+          },
+          "throughputPerSecond": 85.96850490734614,
+          "meanMs": 94.12857709163312,
+          "maxMs": 196.64770000000135,
+          "p50Ms": 88.73079999999027,
+          "p95Ms": 146.52739999999176,
+          "p99Ms": 193.8646000000008,
+          "sampleCount": 502
+        }
+      }
+    },
+    {
+      "id": "ST-23",
+      "name": "Malformed queue traffic and valid groups",
+      "status": "passed",
+      "evidence": {
+        "malformed": 50,
+        "validProcessed": 50,
+        "invalidClassification": [
+          "INVALID_INPUT"
+        ]
+      },
+      "audit": {
+        "wallets": 205,
+        "transactions": 2965,
+        "ledger": 1166,
+        "outbox": 4202,
+        "inbox": 752
+      },
+      "durationMs": 5674,
+      "measurements": {
+        "sqs.send": {
+          "count": 100,
+          "errors": 0,
+          "statuses": {
+            "confirmed": 100
+          },
+          "throughputPerSecond": 17.62282412312266,
+          "meanMs": 92.1013300000006,
+          "maxMs": 156.29409999999916,
+          "p50Ms": 87.92399999999907,
+          "p95Ms": 153.3699000000197,
+          "p99Ms": 155.23259999998845,
+          "sampleCount": 100
+        },
+        "http.workload": {
+          "count": 50,
+          "errors": 0,
+          "statuses": {
+            "201": 50
+          },
+          "throughputPerSecond": 8.81141206156133,
+          "meanMs": 17.089365999998407,
+          "maxMs": 28.53190000000177,
+          "p50Ms": 16.801800000015646,
+          "p95Ms": 27.432800000009593,
+          "p99Ms": 28.53190000000177,
+          "sampleCount": 50
+        }
+      }
+    },
+    {
+      "id": "ST-24",
+      "name": "Processing retries, recovery and DLQ exhaustion",
+      "status": "passed",
+      "evidence": {
+        "recoveredMessage": "f9eb472c-907c-424a-8f63-12f898e7c337",
+        "exhaustedMessage": "47d65dfd-8f4f-4438-9f73-0ead2e997f52",
+        "failedOutcomeManufactured": false
+      },
+      "audit": {
+        "wallets": 207,
+        "transactions": 2968,
+        "ledger": 1169,
+        "outbox": 4208,
+        "inbox": 753
+      },
+      "durationMs": 20418,
+      "measurements": {
+        "http.workload": {
+          "count": 4,
+          "errors": 0,
+          "statuses": {
+            "200": 2,
+            "201": 2
+          },
+          "throughputPerSecond": 0.19590845198038948,
+          "meanMs": 6.3608750000130385,
+          "maxMs": 7.917500000010477,
+          "p50Ms": 6.081700000009732,
+          "p95Ms": 7.917500000010477,
+          "p99Ms": 7.917500000010477,
+          "sampleCount": 4
+        },
+        "sqs.send": {
+          "count": 2,
+          "errors": 0,
+          "statuses": {
+            "confirmed": 2
+          },
+          "throughputPerSecond": 0.09795422599019474,
+          "meanMs": 3.7373999999981606,
+          "maxMs": 4.0789999999979045,
+          "p50Ms": 3.3957999999984168,
+          "p95Ms": 4.0789999999979045,
+          "p99Ms": 4.0789999999979045,
+          "sampleCount": 2
+        }
+      }
+    },
+    {
+      "id": "ST-25",
+      "name": "Consumer death before commit",
+      "status": "passed",
+      "evidence": {
+        "messageId": "b3b7dc7a-0508-4626-8161-f2999308d399",
+        "checkpoint": "Observed wallet lock before commit",
+        "visibility": "Natural 30 seconds"
+      },
+      "audit": {
+        "wallets": 208,
+        "transactions": 2970,
+        "ledger": 1171,
+        "outbox": 4212,
+        "inbox": 754
+      },
+      "durationMs": 59087,
+      "measurements": {
+        "http.workload": {
+          "count": 2,
+          "errors": 0,
+          "statuses": {
+            "200": 1,
+            "201": 1
+          },
+          "throughputPerSecond": 0.033848362915296276,
+          "meanMs": 7.682400000005146,
+          "maxMs": 8.622499999997672,
+          "p50Ms": 6.742300000012619,
+          "p95Ms": 8.622499999997672,
+          "p99Ms": 8.622499999997672,
+          "sampleCount": 2
+        },
+        "sqs.send": {
+          "count": 1,
+          "errors": 0,
+          "statuses": {
+            "confirmed": 1
+          },
+          "throughputPerSecond": 0.016924181457648138,
+          "meanMs": 4.392099999997299,
+          "maxMs": 4.392099999997299,
+          "p50Ms": 4.392099999997299,
+          "p95Ms": 4.392099999997299,
+          "p99Ms": 4.392099999997299,
+          "sampleCount": 1
+        }
+      }
+    },
+    {
+      "id": "ST-26",
+      "name": "Consumer death after commit before ACK",
+      "status": "passed",
+      "evidence": {
+        "messageId": "7663ec67-75bb-444a-88a1-0c859ff85136",
+        "originalInboxTimestampPreserved": true,
+        "naturalVisibilityAndLeaseExpiry": true
+      },
+      "audit": {
+        "wallets": 209,
+        "transactions": 2972,
+        "ledger": 1173,
+        "outbox": 4216,
+        "inbox": 755
+      },
+      "durationMs": 89959,
+      "measurements": {
+        "http.workload": {
+          "count": 2,
+          "errors": 0,
+          "statuses": {
+            "200": 1,
+            "201": 1
+          },
+          "throughputPerSecond": 0.02223236863061787,
+          "meanMs": 9.990649999977904,
+          "maxMs": 12.327299999975367,
+          "p50Ms": 7.653999999980442,
+          "p95Ms": 12.327299999975367,
+          "p99Ms": 12.327299999975367,
+          "sampleCount": 2
+        },
+        "sqs.send": {
+          "count": 1,
+          "errors": 0,
+          "statuses": {
+            "confirmed": 1
+          },
+          "throughputPerSecond": 0.011116184315308935,
+          "meanMs": 4.5530000000144355,
+          "maxMs": 4.5530000000144355,
+          "p50Ms": 4.5530000000144355,
+          "p95Ms": 4.5530000000144355,
+          "p99Ms": 4.5530000000144355,
+          "sampleCount": 1
+        }
+      }
+    },
+    {
+      "id": "ST-27",
+      "name": "Concurrent outbox backlog drain",
+      "status": "passed",
+      "evidence": {
+        "publisherIPs": [
+          "172.19.0.5",
+          "172.19.0.9",
+          "172.19.0.7"
+        ],
+        "committedEventsDelivered": 4256,
+        "downstreamEffects": 4256
+      },
+      "audit": {
+        "wallets": 229,
+        "transactions": 2992,
+        "ledger": 1193,
+        "outbox": 4256,
+        "inbox": 755
+      },
+      "durationMs": 5341,
+      "measurements": {
+        "http.workload": {
+          "count": 20,
+          "errors": 0,
+          "statuses": {
+            "201": 20
+          },
+          "throughputPerSecond": 3.74486272709483,
+          "meanMs": 114.9445250000077,
+          "maxMs": 144.42519999999786,
+          "p50Ms": 106.19729999999981,
+          "p95Ms": 143.84919999999693,
+          "p99Ms": 144.42519999999786,
+          "sampleCount": 20
+        }
+      }
+    },
+    {
+      "id": "ST-28",
+      "name": "Publisher death before/after send",
+      "status": "passed",
+      "evidence": {
+        "checkpoints": [
+          {
+            "afterSend": false,
+            "eventId": "d1c21ee3-d651-45db-8e24-a4028f64049f",
+            "duplicateDeliveries": 0
+          },
+          {
+            "afterSend": true,
+            "eventId": "60cfe04c-fd13-48f7-b040-d14036ebcd97",
+            "duplicateDeliveries": 1
+          }
+        ],
+        "leaseMode": "Explicit SQL expiry in isolated DB; stable payload/event ID unchanged",
+        "fifoDedupMode": "Transport ID randomized for post-send case only"
+      },
+      "audit": {
+        "wallets": 231,
+        "transactions": 2994,
+        "ledger": 1195,
+        "outbox": 4260,
+        "inbox": 755
+      },
+      "durationMs": 57853,
+      "measurements": {
+        "http.workload": {
+          "count": 2,
+          "errors": 0,
+          "statuses": {
+            "201": 2
+          },
+          "throughputPerSecond": 0.034570473627778486,
+          "meanMs": 11.881850000005215,
+          "maxMs": 13.917900000000373,
+          "p50Ms": 9.845800000010058,
+          "p95Ms": 13.917900000000373,
+          "p99Ms": 13.917900000000373,
+          "sampleCount": 2
+        }
+      }
+    },
+    {
+      "id": "ST-29",
+      "name": "Database outage and recovery",
+      "status": "passed",
+      "evidence": {
+        "outageResponse": 503,
+        "databaseVolumePreserved": true,
+        "originalIdentityRetried": true,
+        "recoveryMs": 594
+      },
+      "audit": {
+        "wallets": 232,
+        "transactions": 2996,
+        "ledger": 1197,
+        "outbox": 4264,
+        "inbox": 755
+      },
+      "durationMs": 15063,
+      "measurements": {
+        "http.workload": {
+          "count": 4,
+          "errors": 1,
+          "statuses": {
+            "200": 2,
+            "201": 1,
+            "503": 1
+          },
+          "throughputPerSecond": 0.265556209738525,
+          "meanMs": 1010.2341500000039,
+          "maxMs": 3977.2615000000224,
+          "p50Ms": 18.0458000000217,
+          "p95Ms": 3977.2615000000224,
+          "p99Ms": 3977.2615000000224,
+          "sampleCount": 4
+        },
+        "http.diagnostic": {
+          "count": 5,
+          "errors": 1,
+          "statuses": {
+            "200": 4,
+            "503": 1
+          },
+          "throughputPerSecond": 0.3319452621731563,
+          "meanMs": 411.5449799999944,
+          "maxMs": 2006.0381000000052,
+          "p50Ms": 16.65450000000419,
+          "p95Ms": 2006.0381000000052,
+          "p99Ms": 2006.0381000000052,
+          "sampleCount": 5
+        }
+      }
+    },
+    {
+      "id": "ST-30",
+      "name": "Broker outage and backlog recovery",
+      "status": "passed",
+      "evidence": {
+        "committedHttpOperationsDuringOutage": 500,
+        "queuedDeliveriesRecovered": 10,
+        "recoveryMs": 18113,
+        "faultScope": "Only isolated application-to-broker proxy; broker state retained"
+      },
+      "audit": {
+        "wallets": 243,
+        "transactions": 3517,
+        "ledger": 1718,
+        "outbox": 5306,
+        "inbox": 765
+      },
+      "durationMs": 25523,
+      "measurements": {
+        "http.workload": {
+          "count": 512,
+          "errors": 0,
+          "statuses": {
+            "200": 501,
+            "201": 11
+          },
+          "throughputPerSecond": 20.06049249347536,
+          "meanMs": 459.1075835937502,
+          "maxMs": 848.6432999999961,
+          "p50Ms": 457.3125,
+          "p95Ms": 667.3570000000182,
+          "p99Ms": 801.843899999978,
+          "sampleCount": 512
+        },
+        "http.diagnostic": {
+          "count": 5,
+          "errors": 1,
+          "statuses": {
+            "200": 4,
+            "503": 1
+          },
+          "throughputPerSecond": 0.1959032470065953,
+          "meanMs": 14.470679999992717,
+          "maxMs": 22.72039999999106,
+          "p50Ms": 18.466599999985192,
+          "p95Ms": 22.72039999999106,
+          "p99Ms": 22.72039999999106,
+          "sampleCount": 5
+        },
+        "sqs.send": {
+          "count": 10,
+          "errors": 0,
+          "statuses": {
+            "confirmed": 10
+          },
+          "throughputPerSecond": 0.3918064940131906,
+          "meanMs": 23.91251999999513,
+          "maxMs": 32.54080000001704,
+          "p50Ms": 24.496400000003632,
+          "p95Ms": 32.54080000001704,
+          "p99Ms": 32.54080000001704,
+          "sampleCount": 10
+        }
+      }
+    },
+    {
+      "id": "ST-31",
+      "name": "Live ledger pagination",
+      "status": "passed",
+      "evidence": {
+        "originalEntries": 501,
+        "observedDuringWrites": 1001,
+        "finalEntries": 1001,
+        "crossWalletCursorRejected": true
+      },
+      "audit": {
+        "wallets": 245,
+        "transactions": 4519,
+        "ledger": 2720,
+        "outbox": 7310,
+        "inbox": 765
+      },
+      "durationMs": 34340,
+      "measurements": {
+        "http.workload": {
+          "count": 1362,
+          "errors": 0,
+          "statuses": {
+            "200": 1359,
+            "201": 2,
+            "400": 1
+          },
+          "throughputPerSecond": 39.66203542805197,
+          "meanMs": 288.6410185756251,
+          "maxMs": 699.6381999999867,
+          "p50Ms": 369.85169999999925,
+          "p95Ms": 481.4735000000219,
+          "p99Ms": 550.2142000000458,
+          "sampleCount": 1362
+        }
+      }
+    },
+    {
+      "id": "ST-32",
+      "name": "Historical lookups under concurrent writes",
+      "status": "passed",
+      "evidence": {
+        "lookupAndWriteOperations": 500,
+        "savedHistoricalBalance": "80.00",
+        "currentBalance": "82.50"
+      },
+      "audit": {
+        "wallets": 246,
+        "transactions": 4771,
+        "ledger": 2972,
+        "outbox": 7814,
+        "inbox": 765
+      },
+      "durationMs": 10598,
+      "measurements": {
+        "http.workload": {
+          "count": 1004,
+          "errors": 0,
+          "statuses": {
+            "200": 1003,
+            "201": 1
+          },
+          "throughputPerSecond": 94.7322026308981,
+          "meanMs": 119.92445677290814,
+          "maxMs": 676.1677999999956,
+          "p50Ms": 52.01150000002235,
+          "p95Ms": 427.320400000026,
+          "p99Ms": 548.6464000000269,
+          "sampleCount": 1004
+        }
+      }
+    },
+    {
+      "id": "ST-33",
+      "name": "Concurrent reconciliation",
+      "status": "passed",
+      "evidence": {
+        "concurrentSnapshotChecks": 500,
+        "concurrentCredits": 500,
+        "consistent": true
+      },
+      "audit": {
+        "wallets": 247,
+        "transactions": 5272,
+        "ledger": 3473,
+        "outbox": 8816,
+        "inbox": 765
+      },
+      "durationMs": 17868,
+      "measurements": {
+        "http.workload": {
+          "count": 1002,
+          "errors": 0,
+          "statuses": {
+            "200": 1001,
+            "201": 1
+          },
+          "throughputPerSecond": 56.07762091913307,
+          "meanMs": 198.59279271457052,
+          "maxMs": 733.1857999999775,
+          "p50Ms": 160.0494999999646,
+          "p95Ms": 535.4257999999681,
+          "p99Ms": 643.0203999999794,
+          "sampleCount": 1002
+        }
+      }
+    },
+    {
+      "id": "ST-34",
+      "name": "Health, metrics, discrepancy and log diagnostics",
+      "status": "passed",
+      "evidence": {
+        "scrapeTargets": 6,
+        "diagnosticCorruptionRestored": true,
+        "reconciliationWasReadOnly": true,
+        "tokenRedacted": true
+      },
+      "audit": {
+        "wallets": 248,
+        "transactions": 5274,
+        "ledger": 3475,
+        "outbox": 8820,
+        "inbox": 765
+      },
+      "durationMs": 2795,
+      "measurements": {
+        "http.workload": {
+          "count": 5,
+          "errors": 0,
+          "statuses": {
+            "200": 4,
+            "201": 1
+          },
+          "throughputPerSecond": 1.7889488969931515,
+          "meanMs": 6.683000000007451,
+          "maxMs": 11.827800000028219,
+          "p50Ms": 5.5010999999940395,
+          "p95Ms": 11.827800000028219,
+          "p99Ms": 11.827800000028219,
+          "sampleCount": 5
+        },
+        "http.diagnostic": {
+          "count": 7,
+          "errors": 0,
+          "statuses": {
+            "200": 7
+          },
+          "throughputPerSecond": 2.504528455790412,
+          "meanMs": 10.110999999983635,
+          "maxMs": 18.22189999994589,
+          "p50Ms": 12.698499999998603,
+          "p95Ms": 18.22189999994589,
+          "p99Ms": 18.22189999994589,
+          "sampleCount": 7
+        }
+      }
+    },
+    {
+      "id": "ST-35",
+      "name": "Repeated graceful fleet restart",
+      "status": "passed",
+      "evidence": {
+        "restartRounds": 3,
+        "fleetRestartMs": [
+          3765,
+          3659,
+          3788
+        ],
+        "historicalResultPreserved": true
+      },
+      "audit": {
+        "wallets": 249,
+        "transactions": 5276,
+        "ledger": 3477,
+        "outbox": 8824,
+        "inbox": 765
+      },
+      "durationMs": 34878,
+      "measurements": {
+        "http.workload": {
+          "count": 6,
+          "errors": 0,
+          "statuses": {
+            "200": 5,
+            "201": 1
+          },
+          "throughputPerSecond": 0.1720287586324785,
+          "meanMs": 27.948266666663887,
+          "maxMs": 44.70199999999022,
+          "p50Ms": 22.028099999995902,
+          "p95Ms": 44.70199999999022,
+          "p99Ms": 44.70199999999022,
+          "sampleCount": 6
+        },
+        "http.diagnostic": {
+          "count": 9,
+          "errors": 0,
+          "statuses": {
+            "200": 9
+          },
+          "throughputPerSecond": 0.2580431379487177,
+          "meanMs": 43.108166666675565,
+          "maxMs": 48.5179000000353,
+          "p50Ms": 43.0285000000149,
+          "p95Ms": 48.5179000000353,
+          "p99Ms": 48.5179000000353,
+          "sampleCount": 9
+        }
+      }
+    },
+    {
+      "id": "ST-36",
+      "name": "Sustained mixed traffic, bursts and faults",
+      "status": "failed",
+      "error": "Stress checkpoint timed out: outbox drain including natural leases",
+      "durationMs": 908029,
+      "measurements": {
+        "http.metrics": {
+          "count": 684,
+          "errors": 0,
+          "statuses": {
+            "200": 684
+          },
+          "throughputPerSecond": 0.7532795054071435,
+          "meanMs": 162.99869926900516,
+          "maxMs": 650.497699999949,
+          "p50Ms": 150.87839999981225,
+          "p95Ms": 343.0795999999391,
+          "p99Ms": 484.80000000004657,
+          "sampleCount": 684
+        },
+        "http.workload": {
+          "count": 221935,
+          "errors": 0,
+          "statuses": {
+            "200": 205525,
+            "201": 50,
+            "422": 16360
+          },
+          "throughputPerSecond": 244.41386993060584,
+          "meanMs": 29.259383861941426,
+          "maxMs": 8410.917599999928,
+          "p50Ms": 22.79709999996703,
+          "p95Ms": 62.378099999856204,
+          "p99Ms": 120.53950000007171,
+          "sampleCount": 8192
+        },
+        "sqs.send": {
+          "count": 34043,
+          "errors": 0,
+          "statuses": {
+            "confirmed": 34043
+          },
+          "throughputPerSecond": 37.49107339557805,
+          "meanMs": 17.610075140264442,
+          "maxMs": 388.1282000000356,
+          "p50Ms": 15.302700000000186,
+          "p95Ms": 33.6530999999959,
+          "p99Ms": 46.274600000004284,
+          "sampleCount": 8192
+        }
+      }
+    }
+  ],
+  "unselected": [
+    {
+      "id": "ST-01",
+      "name": "Concurrent funded wallet creation"
+    },
+    {
+      "id": "ST-02",
+      "name": "Duplicate wallet creation races"
+    },
+    {
+      "id": "ST-03",
+      "name": "Zero-funded wallets and reads"
+    },
+    {
+      "id": "ST-04",
+      "name": "Exact repeated cent movements"
+    },
+    {
+      "id": "ST-05",
+      "name": "Maximum balance and overflow"
+    },
+    {
+      "id": "ST-06",
+      "name": "Invalid traffic alongside valid operations"
+    }
+  ],
+  "limits": [
+    "LocalStack emulator; existing development services untouched",
+    "Financial oracle uses bigint cents; telemetry uses numeric durations/counts",
+    "No hardware-independent performance threshold; expected fault errors are reported",
+    "Resource trends are evidence for investigation, not proof of absence of leaks"
+  ],
+  "docker": "29.10.1",
+  "compose": "5.8.1",
+  "bun": "1.4.5",
+  "postgres": "17.12",
+  "localstack": "4.14.0",
+  "instances": [
+    {
+      "id": "e4874a71b7ffb1499bdc172d50645cc3833009e67236a3335766e761ea91d116",
+      "pid": 18410,
+      "command": [
+        "bun",
+        "src/main.ts"
+      ]
+    },
+    {
+      "id": "3aa8b49dbe2406c51ae50eb6a08c6c805da6897060c83300cb14ff82a947c783",
+      "pid": 18580,
+      "command": [
+        "bun",
+        "src/main.ts"
+      ]
+    },
+    {
+      "id": "5a21859488cb51775a8c42cd23688ff8fb99d64b8eddcd17b10a252825ae7995",
+      "pid": 18763,
+      "command": [
+        "bun",
+        "src/main.ts"
+      ]
+    },
+    {
+      "id": "09858174a187b4c6a1021d2d45489260c5bef283b95aea9cba7aed086eaab509",
+      "pid": 18333,
+      "command": [
+        "bun",
+        "src/worker.ts"
+      ]
+    },
+    {
+      "id": "f8b977d98ea023bdeb655516bbe323cb90b831f5a3d784129f130a210ce86a81",
+      "pid": 18500,
+      "command": [
+        "bun",
+        "src/worker.ts"
+      ]
+    },
+    {
+      "id": "12a01c17681413fd09d42e94e7fe86cf7449c7eae42849445d4aae4072ca1a75",
+      "pid": 18677,
+      "command": [
+        "bun",
+        "src/worker.ts"
+      ]
+    }
+  ],
+  "status": "failed",
+  "error": "Stress checkpoint timed out: outbox drain including natural leases",
+  "transport": {
+    "gateAck": false,
+    "gateSend": false,
+    "gateSendAfter": false,
+    "bypassDedup": false,
+    "unavailable": false,
+    "counts": {
+      "CreateQueue": 3,
+      "GetQueueAttributes": 1,
+      "GetQueueUrl": 153,
+      "ReceiveMessage": 35226,
+      "SendMessage": 27675,
+      "DeleteMessage": 35109,
+      "ChangeMessageVisibility": 5
+    },
+    "inFlight": {
+      "CreateQueue": 0,
+      "GetQueueAttributes": 0,
+      "GetQueueUrl": 0,
+      "ReceiveMessage": 3,
+      "SendMessage": 1,
+      "DeleteMessage": 0,
+      "ChangeMessageVisibility": 0
+    },
+    "waiting": []
+  },
+  "pending": {
+    "count": 286737,
+    "sample": [
+      {
+        "id": "44b78e4f-82a6-46b5-b765-e5f76578567b",
+        "attempts": 0,
+        "leased_until": null,
+        "next_attempt_at": null
+      },
+      {
+        "id": "0e982e48-78c7-4e15-a2cd-4cb93fcdbd83",
+        "attempts": 0,
+        "leased_until": null,
+        "next_attempt_at": null
+      },
+      {
+        "id": "b0f46c12-546a-46ee-a3ec-0f1ec5ff04a3",
+        "attempts": 0,
+        "leased_until": null,
+        "next_attempt_at": null
+      },
+      {
+        "id": "6c5fbda7-a6ec-43e8-9ffa-4e97800c3800",
+        "attempts": 0,
+        "leased_until": null,
+        "next_attempt_at": null
+      },
+      {
+        "id": "d563ec7b-8d23-4e0c-8728-d7788c1d255a",
+        "attempts": 0,
+        "leased_until": null,
+        "next_attempt_at": null
+      }
+    ],
+    "note": "Complete pending-row list omitted; original raw report hash retained."
+  },
+  "cleanedUp": true,
+  "finishedAt": "2026-12-02T12:04:20.271Z",
+  "durationSeconds": 1429.9920465,
+  "measurements": {
+    "http.diagnostic": {
+      "count": 29,
+      "errors": 2,
+      "statuses": {
+        "200": 27,
+        "503": 2
+      },
+      "throughputPerSecond": 0.020279833073882765,
+      "meanMs": 93.51491379309991,
+      "maxMs": 2006.0381000000052,
+      "p50Ms": 19.879699999990407,
+      "p95Ms": 48.5179000000353,
+      "p99Ms": 2006.0381000000052,
+      "sampleCount": 29
+    },
+    "http.workload": {
+      "count": 231528,
+      "errors": 1,
+      "statuses": {
+        "200": 212890,
+        "201": 299,
+        "202": 71,
+        "400": 3,
+        "409": 749,
+        "422": 17515,
+        "503": 1
+      },
+      "throughputPerSecond": 161.90859282516996,
+      "meanMs": 34.93018533525042,
+      "maxMs": 8410.917599999928,
+      "p50Ms": 23.419599999906495,
+      "p95Ms": 88.187099999981,
+      "p99Ms": 413.8183999999892,
+      "sampleCount": 8192
+    },
+    "sqs.send": {
+      "count": 35108,
+      "errors": 0,
+      "statuses": {
+        "confirmed": 35108
+      },
+      "throughputPerSecond": 24.55118550199573,
+      "meanMs": 19.597817169876446,
+      "maxMs": 388.1282000000356,
+      "p50Ms": 15.719700000016019,
+      "p95Ms": 38.19929999997839,
+      "p99Ms": 108.25220000000263,
+      "sampleCount": 8192
+    },
+    "http.metrics": {
+      "count": 690,
+      "errors": 0,
+      "statuses": {
+        "200": 690
+      },
+      "throughputPerSecond": 0.48252016624065885,
+      "meanMs": 161.94049608695585,
+      "maxMs": 650.497699999949,
+      "p50Ms": 149.4533999999985,
+      "p95Ms": 343.0795999999391,
+      "p99Ms": 484.80000000004657,
+      "sampleCount": 690
+    }
+  },
+  "resources": {
+    "sampleCount": 115,
+    "first": {
+      "timestamp": "2026-12-02T11:41:19.527Z",
+      "samples": [
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "129.67%",
+          "Container": "e4874a71b7ffb1499bdc172d50645cc3833009e67236a3335766e761ea91d116",
+          "ID": "e4874a71b7ff",
+          "MemPerc": "0.80%",
+          "MemUsage": "127.2MiB / 15.56GiB",
+          "Name": "wager-stress-f25ab7e3e12c-api-1",
+          "NetIO": "3.1MB / 2.44MB",
+          "PIDs": "23"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "123.59%",
+          "Container": "3aa8b49dbe2406c51ae50eb6a08c6c805da6897060c83300cb14ff82a947c783",
+          "ID": "3aa8b49dbe24",
+          "MemPerc": "0.80%",
+          "MemUsage": "127.8MiB / 15.56GiB",
+          "Name": "wager-stress-f25ab7e3e12c-api-2",
+          "NetIO": "3.57MB / 2.88MB",
+          "PIDs": "21"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "131.41%",
+          "Container": "5a21859488cb51775a8c42cd23688ff8fb99d64b8eddcd17b10a252825ae7995",
+          "ID": "5a21859488cb",
+          "MemPerc": "0.87%",
+          "MemUsage": "138MiB / 15.56GiB",
+          "Name": "wager-stress-f25ab7e3e12c-api-3",
+          "NetIO": "3.61MB / 2.93MB",
+          "PIDs": "23"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "74.27%",
+          "Container": "09858174a187b4c6a1021d2d45489260c5bef283b95aea9cba7aed086eaab509",
+          "ID": "09858174a187",
+          "MemPerc": "0.60%",
+          "MemUsage": "95.99MiB / 15.56GiB",
+          "Name": "wager-stress-f25ab7e3e12c-worker-1",
+          "NetIO": "1.18MB / 1.62MB",
+          "PIDs": "25"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "76.74%",
+          "Container": "f8b977d98ea023bdeb655516bbe323cb90b831f5a3d784129f130a210ce86a81",
+          "ID": "f8b977d98ea0",
+          "MemPerc": "0.61%",
+          "MemUsage": "97.75MiB / 15.56GiB",
+          "Name": "wager-stress-f25ab7e3e12c-worker-2",
+          "NetIO": "1.11MB / 1.53MB",
+          "PIDs": "24"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "69.75%",
+          "Container": "12a01c17681413fd09d42e94e7fe86cf7449c7eae42849445d4aae4072ca1a75",
+          "ID": "12a01c176814",
+          "MemPerc": "0.66%",
+          "MemUsage": "105.4MiB / 15.56GiB",
+          "Name": "wager-stress-f25ab7e3e12c-worker-3",
+          "NetIO": "1.32MB / 1.84MB",
+          "PIDs": "23"
+        },
+        {
+          "BlockIO": "0B / 83.9MB",
+          "CPUPerc": "227.97%",
+          "Container": "811f697fd16af2a6cc021651d1b6ca2e7d7e24c8664e9fe95639b49e9a75e4d4",
+          "ID": "811f697fd16a",
+          "MemPerc": "1.08%",
+          "MemUsage": "172.2MiB / 15.56GiB",
+          "Name": "wager-stress-f25ab7e3e12c-postgres-1",
+          "NetIO": "10.1MB / 11.6MB",
+          "PIDs": "46"
+        },
+        {
+          "BlockIO": "0B / 3.07MB",
+          "CPUPerc": "103.62%",
+          "Container": "fa4b4a74367eb4ce8a390ef4cc5d45f13c403b80ae161c78689d1ff12f1f2e6a",
+          "ID": "fa4b4a74367e",
+          "MemPerc": "0.86%",
+          "MemUsage": "137.5MiB / 15.56GiB",
+          "Name": "wager-stress-f25ab7e3e12c-localstack-1",
+          "NetIO": "3.43MB / 1.74MB",
+          "PIDs": "49"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "12.02%",
+          "Container": "162afb9b91aa3c8292b5de343705d4b351dac8dfac1a6dfe912e859ae7eb0eb1",
+          "ID": "162afb9b91aa",
+          "MemPerc": "0.07%",
+          "MemUsage": "10.53MiB / 15.56GiB",
+          "Name": "wager-stress-f25ab7e3e12c-sqs-proxy-1",
+          "NetIO": "3.34MB / 3.43MB",
+          "PIDs": "13"
+        }
+      ]
+    },
+    "last": {
+      "timestamp": "2026-12-02T11:59:07.510Z",
+      "samples": [
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.64%",
+          "Container": "e4874a71b7ffb1499bdc172d50645cc3833009e67236a3335766e761ea91d116",
+          "ID": "e4874a71b7ff",
+          "MemPerc": "0.84%",
+          "MemUsage": "134.3MiB / 15.56GiB",
+          "Name": "wager-stress-f25ab7e3e12c-api-1",
+          "NetIO": "266MB / 265MB",
+          "PIDs": "21"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "0.96%",
+          "Container": "3aa8b49dbe2406c51ae50eb6a08c6c805da6897060c83300cb14ff82a947c783",
+          "ID": "3aa8b49dbe24",
+          "MemPerc": "0.80%",
+          "MemUsage": "127.1MiB / 15.56GiB",
+          "Name": "wager-stress-f25ab7e3e12c-api-2",
+          "NetIO": "267MB / 266MB",
+          "PIDs": "23"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "9.94%",
+          "Container": "5a21859488cb51775a8c42cd23688ff8fb99d64b8eddcd17b10a252825ae7995",
+          "ID": "5a21859488cb",
+          "MemPerc": "0.71%",
+          "MemUsage": "113.6MiB / 15.56GiB",
+          "Name": "wager-stress-f25ab7e3e12c-api-3",
+          "NetIO": "266MB / 266MB",
+          "PIDs": "21"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "4.43%",
+          "Container": "09858174a187b4c6a1021d2d45489260c5bef283b95aea9cba7aed086eaab509",
+          "ID": "09858174a187",
+          "MemPerc": "0.67%",
+          "MemUsage": "106.1MiB / 15.56GiB",
+          "Name": "wager-stress-f25ab7e3e12c-worker-1",
+          "NetIO": "77.8MB / 108MB",
+          "PIDs": "23"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "3.37%",
+          "Container": "f8b977d98ea023bdeb655516bbe323cb90b831f5a3d784129f130a210ce86a81",
+          "ID": "f8b977d98ea0",
+          "MemPerc": "0.78%",
+          "MemUsage": "124.5MiB / 15.56GiB",
+          "Name": "wager-stress-f25ab7e3e12c-worker-2",
+          "NetIO": "77.8MB / 108MB",
+          "PIDs": "24"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "3.27%",
+          "Container": "12a01c17681413fd09d42e94e7fe86cf7449c7eae42849445d4aae4072ca1a75",
+          "ID": "12a01c176814",
+          "MemPerc": "0.67%",
+          "MemUsage": "106.9MiB / 15.56GiB",
+          "Name": "wager-stress-f25ab7e3e12c-worker-3",
+          "NetIO": "77.8MB / 108MB",
+          "PIDs": "24"
+        },
+        {
+          "BlockIO": "0B / 5.37GB",
+          "CPUPerc": "234.44%",
+          "Container": "811f697fd16af2a6cc021651d1b6ca2e7d7e24c8664e9fe95639b49e9a75e4d4",
+          "ID": "811f697fd16a",
+          "MemPerc": "4.60%",
+          "MemUsage": "733.7MiB / 15.56GiB",
+          "Name": "wager-stress-f25ab7e3e12c-postgres-1",
+          "NetIO": "977MB / 923MB",
+          "PIDs": "52"
+        },
+        {
+          "BlockIO": "0B / 3.07MB",
+          "CPUPerc": "4.23%",
+          "Container": "fa4b4a74367eb4ce8a390ef4cc5d45f13c403b80ae161c78689d1ff12f1f2e6a",
+          "ID": "fa4b4a74367e",
+          "MemPerc": "1.60%",
+          "MemUsage": "254.9MiB / 15.56GiB",
+          "Name": "wager-stress-f25ab7e3e12c-localstack-1",
+          "NetIO": "201MB / 94.2MB",
+          "PIDs": "60"
+        },
+        {
+          "BlockIO": "0B / 0B",
+          "CPUPerc": "1.03%",
+          "Container": "162afb9b91aa3c8292b5de343705d4b351dac8dfac1a6dfe912e859ae7eb0eb1",
+          "ID": "162afb9b91aa",
+          "MemPerc": "0.06%",
+          "MemUsage": "9.352MiB / 15.56GiB",
+          "Name": "wager-stress-f25ab7e3e12c-sqs-proxy-1",
+          "NetIO": "200MB / 203MB",
+          "PIDs": "13"
+        }
+      ]
+    }
+  },
+  "observability": {
+    "sampleCount": 115,
+    "first": {
+      "timestamp": "2026-12-02T11:41:19.712Z",
+      "samples": [
+        {
+          "id": "e4874a71b7ffb1499bdc172d50645cc3833009e67236a3335766e761ea91d116",
+          "values": [
+            "wagering_duplicates_total{source=\"http\",layer=\"transaction\"} 591",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PROCESSED\"} 76",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PROCESSED\"} 259",
+            "wagering_transactions_current{kind=\"BET\",status=\"REJECTED\"} 499",
+            "wagering_transactions_current{kind=\"BET\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PROCESSED\"} 213",
+            "wagering_transactions_current{kind=\"WIN\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PROCESSED\"} 108",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PROCESSED\"} 65",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"REJECTED\"} 27",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PROCESSED\"} 81",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"REJECTED\"} 12",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"FAILED\"} 0",
+            "wagering_outbox_pending 1191",
+            "wagering_outbox_oldest_age_seconds 2.23112",
+            "wagering_reference_pending 0",
+            "wagering_reference_due 0"
+          ]
+        },
+        {
+          "id": "3aa8b49dbe2406c51ae50eb6a08c6c805da6897060c83300cb14ff82a947c783",
+          "values": [
+            "wagering_duplicates_total{source=\"http\",layer=\"transaction\"} 613",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PROCESSED\"} 76",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PROCESSED\"} 257",
+            "wagering_transactions_current{kind=\"BET\",status=\"REJECTED\"} 499",
+            "wagering_transactions_current{kind=\"BET\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PROCESSED\"} 213",
+            "wagering_transactions_current{kind=\"WIN\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PROCESSED\"} 108",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PROCESSED\"} 64",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"REJECTED\"} 27",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PROCESSED\"} 81",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"REJECTED\"} 12",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"FAILED\"} 0",
+            "wagering_outbox_pending 1188",
+            "wagering_outbox_oldest_age_seconds 2.219862",
+            "wagering_reference_pending 0",
+            "wagering_reference_due 0"
+          ]
+        },
+        {
+          "id": "5a21859488cb51775a8c42cd23688ff8fb99d64b8eddcd17b10a252825ae7995",
+          "values": [
+            "wagering_duplicates_total{source=\"http\",layer=\"transaction\"} 602",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PROCESSED\"} 76",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PROCESSED\"} 257",
+            "wagering_transactions_current{kind=\"BET\",status=\"REJECTED\"} 499",
+            "wagering_transactions_current{kind=\"BET\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PROCESSED\"} 213",
+            "wagering_transactions_current{kind=\"WIN\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PROCESSED\"} 108",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PROCESSED\"} 64",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"REJECTED\"} 27",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PROCESSED\"} 81",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"REJECTED\"} 12",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"FAILED\"} 0",
+            "wagering_outbox_pending 1186",
+            "wagering_outbox_oldest_age_seconds 2.220366",
+            "wagering_reference_pending 0",
+            "wagering_reference_due 0"
+          ]
+        },
+        {
+          "id": "09858174a187b4c6a1021d2d45489260c5bef283b95aea9cba7aed086eaab509",
+          "values": [
+            "wagering_duplicates_total{source=\"sqs\",layer=\"transaction\"} 85",
+            "wagering_outbox_send_attempts_total{outcome=\"confirmed\"} 265",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PROCESSED\"} 76",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PROCESSED\"} 257",
+            "wagering_transactions_current{kind=\"BET\",status=\"REJECTED\"} 499",
+            "wagering_transactions_current{kind=\"BET\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PROCESSED\"} 213",
+            "wagering_transactions_current{kind=\"WIN\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PROCESSED\"} 108",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PROCESSED\"} 64",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"REJECTED\"} 27",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PROCESSED\"} 80",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"REJECTED\"} 12",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"FAILED\"} 0",
+            "wagering_outbox_pending 1186",
+            "wagering_outbox_oldest_age_seconds 2.217455",
+            "wagering_reference_pending 0",
+            "wagering_reference_due 0"
+          ]
+        },
+        {
+          "id": "f8b977d98ea023bdeb655516bbe323cb90b831f5a3d784129f130a210ce86a81",
+          "values": [
+            "wagering_duplicates_total{source=\"sqs\",layer=\"transaction\"} 83",
+            "wagering_outbox_send_attempts_total{outcome=\"confirmed\"} 237",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PROCESSED\"} 76",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PROCESSED\"} 257",
+            "wagering_transactions_current{kind=\"BET\",status=\"REJECTED\"} 499",
+            "wagering_transactions_current{kind=\"BET\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PROCESSED\"} 213",
+            "wagering_transactions_current{kind=\"WIN\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PROCESSED\"} 108",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PROCESSED\"} 64",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"REJECTED\"} 27",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PROCESSED\"} 80",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"REJECTED\"} 12",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"FAILED\"} 0",
+            "wagering_outbox_pending 1186",
+            "wagering_outbox_oldest_age_seconds 2.218606",
+            "wagering_reference_pending 0",
+            "wagering_reference_due 0"
+          ]
+        },
+        {
+          "id": "12a01c17681413fd09d42e94e7fe86cf7449c7eae42849445d4aae4072ca1a75",
+          "values": [
+            "wagering_duplicates_total{source=\"sqs\",layer=\"transaction\"} 82",
+            "wagering_outbox_send_attempts_total{outcome=\"confirmed\"} 340",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PROCESSED\"} 76",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PROCESSED\"} 257",
+            "wagering_transactions_current{kind=\"BET\",status=\"REJECTED\"} 499",
+            "wagering_transactions_current{kind=\"BET\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PROCESSED\"} 213",
+            "wagering_transactions_current{kind=\"WIN\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PROCESSED\"} 108",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PROCESSED\"} 64",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"REJECTED\"} 27",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PROCESSED\"} 81",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"REJECTED\"} 12",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"FAILED\"} 0",
+            "wagering_outbox_pending 1186",
+            "wagering_outbox_oldest_age_seconds 2.222915",
+            "wagering_reference_pending 0",
+            "wagering_reference_due 0"
+          ]
+        }
+      ]
+    },
+    "last": {
+      "timestamp": "2026-12-02T11:59:07.704Z",
+      "samples": [
+        {
+          "id": "e4874a71b7ffb1499bdc172d50645cc3833009e67236a3335766e761ea91d116",
+          "values": [
+            "wagering_duplicates_total{source=\"http\",layer=\"transaction\"} 28256",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PROCESSED\"} 298",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PROCESSED\"} 49420",
+            "wagering_transactions_current{kind=\"BET\",status=\"REJECTED\"} 499",
+            "wagering_transactions_current{kind=\"BET\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PROCESSED\"} 51319",
+            "wagering_transactions_current{kind=\"WIN\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PROCESSED\"} 25124",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PROCESSED\"} 16449",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"REJECTED\"} 8806",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PROCESSED\"} 20226",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"REJECTED\"} 4433",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"FAILED\"} 0",
+            "wagering_outbox_pending 291331",
+            "wagering_outbox_oldest_age_seconds 576.209453",
+            "wagering_reference_pending 0",
+            "wagering_reference_due 0"
+          ]
+        },
+        {
+          "id": "3aa8b49dbe2406c51ae50eb6a08c6c805da6897060c83300cb14ff82a947c783",
+          "values": [
+            "wagering_duplicates_total{source=\"http\",layer=\"transaction\"} 28140",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PROCESSED\"} 298",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PROCESSED\"} 49420",
+            "wagering_transactions_current{kind=\"BET\",status=\"REJECTED\"} 499",
+            "wagering_transactions_current{kind=\"BET\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PROCESSED\"} 51319",
+            "wagering_transactions_current{kind=\"WIN\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PROCESSED\"} 25124",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PROCESSED\"} 16449",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"REJECTED\"} 8806",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PROCESSED\"} 20226",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"REJECTED\"} 4433",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"FAILED\"} 0",
+            "wagering_outbox_pending 291331",
+            "wagering_outbox_oldest_age_seconds 576.209452",
+            "wagering_reference_pending 0",
+            "wagering_reference_due 0"
+          ]
+        },
+        {
+          "id": "5a21859488cb51775a8c42cd23688ff8fb99d64b8eddcd17b10a252825ae7995",
+          "values": [
+            "wagering_duplicates_total{source=\"http\",layer=\"transaction\"} 28185",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PROCESSED\"} 298",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PROCESSED\"} 49420",
+            "wagering_transactions_current{kind=\"BET\",status=\"REJECTED\"} 499",
+            "wagering_transactions_current{kind=\"BET\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PROCESSED\"} 51319",
+            "wagering_transactions_current{kind=\"WIN\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PROCESSED\"} 25124",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PROCESSED\"} 16449",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"REJECTED\"} 8806",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PROCESSED\"} 20226",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"REJECTED\"} 4433",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"FAILED\"} 0",
+            "wagering_outbox_pending 291331",
+            "wagering_outbox_oldest_age_seconds 576.210137",
+            "wagering_reference_pending 0",
+            "wagering_reference_due 0"
+          ]
+        },
+        {
+          "id": "09858174a187b4c6a1021d2d45489260c5bef283b95aea9cba7aed086eaab509",
+          "values": [
+            "wagering_duplicates_total{source=\"sqs\",layer=\"inbox\"} 3",
+            "wagering_retries_total{stage=\"outbox\"} 18",
+            "wagering_outbox_send_attempts_total{outcome=\"confirmed\"} 4728",
+            "wagering_outbox_send_attempts_total{outcome=\"error\"} 18",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PROCESSED\"} 298",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PROCESSED\"} 49420",
+            "wagering_transactions_current{kind=\"BET\",status=\"REJECTED\"} 499",
+            "wagering_transactions_current{kind=\"BET\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PROCESSED\"} 51319",
+            "wagering_transactions_current{kind=\"WIN\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PROCESSED\"} 25124",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PROCESSED\"} 16449",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"REJECTED\"} 8806",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PROCESSED\"} 20226",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"REJECTED\"} 4433",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"FAILED\"} 0",
+            "wagering_outbox_pending 291331",
+            "wagering_outbox_oldest_age_seconds 576.21064",
+            "wagering_reference_pending 0",
+            "wagering_reference_due 0"
+          ]
+        },
+        {
+          "id": "f8b977d98ea023bdeb655516bbe323cb90b831f5a3d784129f130a210ce86a81",
+          "values": [
+            "wagering_duplicates_total{source=\"sqs\",layer=\"inbox\"} 3",
+            "wagering_retries_total{stage=\"outbox\"} 17",
+            "wagering_outbox_send_attempts_total{outcome=\"confirmed\"} 4741",
+            "wagering_outbox_send_attempts_total{outcome=\"error\"} 17",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PROCESSED\"} 298",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PROCESSED\"} 49420",
+            "wagering_transactions_current{kind=\"BET\",status=\"REJECTED\"} 499",
+            "wagering_transactions_current{kind=\"BET\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PROCESSED\"} 51319",
+            "wagering_transactions_current{kind=\"WIN\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PROCESSED\"} 25124",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PROCESSED\"} 16449",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"REJECTED\"} 8806",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PROCESSED\"} 20226",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"REJECTED\"} 4433",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"FAILED\"} 0",
+            "wagering_outbox_pending 291331",
+            "wagering_outbox_oldest_age_seconds 576.210735",
+            "wagering_reference_pending 0",
+            "wagering_reference_due 0"
+          ]
+        },
+        {
+          "id": "12a01c17681413fd09d42e94e7fe86cf7449c7eae42849445d4aae4072ca1a75",
+          "values": [
+            "wagering_retries_total{stage=\"outbox\"} 18",
+            "wagering_outbox_send_attempts_total{outcome=\"confirmed\"} 4734",
+            "wagering_outbox_send_attempts_total{outcome=\"error\"} 18",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"PROCESSED\"} 298",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"OPENING\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"BET\",status=\"PROCESSED\"} 49420",
+            "wagering_transactions_current{kind=\"BET\",status=\"REJECTED\"} 499",
+            "wagering_transactions_current{kind=\"BET\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"PROCESSED\"} 51319",
+            "wagering_transactions_current{kind=\"WIN\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"WIN\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"PROCESSED\"} 25124",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"REJECTED\"} 0",
+            "wagering_transactions_current{kind=\"LOSS\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"PROCESSED\"} 16449",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"REJECTED\"} 8806",
+            "wagering_transactions_current{kind=\"REFUND\",status=\"FAILED\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PENDING_REFERENCE\"} 0",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"PROCESSED\"} 20226",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"REJECTED\"} 4433",
+            "wagering_transactions_current{kind=\"ROLLBACK\",status=\"FAILED\"} 0",
+            "wagering_outbox_pending 291331",
+            "wagering_outbox_oldest_age_seconds 576.210847",
+            "wagering_reference_pending 0",
+            "wagering_reference_due 0"
+          ]
+        }
+      ]
+    }
+  },
+  "clockAdjustments": [
+    "ST-17 expires unresolved provider identity c33ec1a6-dc0c-459e-8403-edb995c13c20",
+    "ST-20 fixture cleanup: 10 reference deadlines advanced in isolated database",
+    "ST-21 24-hour TTL: 20 reference deadlines advanced in isolated database",
+    "ST-28 expired outbox lease d1c21ee3-d651-45db-8e24-a4028f64049f after claim before send",
+    "ST-28 expired outbox lease 60cfe04c-fd13-48f7-b040-d14036ebcd97 after broker acceptance"
+  ],
+  "deliveredEvents": 8825,
+  "duplicateEvents": 1,
+  "logicalEventEffects": 8824
+}

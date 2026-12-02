@@ -1,0 +1,19 @@
+{
+  "command": "bun run test:system",
+  "tests": 416,
+  "files": 26,
+  "failed": 0,
+  "serviceDependentSkipped": 0,
+  "durationSeconds": 146.55,
+  "strictTypecheck": true,
+  "outputTail": [
+    "(pass) Reference retry contract > uses an absolute deadline and caps the last retry at expiry [0.04ms]\r",
+    "(pass) Reference retry contract > rejects invalid scheduling state instead of hiding programming errors [0.08ms]\r",
+    "\r",
+    " 416 pass\r",
+    " 0 fail\r",
+    " 4805 expect() calls\r",
+    "Ran 416 tests across 26 files. [146.55s]"
+  ],
+  "rawLogSha256": "5bdd408c974e825581b535f27b09925cf44d54f49f8282985d66a443b50dbc4b"
+}
