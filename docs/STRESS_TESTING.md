@@ -156,6 +156,10 @@ The complete test request exercised all 36 cases at the documented full settings
 
 Two findings remain open:
 
+Follow-up: the [503 investigation](503_INVESTIGATION.md) reproduced pool-timeout 503s under deliberate contention and added a safe diagnostic code. Four natural ST-06 diagnostic runs passed; the original intermittent trigger remains unproven.
+
+Outbox follow-up: [migration 0003 removes the backlog scan/sort](OUTBOX_OPTIMIZATION.md). All 418 regression tests passed, but a fresh full-default ST-36 retest still exceeded the drain deadline with 149802 events pending. The query improvement is verified; full stress acceptance remains open.
+
 1. **Intermittent hot-wallet availability pressure.** ST-06 recorded eight transient 503 responses during its valid/invalid traffic mix. Logs classified the failures as transient storage errors; their safe diagnostic code was UNKNOWN_ERROR. The isolated retest passed, so the exact trigger is not established. Pool/acquisition pressure and client backoff need investigation; a successful retest does not remove the initial failure.
 2. **Outbox claim throughput degrades with backlog.** During the ten-minute soak, unpublished events grew into the hundreds of thousands. A read-only EXPLAIN showed `Seq Scan -> Sort(occurred_at,id) -> LockRows -> Limit 1` for each claim. The existing due index starts with next_attempt_at and did not supply that ordering for this workload. At the five-minute recovery deadline, **286737 events remained unpublished**, and ST-36 failed with `outbox drain including natural leases`. Those events were still persisted in the outbox before deliberate fixture cleanup; this is not evidence that financial processing lost them.
 

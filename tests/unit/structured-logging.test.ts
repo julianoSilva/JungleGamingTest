@@ -43,6 +43,15 @@ test('error classification never falls back to arbitrary exception names/message
   expect(() => new NestOperationalLogger('worker').error({ get code() { throw new Error('secret'); } })).not.toThrow();
 });
 
+test('known pool acquisition timeout has a safe diagnostic code without exposing SQL or credentials', () => {
+  const error = Object.assign(new Error('SELECT secret; postgresql://private'), { name: 'KnexTimeoutError' });
+  expect(safeErrorCode(error)).toBe('DATABASE_POOL_TIMEOUT');
+  const lines: string[] = []; const log = new JsonOperationalLogger(line => lines.push(line));
+  log.log('error', 'processing_failed', { code: safeErrorCode(error), transient: true });
+  expect(JSON.parse(lines[0]!)).toMatchObject({ code: 'DATABASE_POOL_TIMEOUT', transient: true });
+  expect(lines[0]).not.toContain('secret'); expect(lines[0]).not.toContain('private');
+});
+
 test.each(['main', 'worker'])('%s bootstrap reports invalid configuration without exposing connection input', async entry => {
   const child = Bun.spawn([process.execPath, fileURLToPath(new URL(`../../src/${entry}.ts`, import.meta.url))], {
     env: { ...process.env, DATABASE_URL: 'private-bootstrap-connection' }, stdin: 'ignore', stdout: 'pipe', stderr: 'pipe',

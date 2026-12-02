@@ -1,0 +1,1286 @@
+{
+  "date": "2026-12-02",
+  "conclusion": "Controlled pool exhaustion reproduced the historical signature; original intermittent cause remains unproven. No timeout/pool/retry or financial behavior changed.",
+  "experiments": [
+    {
+      "project": "wager-stress-370cc497482a",
+      "status": "investigation_completed",
+      "cleanedUp": true,
+      "purpose": "Diagnosis, not an acceptance pass",
+      "options": {
+        "profile": "full",
+        "operations": 10000,
+        "concurrency": 50,
+        "seed": 2026,
+        "duration": 600,
+        "drainTimeout": 300,
+        "selected": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "load": false,
+        "help": false,
+        "list": false
+      },
+      "originalReport": ".stress/investigate-503-wager-stress-370cc497482a.json",
+      "originalSha256": "fa8c813dd546f17e48d3494f1250b68f7f3feaab682beef66e180088672fb820",
+      "phases": [
+        {
+          "label": "prefix-ST-1",
+          "evidence": {
+            "wallets": 500,
+            "openingEffectsPerWallet": 1
+          },
+          "status": "passed",
+          "durationMs": 2654,
+          "measurements": {
+            "http.workload": {
+              "count": 500,
+              "errors": 0,
+              "statuses": {
+                "201": 500
+              },
+              "throughputPerSecond": 188.41060730617139,
+              "meanMs": 122.89176940000002,
+              "maxMs": 321.5560999999998,
+              "p50Ms": 112.28269999999975,
+              "p95Ms": 232.2422999999999,
+              "p99Ms": 288.6741999999995,
+              "sampleCount": 500
+            }
+          },
+          "audit": {
+            "wallets": 500,
+            "transactions": 500,
+            "ledger": 500,
+            "outbox": 1000,
+            "inbox": 0
+          }
+        },
+        {
+          "label": "prefix-ST-2",
+          "evidence": {
+            "attempts": 500,
+            "created": 1,
+            "conflicts": 499
+          },
+          "status": "passed",
+          "durationMs": 315,
+          "measurements": {
+            "http.workload": {
+              "count": 500,
+              "errors": 0,
+              "statuses": {
+                "201": 1,
+                "409": 499
+              },
+              "throughputPerSecond": 1589.6077801763302,
+              "meanMs": 30.159832800000075,
+              "maxMs": 58.00830000000133,
+              "p50Ms": 30.392899999998917,
+              "p95Ms": 45.485799999994924,
+              "p99Ms": 55.96490000000631,
+              "sampleCount": 500
+            }
+          },
+          "audit": {
+            "wallets": 501,
+            "transactions": 501,
+            "ledger": 501,
+            "outbox": 1002,
+            "inbox": 0
+          }
+        },
+        {
+          "label": "prefix-ST-3",
+          "evidence": {
+            "zeroWallets": 500
+          },
+          "status": "passed",
+          "durationMs": 3249,
+          "measurements": {
+            "http.workload": {
+              "count": 1000,
+              "errors": 0,
+              "statuses": {
+                "200": 500,
+                "201": 500
+              },
+              "throughputPerSecond": 307.7700361986807,
+              "meanMs": 14.864231300000109,
+              "maxMs": 48.88640000000305,
+              "p50Ms": 14.70799999999872,
+              "p95Ms": 35.60840000000462,
+              "p99Ms": 40.274499999999534,
+              "sampleCount": 1000
+            }
+          },
+          "audit": {
+            "wallets": 1001,
+            "transactions": 501,
+            "ledger": 501,
+            "outbox": 1002,
+            "inbox": 0
+          }
+        },
+        {
+          "label": "prefix-ST-4",
+          "evidence": {
+            "centMovements": 1000,
+            "balance": "100.00"
+          },
+          "status": "passed",
+          "durationMs": 12621,
+          "measurements": {
+            "http.workload": {
+              "count": 1003,
+              "errors": 0,
+              "statuses": {
+                "200": 1002,
+                "201": 1
+              },
+              "throughputPerSecond": 79.4715633869389,
+              "meanMs": 12.545497308075696,
+              "maxMs": 92.15950000000157,
+              "p50Ms": 11.917699999998149,
+              "p95Ms": 17.018599999995786,
+              "p99Ms": 20.981299999999464,
+              "sampleCount": 1003
+            }
+          },
+          "audit": {
+            "wallets": 1002,
+            "transactions": 1502,
+            "ledger": 1502,
+            "outbox": 3004,
+            "inbox": 0
+          }
+        },
+        {
+          "label": "prefix-ST-5",
+          "evidence": {
+            "maximum": "999999999999999999.99",
+            "overflowRejected": true
+          },
+          "status": "passed",
+          "durationMs": 41,
+          "measurements": {
+            "http.workload": {
+              "count": 5,
+              "errors": 0,
+              "statuses": {
+                "200": 2,
+                "201": 1,
+                "400": 1,
+                "422": 1
+              },
+              "throughputPerSecond": 122.5934897953226,
+              "meanMs": 7.864499999998952,
+              "maxMs": 11.657999999995809,
+              "p50Ms": 9.88279999999213,
+              "p95Ms": 11.657999999995809,
+              "p99Ms": 11.657999999995809,
+              "sampleCount": 5
+            }
+          },
+          "audit": {
+            "wallets": 1003,
+            "transactions": 1505,
+            "ledger": 1504,
+            "outbox": 3009,
+            "inbox": 0
+          }
+        },
+        {
+          "label": "prefix-ST-6",
+          "evidence": {
+            "invalidVectors": 14,
+            "mixedRequests": 500
+          },
+          "status": "passed",
+          "durationMs": 2354,
+          "measurements": {
+            "http.workload": {
+              "count": 516,
+              "errors": 0,
+              "statuses": {
+                "200": 251,
+                "201": 1,
+                "400": 264
+              },
+              "throughputPerSecond": 219.24670825074125,
+              "meanMs": 206.94419476744147,
+              "maxMs": 621.8253000000113,
+              "p50Ms": 29.785399999993388,
+              "p95Ms": 523.5193999999901,
+              "p99Ms": 574.6521999999968,
+              "sampleCount": 516
+            }
+          },
+          "audit": {
+            "wallets": 1004,
+            "transactions": 1756,
+            "ledger": 1755,
+            "outbox": 3511,
+            "inbox": 0
+          }
+        },
+        {
+          "label": "repeat-ST-6-1",
+          "evidence": {
+            "invalidVectors": 14,
+            "mixedRequests": 500
+          },
+          "status": "passed",
+          "durationMs": 2162,
+          "measurements": {
+            "http.workload": {
+              "count": 516,
+              "errors": 0,
+              "statuses": {
+                "200": 251,
+                "201": 1,
+                "400": 264
+              },
+              "throughputPerSecond": 238.71307008185545,
+              "meanMs": 188.68864263565857,
+              "maxMs": 580.0040000000008,
+              "p50Ms": 19.918599999989965,
+              "p95Ms": 509.06460000001243,
+              "p99Ms": 551.957899999994,
+              "sampleCount": 516
+            }
+          },
+          "audit": {
+            "wallets": 1005,
+            "transactions": 2007,
+            "ledger": 2006,
+            "outbox": 4013,
+            "inbox": 0
+          }
+        },
+        {
+          "label": "repeat-ST-6-2",
+          "evidence": {
+            "invalidVectors": 14,
+            "mixedRequests": 500
+          },
+          "status": "passed",
+          "durationMs": 2233,
+          "measurements": {
+            "http.workload": {
+              "count": 516,
+              "errors": 0,
+              "statuses": {
+                "200": 251,
+                "201": 1,
+                "400": 264
+              },
+              "throughputPerSecond": 231.04235879561878,
+              "meanMs": 195.7839244186043,
+              "maxMs": 533.584600000002,
+              "p50Ms": 23.902000000001863,
+              "p95Ms": 480.06729999999516,
+              "p99Ms": 515.0984000000026,
+              "sampleCount": 516
+            }
+          },
+          "audit": {
+            "wallets": 1006,
+            "transactions": 2258,
+            "ledger": 2257,
+            "outbox": 4515,
+            "inbox": 0
+          }
+        },
+        {
+          "label": "after-idle-ST-6",
+          "evidence": {
+            "invalidVectors": 14,
+            "mixedRequests": 500
+          },
+          "status": "passed",
+          "durationMs": 2436,
+          "measurements": {
+            "http.workload": {
+              "count": 516,
+              "errors": 0,
+              "statuses": {
+                "200": 251,
+                "201": 1,
+                "400": 264
+              },
+              "throughputPerSecond": 211.80061927053234,
+              "meanMs": 214.19731240309972,
+              "maxMs": 626.2707999999984,
+              "p50Ms": 23.184900000022026,
+              "p95Ms": 531.435999999987,
+              "p99Ms": 602.5531000000192,
+              "sampleCount": 516
+            }
+          },
+          "audit": {
+            "wallets": 1007,
+            "transactions": 2509,
+            "ledger": 2508,
+            "outbox": 5017,
+            "inbox": 0
+          }
+        }
+      ],
+      "poolConfigs": [
+        {
+          "event": "stress_pool_config",
+          "min": 2,
+          "max": 10,
+          "acquireTimeoutMillis": 5000
+        },
+        {
+          "event": "stress_pool_config",
+          "min": 2,
+          "max": 10,
+          "acquireTimeoutMillis": 5000
+        },
+        {
+          "event": "stress_pool_config",
+          "min": 2,
+          "max": 10,
+          "acquireTimeoutMillis": 5000
+        }
+      ],
+      "poolFailureCount": 0,
+      "poolFailureSamples": [],
+      "peakUsed": 10,
+      "peakPendingAcquires": 15,
+      "blockingSampleCount": 108,
+      "blockingSamples": [
+        {
+          "timestamp": "2026-12-02T12:17:44.114Z",
+          "phase": "prefix-ST-1",
+          "rows": [
+            {
+              "pid": 83,
+              "client_addr": "172.19.0.5",
+              "application_name": "",
+              "state": "idle in transaction",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": "57.357000",
+              "command": "insert",
+              "blockers": []
+            },
+            {
+              "pid": 84,
+              "client_addr": "172.19.0.6",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "COMMIT;",
+              "blockers": []
+            },
+            {
+              "pid": 85,
+              "client_addr": "172.19.0.6",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "",
+              "blockers": []
+            },
+            {
+              "pid": 93,
+              "client_addr": "172.19.0.7",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "COMMIT;",
+              "blockers": []
+            },
+            {
+              "pid": 94,
+              "client_addr": "172.19.0.8",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "COMMIT;",
+              "blockers": []
+            },
+            {
+              "pid": 95,
+              "client_addr": "172.19.0.8",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "",
+              "blockers": []
+            },
+            {
+              "pid": 96,
+              "client_addr": "172.19.0.9",
+              "application_name": "",
+              "state": "idle in transaction",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": "44.605000",
+              "command": "insert",
+              "blockers": []
+            },
+            {
+              "pid": 97,
+              "client_addr": "172.19.0.10",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "\n",
+              "blockers": []
+            },
+            {
+              "pid": 98,
+              "client_addr": "172.19.0.10",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "COMMIT;",
+              "blockers": []
+            },
+            {
+              "pid": 100,
+              "client_addr": "172.19.0.5",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "SELECT",
+              "blockers": []
+            },
+            {
+              "pid": 101,
+              "client_addr": "172.19.0.7",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "SELECT",
+              "blockers": []
+            },
+            {
+              "pid": 102,
+              "client_addr": "172.19.0.9",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "SELECT",
+              "blockers": []
+            },
+            {
+              "pid": 110,
+              "client_addr": "172.19.0.6",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "WITH",
+              "blockers": []
+            },
+            {
+              "pid": 111,
+              "client_addr": "172.19.0.8",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "WITH",
+              "blockers": []
+            },
+            {
+              "pid": 112,
+              "client_addr": "172.19.0.10",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "WITH",
+              "blockers": []
+            },
+            {
+              "pid": 113,
+              "client_addr": "172.19.0.9",
+              "application_name": "",
+              "state": "idle in transaction",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": "70.754000",
+              "command": "insert",
+              "blockers": []
+            },
+            {
+              "pid": 114,
+              "client_addr": "172.19.0.9",
+              "application_name": "",
+              "state": "idle in transaction",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": "51.530000",
+              "command": "insert",
+              "blockers": []
+            },
+            {
+              "pid": 115,
+              "client_addr": "172.19.0.9",
+              "application_name": "",
+              "state": "idle in transaction",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": "52.507000",
+              "command": "insert",
+              "blockers": []
+            },
+            {
+              "pid": 116,
+              "client_addr": "172.19.0.9",
+              "application_name": "",
+              "state": "idle in transaction",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": "28.935000",
+              "command": "insert",
+              "blockers": []
+            },
+            {
+              "pid": 117,
+              "client_addr": "172.19.0.9",
+              "application_name": "",
+              "state": "active",
+              "wait_event_type": "LWLock",
+              "wait_event": "WALWrite",
+              "transaction_age_ms": "138.345000",
+              "command": "COMMIT;",
+              "blockers": []
+            },
+            {
+              "pid": 118,
+              "client_addr": "172.19.0.9",
+              "application_name": "",
+              "state": "idle in transaction",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": "30.245000",
+              "command": "insert",
+              "blockers": []
+            },
+            {
+              "pid": 119,
+              "client_addr": "172.19.0.9",
+              "application_name": "",
+              "state": "active",
+              "wait_event_type": "LWLock",
+              "wait_event": "WALWrite",
+              "transaction_age_ms": "118.069000",
+              "command": "COMMIT;",
+              "blockers": []
+            },
+            {
+              "pid": 120,
+              "client_addr": "172.19.0.9",
+              "application_name": "",
+              "state": "idle in transaction",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": "116.635000",
+              "command": "insert",
+              "blockers": []
+            },
+            {
+              "pid": 121,
+              "client_addr": "172.19.0.9",
+              "application_name": "",
+              "state": "idle in transaction",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": "89.957000",
+              "command": "insert",
+              "blockers": []
+            },
+            {
+              "pid": 122,
+              "client_addr": "172.19.0.5",
+              "application_name": "",
+              "state": "idle in transaction",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": "52.664000",
+              "command": "insert",
+              "blockers": []
+            },
+            {
+              "pid": 123,
+              "client_addr": "172.19.0.5",
+              "application_name": "",
+              "state": "idle in transaction",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": "51.473000",
+              "command": "insert",
+              "blockers": []
+            },
+            {
+              "pid": 124,
+              "client_addr": "172.19.0.5",
+              "application_name": "",
+              "state": "idle in transaction",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": "28.351000",
+              "command": "insert",
+              "blockers": []
+            },
+            {
+              "pid": 125,
+              "client_addr": "172.19.0.5",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "COMMIT;",
+              "blockers": []
+            },
+            {
+              "pid": 131,
+              "client_addr": "172.19.0.7",
+              "application_name": "",
+              "state": "idle in transaction",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": "23.731000",
+              "command": "insert",
+              "blockers": []
+            },
+            {
+              "pid": 126,
+              "client_addr": "172.19.0.5",
+              "application_name": "",
+              "state": "idle in transaction",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": "29.389000",
+              "command": "insert",
+              "blockers": []
+            },
+            {
+              "pid": 127,
+              "client_addr": "172.19.0.5",
+              "application_name": "",
+              "state": "idle in transaction",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": "27.684000",
+              "command": "insert",
+              "blockers": []
+            },
+            {
+              "pid": 134,
+              "client_addr": "172.19.0.7",
+              "application_name": "",
+              "state": "idle in transaction",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": "24.888000",
+              "command": "insert",
+              "blockers": []
+            },
+            {
+              "pid": 133,
+              "client_addr": "172.19.0.7",
+              "application_name": "",
+              "state": "idle in transaction",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": "47.211000",
+              "command": "insert",
+              "blockers": []
+            },
+            {
+              "pid": 135,
+              "client_addr": "172.19.0.7",
+              "application_name": "",
+              "state": "idle in transaction",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": "2.464000",
+              "command": "BEGIN;",
+              "blockers": []
+            },
+            {
+              "pid": 128,
+              "client_addr": "172.19.0.5",
+              "application_name": "",
+              "state": "idle in transaction",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": "31.193000",
+              "command": "insert",
+              "blockers": []
+            },
+            {
+              "pid": 132,
+              "client_addr": "172.19.0.7",
+              "application_name": "",
+              "state": "active",
+              "wait_event_type": null,
+              "wait_event": null,
+              "transaction_age_ms": "121.925000",
+              "command": "COMMIT;",
+              "blockers": []
+            },
+            {
+              "pid": 136,
+              "client_addr": "172.19.0.7",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "COMMIT;",
+              "blockers": []
+            },
+            {
+              "pid": 129,
+              "client_addr": "172.19.0.5",
+              "application_name": "",
+              "state": "active",
+              "wait_event_type": null,
+              "wait_event": null,
+              "transaction_age_ms": "122.575000",
+              "command": "COMMIT;",
+              "blockers": []
+            },
+            {
+              "pid": 137,
+              "client_addr": "172.19.0.7",
+              "application_name": "",
+              "state": "active",
+              "wait_event_type": null,
+              "wait_event": null,
+              "transaction_age_ms": "113.759000",
+              "command": "COMMIT;",
+              "blockers": []
+            },
+            {
+              "pid": 138,
+              "client_addr": "172.19.0.7",
+              "application_name": "",
+              "state": "active",
+              "wait_event_type": null,
+              "wait_event": null,
+              "transaction_age_ms": "113.373000",
+              "command": "COMMIT;",
+              "blockers": []
+            },
+            {
+              "pid": 130,
+              "client_addr": "172.19.0.5",
+              "application_name": "",
+              "state": "idle in transaction",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": "122.335000",
+              "command": "insert",
+              "blockers": []
+            },
+            {
+              "pid": 139,
+              "client_addr": "172.19.0.7",
+              "application_name": "",
+              "state": "active",
+              "wait_event_type": "IO",
+              "wait_event": "WalSync",
+              "transaction_age_ms": "95.763000",
+              "command": "COMMIT;",
+              "blockers": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "project": "wager-stress-7e6b3c7b53a3",
+      "status": "investigation_completed",
+      "cleanedUp": true,
+      "purpose": "Diagnosis, not an acceptance pass",
+      "options": {
+        "profile": "full",
+        "operations": 10000,
+        "concurrency": 50,
+        "seed": 2026,
+        "duration": 600,
+        "drainTimeout": 300,
+        "selected": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6
+        ],
+        "load": false,
+        "help": false,
+        "list": false
+      },
+      "originalReport": ".stress/investigate-503-wager-stress-7e6b3c7b53a3.json",
+      "originalSha256": "e85e3b1863dc3e6d07ac076ddd440d02100b52507176475fbca1610826997e62",
+      "phases": [
+        {
+          "label": "controlled-wallet-lock",
+          "injectedLockMs": 7000,
+          "requests": 50,
+          "targetApis": 1,
+          "statuses": {
+            "200": 28,
+            "503": 22
+          },
+          "replayedEveryRequest": true,
+          "audit": {
+            "wallets": 1,
+            "transactions": 51,
+            "ledger": 51,
+            "outbox": 102,
+            "inbox": 0
+          }
+        }
+      ],
+      "poolConfigs": [
+        {
+          "event": "stress_pool_config",
+          "min": 2,
+          "max": 10,
+          "acquireTimeoutMillis": 5000
+        },
+        {
+          "event": "stress_pool_config",
+          "min": 2,
+          "max": 10,
+          "acquireTimeoutMillis": 5000
+        },
+        {
+          "event": "stress_pool_config",
+          "min": 2,
+          "max": 10,
+          "acquireTimeoutMillis": 5000
+        }
+      ],
+      "poolFailureCount": 22,
+      "poolFailureSamples": [
+        {
+          "event": "stress_pool_acquire_failed",
+          "timestamp": "2026-12-02T12:20:54.299Z",
+          "correlationId": "stress-op-2026-31",
+          "errorName": "KnexTimeoutError",
+          "code": "UNKNOWN_ERROR",
+          "durationMs": 5001,
+          "pool": {
+            "used": 10,
+            "free": 0,
+            "pendingAcquires": 39,
+            "pendingCreates": 0
+          }
+        },
+        {
+          "event": "stress_pool_acquire_failed",
+          "timestamp": "2026-12-02T12:20:54.301Z",
+          "correlationId": "stress-op-2026-29",
+          "errorName": "KnexTimeoutError",
+          "code": "UNKNOWN_ERROR",
+          "durationMs": 5001,
+          "pool": {
+            "used": 10,
+            "free": 0,
+            "pendingAcquires": 38,
+            "pendingCreates": 0
+          }
+        },
+        {
+          "event": "stress_pool_acquire_failed",
+          "timestamp": "2026-12-02T12:20:54.302Z",
+          "correlationId": "stress-op-2026-30",
+          "errorName": "KnexTimeoutError",
+          "code": "UNKNOWN_ERROR",
+          "durationMs": 5001,
+          "pool": {
+            "used": 10,
+            "free": 0,
+            "pendingAcquires": 37,
+            "pendingCreates": 0
+          }
+        }
+      ],
+      "peakUsed": 10,
+      "peakPendingAcquires": 40,
+      "blockingSampleCount": 40,
+      "blockingSamples": [
+        {
+          "timestamp": "2026-12-02T12:20:49.400Z",
+          "phase": "controlled-wallet-lock",
+          "rows": [
+            {
+              "pid": 83,
+              "client_addr": "172.19.0.5",
+              "application_name": "wager-processor",
+              "state": "active",
+              "wait_event_type": "Lock",
+              "wait_event": "transactionid",
+              "transaction_age_ms": "146.274000",
+              "command": "select",
+              "blockers": [
+                113
+              ]
+            },
+            {
+              "pid": 84,
+              "client_addr": "172.19.0.6",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "COMMIT;",
+              "blockers": []
+            },
+            {
+              "pid": 85,
+              "client_addr": "172.19.0.6",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "",
+              "blockers": []
+            },
+            {
+              "pid": 93,
+              "client_addr": "172.19.0.7",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "select",
+              "blockers": []
+            },
+            {
+              "pid": 94,
+              "client_addr": "172.19.0.8",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "COMMIT;",
+              "blockers": []
+            },
+            {
+              "pid": 95,
+              "client_addr": "172.19.0.8",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "",
+              "blockers": []
+            },
+            {
+              "pid": 96,
+              "client_addr": "172.19.0.9",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "select",
+              "blockers": []
+            },
+            {
+              "pid": 97,
+              "client_addr": "172.19.0.10",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "\n",
+              "blockers": []
+            },
+            {
+              "pid": 98,
+              "client_addr": "172.19.0.10",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "COMMIT;",
+              "blockers": []
+            },
+            {
+              "pid": 100,
+              "client_addr": "172.19.0.5",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "SELECT",
+              "blockers": []
+            },
+            {
+              "pid": 101,
+              "client_addr": "172.19.0.7",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "SELECT",
+              "blockers": []
+            },
+            {
+              "pid": 102,
+              "client_addr": "172.19.0.9",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "SELECT",
+              "blockers": []
+            },
+            {
+              "pid": 110,
+              "client_addr": "172.19.0.6",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "WITH",
+              "blockers": []
+            },
+            {
+              "pid": 111,
+              "client_addr": "172.19.0.8",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "WITH",
+              "blockers": []
+            },
+            {
+              "pid": 112,
+              "client_addr": "172.19.0.10",
+              "application_name": "",
+              "state": "idle",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": null,
+              "command": "WITH",
+              "blockers": []
+            },
+            {
+              "pid": 113,
+              "client_addr": "172.19.0.1",
+              "application_name": "",
+              "state": "idle in transaction",
+              "wait_event_type": "Client",
+              "wait_event": "ClientRead",
+              "transaction_age_ms": "156.026000",
+              "command": "SELECT",
+              "blockers": []
+            },
+            {
+              "pid": 114,
+              "client_addr": "172.19.0.5",
+              "application_name": "wager-processor",
+              "state": "active",
+              "wait_event_type": "Lock",
+              "wait_event": "tuple",
+              "transaction_age_ms": "73.160000",
+              "command": "select",
+              "blockers": [
+                83
+              ]
+            },
+            {
+              "pid": 115,
+              "client_addr": "172.19.0.5",
+              "application_name": "wager-processor",
+              "state": "active",
+              "wait_event_type": "Lock",
+              "wait_event": "tuple",
+              "transaction_age_ms": "72.967000",
+              "command": "select",
+              "blockers": [
+                83,
+                114
+              ]
+            },
+            {
+              "pid": 116,
+              "client_addr": "172.19.0.5",
+              "application_name": "wager-processor",
+              "state": "active",
+              "wait_event_type": "Lock",
+              "wait_event": "tuple",
+              "transaction_age_ms": "74.284000",
+              "command": "select",
+              "blockers": [
+                83,
+                114,
+                115,
+                118,
+                119,
+                120
+              ]
+            },
+            {
+              "pid": 117,
+              "client_addr": "172.19.0.5",
+              "application_name": "wager-processor",
+              "state": "active",
+              "wait_event_type": "Lock",
+              "wait_event": "tuple",
+              "transaction_age_ms": "70.609000",
+              "command": "select",
+              "blockers": [
+                83,
+                114,
+                115,
+                118,
+                119,
+                120,
+                116,
+                122
+              ]
+            },
+            {
+              "pid": 118,
+              "client_addr": "172.19.0.5",
+              "application_name": "wager-processor",
+              "state": "active",
+              "wait_event_type": "Lock",
+              "wait_event": "tuple",
+              "transaction_age_ms": "74.673000",
+              "command": "select",
+              "blockers": [
+                83,
+                114,
+                115
+              ]
+            },
+            {
+              "pid": 119,
+              "client_addr": "172.19.0.5",
+              "application_name": "wager-processor",
+              "state": "active",
+              "wait_event_type": "Lock",
+              "wait_event": "tuple",
+              "transaction_age_ms": "71.047000",
+              "command": "select",
+              "blockers": [
+                83,
+                114,
+                115,
+                118
+              ]
+            },
+            {
+              "pid": 120,
+              "client_addr": "172.19.0.5",
+              "application_name": "wager-processor",
+              "state": "active",
+              "wait_event_type": "Lock",
+              "wait_event": "tuple",
+              "transaction_age_ms": "72.798000",
+              "command": "select",
+              "blockers": [
+                83,
+                114,
+                115,
+                118,
+                119
+              ]
+            },
+            {
+              "pid": 121,
+              "client_addr": "172.19.0.5",
+              "application_name": "wager-processor",
+              "state": "active",
+              "wait_event_type": "Lock",
+              "wait_event": "tuple",
+              "transaction_age_ms": "72.601000",
+              "command": "select",
+              "blockers": [
+                83,
+                114,
+                115,
+                118,
+                119,
+                120,
+                116,
+                122,
+                117
+              ]
+            },
+            {
+              "pid": 122,
+              "client_addr": "172.19.0.5",
+              "application_name": "wager-processor",
+              "state": "active",
+              "wait_event_type": "Lock",
+              "wait_event": "tuple",
+              "transaction_age_ms": "70.902000",
+              "command": "select",
+              "blockers": [
+                83,
+                114,
+                115,
+                118,
+                119,
+                120,
+                116
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

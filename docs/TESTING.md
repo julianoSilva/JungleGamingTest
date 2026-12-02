@@ -26,13 +26,13 @@ The historical test:sqs name covers the entire tests/recovery directory, not jus
 | Item | Observed result |
 | --- | --- |
 | Date | 2026-12-02 |
-| Code revision | Stress/load suite working tree on top of `d1e340d`; changes uncommitted; original MVP acceptance remains in [MVP_SIGNOFF.md](MVP_SIGNOFF.md) |
+| Code revision | Working tree on `9de0ba5`, including 503 diagnostics and outbox index migration 0003; original MVP acceptance remains in [MVP_SIGNOFF.md](MVP_SIGNOFF.md) |
 | Command | `bun run test:system` with both local TEST_* settings |
 | Runtime | Bun 1.4.5 on Windows x64; real local PostgreSQL/LocalStack |
 | Type checking | Passed |
-| Tests | 416 passed, 0 failed, no service-dependent skips; 26 test files |
-| Duration | 146.55 seconds for the test runner, excluding preflight/type checking |
-| Additional complete-run checks | Runtime 10/10 and demo passed. Default full-size stress exposed ST-06 transient 503s and ST-36 publication-drain failure; see [full-scale findings](STRESS_TESTING.md#full-scale-run-on-2026-12-02) |
+| Tests | 418 passed, 0 failed, no service-dependent skips; 27 test files |
+| Duration | 115.03 seconds for the test runner, excluding preflight/type checking |
+| Additional complete-run checks | Earlier runtime 10/10 and demo passed. Optimized claim plans passed, but the full-default ST-36 retest still timed out with 149802 events pending; see [outbox findings](OUTBOX_OPTIMIZATION.md) and [original full-scale findings](STRESS_TESTING.md#full-scale-run-on-2026-12-02) |
 
 This is a recorded run, not a permanently fixed test-count requirement. Additions change the baseline; concurrent polling can change assertion totals and execution time without changing the number of test cases.
 
@@ -107,6 +107,7 @@ Decision-store fakes in unit tests inspect business decisions; they do not claim
 | File | What to check |
 | --- | --- |
 | [schema.test.ts](../tests/integration/schema.test.ts) | Exact storage, wallet uniqueness/versioning, immutable ledger/terminal outcomes, deferred financial/reference constraints, inbox identity, mappings and migration rollback/reapply |
+| [outbox-claim-plan.test.ts](../tests/integration/outbox-claim-plan.test.ts) | Actual claim EXPLAIN ANALYZE on 100000 pending events, ordered index use without sort/full scan, migration rollback/reapply and rolled-back claim writes; no machine-dependent timing threshold |
 | [wallet-http.test.ts](../tests/integration/wallet-http.test.ts) | Funded/zero opening, duplicate creation races, validation, lookup, exact timestamp/cursor pagination, atomic creation failure and sanitized errors |
 | [wager-http.test.ts](../tests/integration/wager-http.test.ts) | Submission and both lookup routes, all operation kinds, response/status contracts, headers/parser validation, conflict/replay/concurrency behavior and safe storage failures |
 | [wager-processing.test.ts](../tests/integration/wager-processing.test.ts) | Atomic transaction/wallet/ledger/outbox processing, competing balances/reversals, independent wallets, bounded locks, immediate/deferred fault rollback and SQL retry |

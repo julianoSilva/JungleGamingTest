@@ -17,7 +17,7 @@ export async function until(check: () => Promise<boolean>, description: string, 
   throw new Error(`Stress checkpoint timed out: ${description}`);
 }
 export class StressContext {
-  readonly docker = new IsolatedDockerProject('stress', new URL('./compose.yaml', import.meta.url));
+  readonly docker: IsolatedDockerProject;
   readonly controller = new AbortController();
   readonly measurements = new Measurements();
   current: Measurements | undefined;
@@ -30,7 +30,9 @@ export class StressContext {
   private infrastructure: string[] = [];
   readonly seen = new Set<string>(); readonly deadLetters = new Map<string, string>();
   private sequence = 0; private apiSequence = 0;
-  constructor(readonly options: StressOptions) {}
+  constructor(readonly options: StressOptions, composeFile = new URL('./compose.yaml', import.meta.url)) {
+    this.docker = new IsolatedDockerProject('stress', composeFile);
+  }
   get batch() { return Math.max(5, Math.ceil(this.options.operations / 20)); }
   id(label = 'op') { return `${label}-${this.options.seed}-${++this.sequence}`; }
   work<T>(count: number, action: (i: number) => Promise<T>, concurrency = this.options.concurrency) { return parallel(count, concurrency, index => { this.controller.signal.throwIfAborted(); return action(index); }); }

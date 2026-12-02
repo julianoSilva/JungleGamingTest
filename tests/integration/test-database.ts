@@ -1,4 +1,5 @@
 import { Client } from 'pg';
+import { readdir } from 'node:fs/promises';
 
 export async function createTestDatabase() {
   if (!process.env.TEST_DATABASE_URL) throw new Error('TEST_DATABASE_URL is required');
@@ -18,7 +19,8 @@ export async function createTestDatabase() {
   try {
     await admin.query(`CREATE DATABASE "${name}"`);
     await client.connect();
-    for (const filename of ['0001_bootstrap.up.sql', '0002_financial_models.up.sql']) {
+    const migrations = await readdir(new URL('../../migrations/', import.meta.url));
+    for (const filename of migrations.filter(name => name.endsWith('.up.sql')).sort()) {
       await client.query(await Bun.file(new URL(`../../migrations/${filename}`, import.meta.url)).text());
     }
     return { client, url, dispose };

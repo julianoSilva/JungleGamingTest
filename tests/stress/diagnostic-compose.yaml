@@ -1,0 +1,18 @@
+services:
+  postgres:
+    extends: { file: compose.yaml, service: postgres }
+  localstack:
+    extends: { file: compose.yaml, service: localstack }
+  sqs-proxy:
+    extends: { file: compose.yaml, service: sqs-proxy }
+  setup:
+    extends: { file: compose.yaml, service: setup }
+  api:
+    extends: { file: compose.yaml, service: api }
+    command: ["bun", "tests/stress/diagnostic-api.ts"]
+    environment:
+      STRESS_POOL_DIAGNOSTICS: "1"
+  worker:
+    extends: { file: compose.yaml, service: worker }
+volumes:
+  acceptance-postgres:

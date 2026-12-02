@@ -6,6 +6,12 @@ import { logger, safeErrorCode, withLogContext } from '../../../shared/infrastru
 import { metrics } from '../../../shared/infrastructure/observability/metrics';
 
 export type PublishResult = 'idle' | 'published' | 'retry' | 'superseded';
+export const CLAIM_OUTBOX_SQL = `UPDATE wagering.outbox_messages
+  SET lease_token=?,leased_until=clock_timestamp()+(? * interval '1 millisecond')
+  WHERE id=(SELECT id FROM wagering.outbox_messages
+    WHERE published_at IS NULL AND (next_attempt_at IS NULL OR next_attempt_at<=clock_timestamp())
+      AND (leased_until IS NULL OR leased_until<=clock_timestamp())
+    ORDER BY occurred_at,id FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING id`;
 export class OutboxPublisher {
   constructor(private readonly orm: MikroORM, private readonly sqs: SQSClient,
     private readonly queueUrl: string, private readonly leaseMs = 60_000) {
@@ -18,12 +24,7 @@ export class OutboxPublisher {
     const token = crypto.randomUUID();
     const claimed = await this.orm.em.fork().transactional(async (em) => {
       await em.execute("SET LOCAL statement_timeout='10s'");
-      const ids = await em.execute<{ id: string }[]>(`UPDATE wagering.outbox_messages
-        SET lease_token=?,leased_until=clock_timestamp()+(? * interval '1 millisecond')
-        WHERE id=(SELECT id FROM wagering.outbox_messages
-          WHERE published_at IS NULL AND (next_attempt_at IS NULL OR next_attempt_at<=clock_timestamp())
-            AND (leased_until IS NULL OR leased_until<=clock_timestamp())
-          ORDER BY occurred_at,id FOR UPDATE SKIP LOCKED LIMIT 1) RETURNING id`, [token, this.leaseMs]);
+      const ids = await em.execute<{ id: string }[]>(CLAIM_OUTBOX_SQL, [token, this.leaseMs]);
       return ids[0] ? await em.findOneOrFail(OutboxEntity, { id: ids[0].id }) : null;
     });
     if (!claimed) return 'idle';

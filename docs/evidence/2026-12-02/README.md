@@ -11,6 +11,8 @@ These committed files preserve the findings independently of ignored local artif
 - `stress-continuation.json`: ST-07–35 results and ST-36 outbox timeout, with the total pending-row count and representative samples.
 - `outbox-plan.json` / `soak-observations.jsonl`: read-only query-plan/backlog/financial-consistency observations.
 - `raw-report-hashes.json`: original artifact hashes and mappings to these copies.
+- `503-investigation.json`: subsequent natural and deliberately overloaded diagnostic experiments; see [interpretation and repeat commands](../../503_INVESTIGATION.md).
+- `outbox-optimized-plan.json` / `outbox-optimized-st36.json`: direct before/after claim plans, passing 418-test regression run and the still-failing full-default ST-36 optimization retest; see [analysis](../../OUTBOX_OPTIMIZATION.md).
 
 The continuation's 286,737-row pending list and intermediate resource/metrics samples are abbreviated to keep the repository manageable. Counts, all scenario outcomes/timings/measurements, first/last telemetry samples and original report hash remain available. Full generated logs/reports stay locally in `.stress/`, `.runtime-acceptance/`, `.demo/` and root `.complete-2026-12-02-*.log` files. Amounts and identifiers here are disposable test fixtures, not production data.
 
