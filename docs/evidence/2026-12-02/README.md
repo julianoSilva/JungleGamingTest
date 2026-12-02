@@ -2,6 +2,8 @@
 
 These committed files preserve the findings independently of ignored local artifacts.
 
+- `broker-recovery.json`: point 4 failure-policy decision, 517 component tests, 11 runtime scenarios, 20 Keycloak checks, 15 final focused recovery tests, and successful actual broker-replacement acceptance. Includes the corrected inbox snapshot harness failure, separate successful stage rerun, source/raw hashes and explicit lost-intake/DLQ limits. The initial aggregate command exited 1 in that corrected last stage; no claim of a second full aggregate run is made.
+
 - `summary.json`: commands/results, source identity and all 36 scenario attempts.
 - `source-manifest.json`: hashes of the 133 runtime/build/test inputs used by this run.
 - `system-result.json`: strict typecheck and 416-test result, output tail and original log hash.

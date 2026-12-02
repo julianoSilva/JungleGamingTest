@@ -19,11 +19,12 @@ The `auth-setup` Compose service receives local configuration from `.env`; it do
 bun run test:system
 ```
 
-No `TEST_DATABASE_URL`, `TEST_SQS_ENDPOINT`, manual migration or pre-existing development service is required. The command builds an isolated container image and runs three required stages sequentially:
+No `TEST_DATABASE_URL`, `TEST_SQS_ENDPOINT`, manual migration or pre-existing development service is required. The command builds an isolated container image and runs four required stages sequentially:
 
 1. Strict TypeScript and every discovered unit/component/concurrency/recovery test in a Linux Bun container against disposable PostgreSQL/LocalStack. Component security fixtures retain deterministic signed identities for invalid claims, races and injected failures. Their normal production guards remain enabled.
 2. Actual three-API/three-worker containers using real Keycloak-issued identities, explicit trusted wallet grants and the production JWKS validator. Runtime financial, crash/restart and cross-instance authorization checks share the same deployment.
 3. Focused real-Keycloak HTTP security acceptance, including actual token expiry, signing-key rotation/retirement and identity-service outage/restart. This stage orchestrates containers from the host and boots focused AppModule instances for cache/configuration cases; it does not require a Docker socket inside the test container.
+4. Controlled broker-replacement recovery in a separate generated PostgreSQL/LocalStack project: retained published events replay unchanged, pending events publish normally, and durable consumer deduplication survives replacement. See [recovery policy and procedure](BROKER_RECOVERY.md). Reports are under `.broker-recovery/`.
 
 The component container shares only its disposable LocalStack service's network namespace, so recovery fixtures continue to use a loopback-only broker endpoint. It has no Docker socket, privileged mode or host network. Test orchestration stays on the host; application/dependency containers use private Compose networks and random loopback ports. Only generated project containers/volumes are removed. Stage failures fail the entire command. Component logs and stage reports are retained under ignored `.system-tests/`; runtime and focused identity reports remain under `.runtime-acceptance/` and `.auth-infra/`.
 

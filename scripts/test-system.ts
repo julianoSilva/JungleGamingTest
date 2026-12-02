@@ -13,7 +13,7 @@ try {
   await docker.compose(['up', '--abort-on-container-exit', '--exit-code-from', 'tests', 'tests'], 600000);
   console.log(await docker.compose(['logs', '--no-color', 'tests']));
   (report.stages as string[]).push('containerized TypeScript and discovered tests');
-  for (const command of ['test:runtime', 'test:auth:http']) {
+  for (const command of ['test:runtime', 'test:auth:http', 'test:broker:recovery']) {
     const child = Bun.spawn([process.execPath, 'run', command], { stdout: 'inherit', stderr: 'inherit', env: process.env });
     if (await child.exited !== 0) throw new Error(`${command} failed`);
     (report.stages as string[]).push(command);

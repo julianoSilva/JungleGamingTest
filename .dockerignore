@@ -8,4 +8,5 @@ dist
 .stress
 .auth-infra
 .system-tests
+.broker-recovery
 *.log

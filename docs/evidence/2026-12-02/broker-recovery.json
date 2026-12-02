@@ -1,0 +1,122 @@
+{
+  "date": "2026-12-02",
+  "base": "4a2262ee1bfdcc46b92c9c468982315a460c228f",
+  "scope": "Point 4: reserved permanent failure policy and controlled local outbound reconstruction",
+  "result": "All required stages verified, with corrected broker-acceptance stage rerun separately",
+  "verification": {
+    "typecheck": "passed",
+    "components": {
+      "passed": 517,
+      "files": 36,
+      "failed": 0,
+      "seconds": 126.39
+    },
+    "runtime": {
+      "passed": 11,
+      "failed": 0
+    },
+    "realKeycloak": {
+      "passed": 20,
+      "failed": 0
+    },
+    "finalFocusedRecovery": {
+      "passed": 15,
+      "assertions": 40,
+      "failed": 0,
+      "seconds": 7.72
+    },
+    "brokerReplacement": {
+      "project": "wager-acceptance-e57fe5bc2e26",
+      "startedAt": "2026-12-02T20:47:40.258Z",
+      "status": "passed",
+      "checks": {
+        "publishedReplayed": 4,
+        "pendingPublishedNormally": 2,
+        "uniqueConsumerEffects": 6,
+        "sourceUnchanged": true,
+        "originalEnvelopesPreserved": true,
+        "lostIntakeAndDlqNotRestored": true
+      },
+      "cleanedUp": true,
+      "finishedAt": "2026-12-02T20:48:05.126Z"
+    },
+    "diffCheck": "passed",
+    "developmentServices": "api, worker, postgres, localstack and keycloak remained healthy"
+  },
+  "corrections": [
+    "Initial Docker attempt lacked sandbox pipe access; reran with approved access.",
+    "An added inbox snapshot used id instead of message_id; full test:system exited 1 in its last stage. Corrected snapshot and reran test:broker:recovery successfully. Earlier 517 component, 11 runtime and 20 Keycloak checks passed; the entire aggregate command was not repeated.",
+    "Final focused tests cover the server-cursor reader and uncertain-send simulation added after the component image was built. The final 15-test run also validates malformed source beyond the first 100-row batch."
+  ],
+  "limits": [
+    "FAILED remains reserved; no automatic permanent-failure recorder added.",
+    "Only retained published outbox envelopes are reconstructed. Pending events use normal publication.",
+    "Lost unaccepted intake and unarchived DLQ are not restored.",
+    "Consumers must durably deduplicate original event IDs; replay may duplicate deliveries.",
+    "Full-scale ST-06/ST-36 and live AWS IAM were not rerun."
+  ],
+  "sourceHashes": [
+    {
+      "sha256": "2fa8aee0f278e1c7193d479c4265bdb463afc23330276513849ce11f5e218893",
+      "path": "package.json"
+    },
+    {
+      "sha256": "c30df1789578574af6b17147a6f31afec2fbbaf6bfc550799f4627c979d80bf9",
+      "path": "scripts/lib/broker-recovery.ts"
+    },
+    {
+      "sha256": "527017f797b321280cf042d5585874e6ff10df29ca33c3d8a0f8a84e8ccc180b",
+      "path": "scripts/recover-broker.ts"
+    },
+    {
+      "sha256": "dd1c3591b34eb917bca2c87028a649ece6069572187f5bf5d7b45da17f3f08f5",
+      "path": "scripts/test-broker-recovery.ts"
+    },
+    {
+      "sha256": "79290b3f5c4e03994ca63c9c69c293ba2aa419794f70439ba15e94d9c9f3ef44",
+      "path": "scripts/test-system.ts"
+    },
+    {
+      "sha256": "c25d8bc93377da70d2bafb640d85430d6bca10e5d6703207947b1f1509e489a0",
+      "path": "tests/recovery/broker-recovery.test.ts"
+    },
+    {
+      "sha256": "6e9d62e1e0c9ae7a922dbc3f1857ee62bc2c9e481b6a9947f9256f804a60346a",
+      "path": "tests/unit/broker-recovery-command.test.ts"
+    },
+    {
+      "sha256": "9a2da36f99c3f7066028355ee45e504b122bdc1fa7fe7fb082a3ec3b9ba2da6f",
+      "path": "docs/BROKER_RECOVERY.md"
+    }
+  ],
+  "rawHashes": [
+    {
+      "sha256": "a59a8fec852bb8ea49b01b16b738ddc4b002b99c5f2e913ac94633a0b8a381ea",
+      "path": ".system-tests/broker-recovery-system.log"
+    },
+    {
+      "sha256": "3743ab595ad8418e4aff195f8c771f4d64832e2d28333457e36a95e2668d8fb9",
+      "path": ".system-tests/broker-recovery-focused.log"
+    },
+    {
+      "sha256": "278358557e9df25127702b15cf54e4d85d9cf0dc0c43a02913471c065a16900f",
+      "path": ".system-tests/broker-recovery-acceptance.log"
+    },
+    {
+      "sha256": "ab53ea82ec02a3186d540131f0fec1aff34f7c471869818e9d32e24df2b6901f",
+      "path": ".system-tests/wager-acceptance-426dbb9051f5.json"
+    },
+    {
+      "sha256": "90d31f9aff320b5088316cc47e2c513bc1d7fc029f63f59d3bbba7ad2469e094",
+      "path": ".runtime-acceptance/wager-acceptance-7e209739c2bf.json"
+    },
+    {
+      "sha256": "a91bfe151a1b36acfacfa430620984b8f071db3ec7986de3be9319af986c612c",
+      "path": ".auth-infra/wager-acceptance-bb91e4bf0505-http.json"
+    },
+    {
+      "sha256": "2079565ff33b7099d01d8dea457cc75f386be3363aae91e3f2079dd7e3f4cde1",
+      "path": ".broker-recovery/wager-acceptance-e57fe5bc2e26.json"
+    }
+  ]
+}

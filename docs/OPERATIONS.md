@@ -114,6 +114,8 @@ Follow transactionId, messageId, eventId, source and stage. Logs omit raw payloa
 
 FAILED is reserved for a proven permanent accepted failure. The runtime does not manufacture FAILED for a storage outage or exhausted transient SQL retries. REJECTED and accepted pending references are durable business outcomes and are ACKed; reference continuation is database-owned after that ACK.
 
+The agreed [failure policy and controlled broker recovery procedure](BROKER_RECOVERY.md) explains why unknown errors do not create permanent financial failures. `bun run broker:recover` previews retained published events; `--apply` replays their original envelopes only after operator quiescence and queue checks. Pending outbox work remains with the normal publisher. This cannot restore unaccepted intake or unarchived DLQ messages.
+
 ## DLQ inspection and controlled replay
 
 Use the CLI bundled in the LocalStack container; no host AWS CLI is required. Substitute configured queue names/region if changed:
