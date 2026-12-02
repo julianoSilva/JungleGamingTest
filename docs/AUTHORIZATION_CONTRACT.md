@@ -1,6 +1,6 @@
 # Authentication and authorization contract (AUTH-01)
 
-This is the implementation baseline for AUTH-02–08. It defines the intended secured API; the current runtime still accepts requests without tokens. No Keycloak configuration, guards or authorization tables were introduced by AUTH-01 itself. AUTH-02 added [local infrastructure](KEYCLOAK_LOCAL.md) and AUTH-03 added [realm/client provisioning](KEYCLOAK_REALM.md); API enforcement remains later work.
+This is the implementation baseline for AUTH-02–08. AUTH-04 now [authenticates HTTP callers](JWT_AUTHENTICATION.md), with public health endpoints. Operation/resource permissions and wallet grants remain AUTH-05; this document defines their intended policy. AUTH-02 supplies [local infrastructure](KEYCLOAK_LOCAL.md) and AUTH-03 supplies [realm/client provisioning](KEYCLOAK_REALM.md).
 
 ## Callers and permissions
 
@@ -88,4 +88,4 @@ LocalStack's development credentials are not a production trust boundary. AUTH-0
 - A monitor token can scrape API metrics and cannot read financial endpoints. Health remains public; worker exporter exposure stays private.
 - Every denial, token failure and unavailable-authorization path leaves financial/inbox/outbox/idempotency state unchanged. Invalid/expired tokens never become accepted during a key-service outage.
 
-AUTH-07 will encode these examples alongside real Keycloak token validation/rotation tests. AUTH-01 is documentation-only; token enforcement begins at AUTH-04 and resource enforcement at AUTH-05. Do not expose the intermediate runtime as a secured deployment before that work and its tests are complete.
+AUTH-07 will encode the complete isolation/outage examples. AUTH-04 already tests token validation, synthetic overlapping-key rotation and real Keycloak HTTP authentication. AUTH-01 itself was documentation-only; authentication is now active and resource enforcement remains AUTH-05. Do not expose the intermediate runtime as the completed secured deployment before that work and its tests are complete.

@@ -1,6 +1,8 @@
 # HTTP API
 
-Run `bun run dev` after applying migrations and provisioning local queues. Authentication enforcement is not active yet. Health, wallet, and wagering endpoints currently require no identity-provider token; provider/wallet/reference validation still applies. The [AUTH-01 contract](AUTHORIZATION_CONTRACT.md) defines the future secured endpoint policy; it does not change the current responses documented here.
+Run `bun run dev` after applying migrations, provisioning queues and running `bun run auth:setup`. Business routes and API metrics require a valid Keycloak bearer access token; only health is public. See [AUTH-04 token validation](JWT_AUTHENTICATION.md). Permission/resource checks from the [AUTH-01 contract](AUTHORIZATION_CONTRACT.md) remain AUTH-05; financial provider/wallet/reference validation still applies.
+
+Prepare `$operatorHeaders` using `bun scripts/auth-login.ts` and an operator-manager login, and `$providerHeaders` using `bun scripts/auth-token.ts provider-a`. Each is a hashtable with `Authorization = "Bearer $($tokens.access_token)"` from its respective token response. Keep tokens out of saved examples/logs. These examples separate operator administration from provider submission in preparation for AUTH-05 wallet grants and permission checks.
 
 ## Endpoints
 
@@ -22,7 +24,7 @@ Run `bun run dev` after applying migrations and provisioning local queues. Authe
 POST `/wallets/:walletId/reconciliation` with no body or `{}` and no query parameters. No Idempotency-Key is required or reserved. X-Correlation-Id is optional, validated as for wager submission, and returned in the response. Each call reads a fresh snapshot; it never repairs financial state.
 
 ```powershell
-Invoke-RestMethod -Method Post -Uri "http://localhost:3000/wallets/$($wallet.id)/reconciliation"
+Invoke-RestMethod -Method Post -Uri "http://localhost:3000/wallets/$($wallet.id)/reconciliation" -Headers $operatorHeaders
 ```
 
 ```json
@@ -48,9 +50,9 @@ The body contains only business fields from [PROCESSING_CONTRACT.md](PROCESSING_
 
 ```powershell
 $walletBody = @{ playerId = [guid]::NewGuid().ToString(); initialBalance = @{ amount = '100.00'; currency = 'BRL' } } | ConvertTo-Json
-$wallet = Invoke-RestMethod -Method Post -Uri http://localhost:3000/wallets -ContentType application/json -Body $walletBody
+$wallet = Invoke-RestMethod -Method Post -Uri http://localhost:3000/wallets -Headers $operatorHeaders -ContentType application/json -Body $walletBody
 $externalId = [guid]::NewGuid().ToString()
-$headers = @{ 'Idempotency-Key' = "provider-a:$externalId"; 'X-Correlation-Id' = [guid]::NewGuid().ToString() }
+$headers = @{ Authorization = $providerHeaders.Authorization; 'Idempotency-Key' = "provider-a:$externalId"; 'X-Correlation-Id' = [guid]::NewGuid().ToString() }
 $body = @{
   providerId = 'provider-a'; externalTransactionId = $externalId
   walletId = $wallet.id; playerId = $wallet.playerId
@@ -60,9 +62,9 @@ $body = @{
 $result = Invoke-RestMethod -Method Post -Uri http://localhost:3000/wagering/transactions -Headers $headers -ContentType application/json -Body $body
 # Exact retry: same transaction ID and original 80.00 balance; idempotentReplay becomes true.
 Invoke-RestMethod -Method Post -Uri http://localhost:3000/wagering/transactions -Headers $headers -ContentType application/json -Body $body
-Invoke-RestMethod -Uri "http://localhost:3000/wagering/transactions/$($result.transactionId)"
+Invoke-RestMethod -Uri "http://localhost:3000/wagering/transactions/$($result.transactionId)" -Headers $providerHeaders
 $encodedExternal = [uri]::EscapeDataString($externalId)
-Invoke-RestMethod -Uri "http://localhost:3000/providers/provider-a/wagering/transactions/$encodedExternal"
+Invoke-RestMethod -Uri "http://localhost:3000/providers/provider-a/wagering/transactions/$encodedExternal" -Headers $providerHeaders
 ```
 
 Submission returns transactionId, status, balance, and idempotentReplay, with failureCode for a terminal rejection/failure. Exact retries retain the original terminal balance even after other wallet activity. Repeating a pending operation returns its saved pending outcome without rescheduling; reference continuation is performed by the running reference worker.

@@ -1,6 +1,6 @@
 # Local Keycloak infrastructure (AUTH-02)
 
-AUTH-02 supplies persistent local identity infrastructure. [AUTH-03 now provisions the wagering realm and application identities](KEYCLOAK_REALM.md) with `bun run auth:setup`; API token validation begins in AUTH-04. The current wagering API still accepts requests without a token. The existing stress throughput findings remain open.
+AUTH-02 supplies persistent local identity infrastructure. [AUTH-03 provisions application identities](KEYCLOAK_REALM.md) with `bun run auth:setup`, and [AUTH-04 validates API access tokens](JWT_AUTHENTICATION.md). Business/metrics endpoints require authentication; resource/permission enforcement remains AUTH-05. The existing stress throughput findings remain open.
 
 ## Start and inspect
 
@@ -20,10 +20,10 @@ Docker Desktop must use Linux containers. These commands now start PostgreSQL, L
 | `KEYCLOAK_DB_PASSWORD` | `keycloak-local`; dedicated PostgreSQL login |
 | `KEYCLOAK_PORT` | `8080`; host port, published on loopback only |
 | `KEYCLOAK_PUBLIC_URL` | `http://localhost:8080`; canonical advertised URL |
-| Future `AUTH_ISSUER` | `http://localhost:8080/realms/wagering` |
-| Future `AUTH_AUDIENCE` | `wagering-api` |
-| Future host `AUTH_JWKS_URI` | `http://localhost:8080/realms/wagering/protocol/openid-connect/certs` |
-| Future container `AUTH_JWKS_URI` | `http://keycloak:8080/realms/wagering/protocol/openid-connect/certs` |
+| `AUTH_ISSUER` | `http://localhost:8080/realms/wagering` |
+| `AUTH_AUDIENCE` | `wagering-api` |
+| Host `AUTH_JWKS_URI` | `http://localhost:8080/realms/wagering/protocol/openid-connect/certs` |
+| Container `AUTH_JWKS_URI` | `http://keycloak:8080/realms/wagering/protocol/openid-connect/certs` |
 
 The pinned image is Keycloak **26.8.2**, digest `sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3`. It runs in development mode, limited to 1 GiB of container memory and a 1–5 connection database pool. These HTTP/default-credential settings are for local development only. Management port 9000 is not published; the internal readiness check uses `/health/ready`, with metrics enabled to include database health. See the official [container](https://www.keycloak.org/server/containers), [database](https://www.keycloak.org/server/db), [hostname](https://www.keycloak.org/server/hostname) and [health](https://www.keycloak.org/observability/health) guides.
 
@@ -50,7 +50,7 @@ Changing the bootstrap-admin environment password does **not** update an adminis
 
 Keycloak advertises its full configured public URL even when reached through the Docker service hostname. Host and container validators must compare the same issuer string; never change the expected issuer to `http://keycloak:8080` merely because validation runs in a container.
 
-Inside a container, `localhost` identifies that container, so key fetching uses the explicit internal JWKS URL above. The public issuer remains unchanged. Compose supplies the future application issuer/audience/internal-JWKS environment values; `.env.example` supplies the host equivalents. These variables are reserved until AUTH-04 and currently do not turn on authentication. Do not follow the advertised localhost JWKS endpoint from a container or rewrite a token's issuer.
+Inside a container, `localhost` identifies that container, so key fetching uses the explicit internal JWKS URL above. The public issuer remains unchanged. Compose supplies the application issuer/audience/internal-JWKS values; `.env.example` supplies host equivalents. AUTH-04 consumes them without an authentication-disable flag. Do not follow the advertised localhost JWKS endpoint from a container or rewrite a token's issuer.
 
 If changing the host port, set `KEYCLOAK_PORT` and `KEYCLOAK_PUBLIC_URL` together, update the host AUTH issuer/JWKS variables consistently, and recreate Keycloak. No hosts-file changes are required with the defaults.
 

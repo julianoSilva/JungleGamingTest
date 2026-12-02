@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { fetch } from '../auth/financial-client';
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
 import { ReceiveMessageCommand, SendMessageCommand, SQSClient } from '@aws-sdk/client-sqs';
 import type { MikroORM } from '@mikro-orm/postgresql';

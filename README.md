@@ -2,7 +2,7 @@
 
 A local, self-contained wagering backend using Bun, NestJS, PostgreSQL, MikroORM and SQS through LocalStack. The [original challenge](CHALLENGE.md) is preserved for reference.
 
-HTTP and SQS share atomic financial processing, wallet row locks and durable idempotency. The worker consumes queued requests, resumes pending references and publishes committed outbox events. Read-only reconciliation, structured logs and API/worker metrics are implemented. The local MVP is complete and verified; see [final sign-off](docs/MVP_SIGNOFF.md) for the tested revision, results and accepted limits. The Keycloak phase has the [access contract](docs/AUTHORIZATION_CONTRACT.md), [local infrastructure](docs/KEYCLOAK_LOCAL.md), and [AUTH-03 realm/clients and token commands](docs/KEYCLOAK_REALM.md). The wagering API does not enforce authentication yet. Full-scale stress throughput findings remain tracked separately in [TASKS.md](TASKS.md).
+HTTP and SQS share atomic financial processing, wallet row locks and durable idempotency. The worker consumes queued requests, resumes pending references and publishes committed outbox events. Read-only reconciliation, structured logs and API/worker metrics are implemented. The local MVP is complete and verified; see [final sign-off](docs/MVP_SIGNOFF.md) for the tested revision, results and accepted limits. Keycloak [realm/client provisioning](docs/KEYCLOAK_REALM.md) and [AUTH-04 JWT authentication](docs/JWT_AUTHENTICATION.md) are implemented. API routes require access tokens except public health; permission and provider/wallet enforcement follows in AUTH-05. Full-scale stress throughput findings remain tracked separately in [TASKS.md](TASKS.md).
 
 ## Quick start: isolated demonstration
 
@@ -54,7 +54,7 @@ Setup applies migrations and provisions input, DLQ and integration-event queues 
 | GET /health/ready | PostgreSQL and all three queues reachable |
 | GET /metrics | API process observations and snapshot-consistent database gauges |
 
-The host API defaults to http://localhost:3000. Worker metrics have a separate listener; discover a Compose replica with `docker compose port --index 1 worker 3001`. All endpoints currently require no token. Provider/wallet/reference consistency is validated independently of the deferred [authentication boundary](docs/AUTHENTICATION_BOUNDARY.md).
+The host API defaults to http://localhost:3000. Wallet, wagering and API metrics routes require `Authorization: Bearer <access_token>`; only the two health endpoints are public. Obtain tokens using `bun run auth:token provider-a`, `bun run auth:token wagering-monitor`, or the operator PKCE command `bun run auth:login`. See [JWT configuration and cache/outage behavior](docs/JWT_AUTHENTICATION.md). Worker metrics retain a separate private-network listener; discover a Compose replica with `docker compose port --index 1 worker 3001`. Operation/provider/wallet authorization is the next AUTH-05 step.
 
 Money inputs are decimal strings in BRL; outputs always have two decimal places. Exact wager retries return their saved result/historical balance, not the current wallet balance. Malformed requests/conflicting identities are distinct from durable business rejections. Pending references resume asynchronously. Outbox publication is at least once to wager-events.fifo; consumers need durable eventId deduplication. See [HTTP examples and status codes](docs/HTTP_API.md) and the [processing contract](docs/PROCESSING_CONTRACT.md).
 
@@ -67,6 +67,7 @@ Money inputs are decimal strings in BRL; outputs always have two decimal places.
 | `bun run test:runtime` | Isolated Docker multi-instance/crash/signal acceptance |
 | `bun run test:auth:infra` | Isolated Keycloak fresh setup, issuer/network, database isolation and restart/recreation persistence checks |
 | `bun run test:auth:realm` | Isolated realm provisioning, signed scoped tokens, real operator PKCE login, grant denials and configuration-update/restart checks |
+| `bun run test:auth:http` | Actual API guard with real Keycloak tokens, zero-effect denials and warm/cold signing-key outage recovery |
 | `bun run test:stress` | On-demand quick stress profile: 29 isolated Docker scenarios |
 | `bun run test:stress --profile full` | All 36 stress scenarios, including crashes/outages and a ten-minute soak |
 | `bun run test:load` | Sustained mixed HTTP/SQS workload with performance/resource reports |

@@ -1,7 +1,7 @@
 export const realmName = 'wagering';
 export const apiClient = 'wagering-api';
 export const managedBy = 'wagering-local-auth-v1';
-export const permissions = ['transactions:submit', 'transactions:read', 'wallets:read', 'wallets:create', 'wallets:ledger:read', 'wallets:reconcile', 'metrics:read'] as const;
+export { permissions } from '../../src/modules/auth/application/principal';
 export const applicationRoles: Record<string, string[]> = {
   provider: ['transactions:submit', 'transactions:read', 'wallets:read'],
   'operator-viewer': ['transactions:read', 'wallets:read', 'wallets:ledger:read'],
@@ -28,7 +28,7 @@ export function clients(c: RealmCredentials) {
   validateCredentials(c);
   const common = { enabled: true, protocol: 'openid-connect', fullScopeAllowed: false, directAccessGrantsEnabled: false,
     implicitFlowEnabled: false, standardFlowEnabled: false, serviceAccountsEnabled: false, publicClient: false,
-    defaultClientScopes: ['roles'], optionalClientScopes: [], redirectUris: [] as string[], webOrigins: [] as string[],
+    defaultClientScopes: ['basic', 'roles'], optionalClientScopes: [], redirectUris: [] as string[], webOrigins: [] as string[],
     attributes: { 'wagering.managed-by': managedBy },
   };
   const audience = { name: 'wagering-api-audience', protocol: 'openid-connect', protocolMapper: 'oidc-audience-mapper', consentRequired: false,

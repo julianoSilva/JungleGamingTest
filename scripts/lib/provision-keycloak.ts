@@ -15,6 +15,7 @@ export async function provisionKeycloak(admin: KeycloakAdmin, credentials: Realm
     accessTokenLifespan: 300, ssoSessionIdleTimeout: 1800, ssoSessionMaxLifespan: 36000, bruteForceProtected: true,
     defaultSignatureAlgorithm: 'RS256', attributes: { ...current?.attributes, 'wagering.managed-by': managedBy } };
   await admin.request(current ? root : '', current ? 'PUT' : 'POST', realm);
+  const realmScopes = await admin.request<{ id: string; name: string }[]>(`${root}/client-scopes`);
   const configured = clients(credentials); const clientIds = new Map<string, string>();
   for (const desired of configured) {
     const existing = (await admin.request<Client[]>(`${root}/clients?clientId=${encodeURIComponent(desired.clientId)}`)).find(c => c.clientId === desired.clientId);
@@ -23,6 +24,17 @@ export async function provisionKeycloak(admin: KeycloakAdmin, credentials: Realm
     await admin.request(existing ? `${root}/clients/${existing.id}` : `${root}/clients`, existing ? 'PUT' : 'POST', settings);
     const id = existing?.id ?? (await admin.request<Client[]>(`${root}/clients?clientId=${desired.clientId}`))[0]!.id;
     clientIds.set(desired.clientId, id);
+    // Client PUT does not reconcile assigned scopes. Update scope membership explicitly.
+    for (const [kind, wanted] of [['default-client-scopes', desired.defaultClientScopes], ['optional-client-scopes', desired.optionalClientScopes]] as const) {
+      const wantedNames: readonly string[] = wanted;
+      const assigned = await admin.request<{ id: string; name: string }[]>(`${root}/clients/${id}/${kind}`);
+      for (const scope of assigned.filter(scope => !wantedNames.includes(scope.name))) await admin.request(`${root}/clients/${id}/${kind}/${scope.id}`, 'DELETE');
+      for (const name of wanted) {
+        const scope = realmScopes.find(scope => scope.name === name);
+        if (!scope) throw new Error('Required built-in client scope is missing');
+        if (!assigned.some(existing => existing.id === scope.id)) await admin.request(`${root}/clients/${id}/${kind}/${scope.id}`, 'PUT');
+      }
+    }
     const mappers = await admin.request<{ id: string }[]>(`${root}/clients/${id}/protocol-mappers/models`);
     for (const mapper of mappers) await admin.request(`${root}/clients/${id}/protocol-mappers/models/${mapper.id}`, 'DELETE');
     for (const mapper of protocolMappers) await admin.request(`${root}/clients/${id}/protocol-mappers/models`, 'POST', mapper);

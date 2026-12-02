@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from 'bun:test';
+import { fetch } from '../auth/financial-client';
 import { GetQueueUrlCommand, SendMessageCommand } from '@aws-sdk/client-sqs';
 import { createSqsClient } from '../../src/shared/infrastructure/messaging/sqs-client';
 import { loadEnvironment } from '../../src/config/environment';

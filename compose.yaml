@@ -84,6 +84,7 @@ services:
       AUTH_ISSUER: ${KEYCLOAK_PUBLIC_URL:-http://localhost:8080}/realms/wagering
       AUTH_AUDIENCE: wagering-api
       AUTH_JWKS_URI: http://keycloak:8080/realms/wagering/protocol/openid-connect/certs
+      AUTH_PROVIDER_CLIENTS:
     depends_on:
       postgres:
         condition: service_healthy

@@ -2,6 +2,7 @@ import { Controller, Get, Injectable, Module, ServiceUnavailableException } from
 import { GetQueueUrlCommand, SQSClient } from '@aws-sdk/client-sqs';
 import { Pool } from 'pg';
 import { loadEnvironment } from '../config/environment';
+import { PublicEndpoint } from '../modules/auth/interfaces/authentication-guard';
 import { logger, safeErrorCode } from '../shared/infrastructure/observability/logger';
 
 @Injectable()
@@ -53,9 +54,11 @@ class HealthController {
   constructor(private readonly readiness: ReadinessService) {}
 
   @Get('live')
+  @PublicEndpoint()
   live() { return { status: 'alive' }; }
 
   @Get('ready')
+  @PublicEndpoint()
   ready() { return this.readiness.check(); }
 }
 

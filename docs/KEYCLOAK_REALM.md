@@ -1,6 +1,6 @@
 # Local realm and clients (AUTH-03)
 
-AUTH-03 provisions the `wagering` realm and issues access tokens for the [AUTH-01 contract](AUTHORIZATION_CONTRACT.md). The API does not validate or enforce these tokens yet: HTTP token validation is AUTH-04 and resource authorization is AUTH-05. No financial-domain code, wallet grants or SQS admission behavior changes in this step.
+AUTH-03 provisions the `wagering` realm and issues tokens for the [AUTH-01 contract](AUTHORIZATION_CONTRACT.md). [AUTH-04 now validates access tokens](JWT_AUTHENTICATION.md); resource authorization remains AUTH-05. Realm provisioning itself changes no financial-domain behavior, wallet grants or SQS admission behavior.
 
 ## Fresh setup and configuration updates
 
@@ -46,7 +46,7 @@ Access tokens use issuer `http://localhost:8080/realms/wagering` with the defaul
 - Operator manager: viewer permissions plus `wallets:create`, `wallets:reconcile`.
 - Monitor: `metrics:read` only.
 
-Every calling client has full role scope disabled and explicit scope mappings for its own application roles. The manager role explicitly includes the viewer role. API roles are not Keycloak administration roles; new users receive none of these application roles automatically. Registration, implicit flow and direct password grants are disabled for application clients. Provider/monitor clients cannot use the interactive flow; the operator client cannot use client credentials.
+Every calling client has full role scope disabled and explicit scope mappings for its own application roles. Default client scopes are `basic` (required operator access-token subject) and `roles`; optional scopes are removed from managed clients. Setup reconciles these memberships explicitly because updating the client representation alone does not update existing scope assignments. Rerun setup and reacquire operator tokens when updating an earlier AUTH-03 environment. The manager explicitly includes the viewer role. API roles are not Keycloak administration roles; new users receive none automatically. Registration, implicit flow and direct password grants are disabled for application clients. Provider/monitor clients cannot use the interactive flow; the operator client cannot use client credentials.
 
 Administrator-controlled client protocol mappers add `caller_type` (`provider`, `operator`, `monitor`) and, on provider clients only, `provider_id`. Provider IDs are fixed per client. Request parameters and user-editable attributes are not used as identity or permission sources. Only access tokens receive these identity mappings and the API audience; an operator ID token targets `wagering-operator` and is not an API credential. The later JWT adapter must also validate authorized client/caller associations, not only read these claims.
 
@@ -69,7 +69,7 @@ $tokens = bun scripts/auth-login.ts | ConvertFrom-Json
 
 Open the URL printed to the terminal, sign in on Keycloak's hosted page as the chosen operator, and let the browser return to the exact local callback. The CLI exchanges the authorization code using S256 PKCE; it does not collect the operator password. Keep the callback listener's terminal running until completion. `bun run auth:token provider-a` and `bun run auth:login` are equivalent commands. Output is a token response (including any refresh/ID token issued), so do not log, commit or paste it into reports.
 
-Future authenticated API callers will send `$tokens.access_token` as `Authorization: Bearer ...`. At AUTH-03 this header is not enforced by the wagering API. Do not mistake successful calls for authorization validation. Provider wallet grants and cross-provider access denials arrive in AUTH-05/07.
+API callers must send `$tokens.access_token` as `Authorization: Bearer ...`. AUTH-04 enforces authentication, with public health routes. Do not mistake successful authenticated calls for completed authorization: provider wallet grants, endpoint permissions and cross-provider resource denials arrive in AUTH-05/07.
 
 ## Verification and references
 

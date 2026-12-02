@@ -26,6 +26,7 @@
     "infra:logs": "docker compose logs --tail 100 postgres localstack keycloak-db-setup keycloak",
     "test:auth:infra": "bun scripts/test-auth-infra.ts",
     "test:auth:realm": "bun scripts/test-auth-realm.ts",
+    "test:auth:http": "bun scripts/test-auth-http.ts",
     "auth:setup": "bun scripts/auth-setup.ts",
     "auth:token": "bun scripts/auth-token.ts",
     "auth:login": "bun scripts/auth-login.ts",
@@ -40,6 +41,7 @@
     "@nestjs/platform-express": "^11.0.0",
     "@prometheus-io/client": "^0.16.1",
     "decimal.js": "^10.6.0",
+    "jose": "^6.2.19",
     "pg": "^8.16.0",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.0"

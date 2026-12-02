@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { fetch } from '../auth/financial-client';
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { NestFactory } from '@nestjs/core';
 import type { INestApplication } from '@nestjs/common';

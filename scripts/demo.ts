@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { fixtureFetch as fetch } from '../tests/auth/signed-fixture';
 import { createHash } from 'node:crypto';
 import { mkdir, readdir } from 'node:fs/promises';
 import { Client } from 'pg';
@@ -99,12 +100,16 @@ async function runDemo() {
       assert.ok(expected.length > 0);
       await cli('scripts/migrate.ts', 'up'); const first = await migrations();
       assert.deepEqual(first.map(row => row.name), expected);
+      const schema = async () => (await docker.command(['exec', (await docker.ids('postgres'))[0]!, 'pg_dump', '-U', 'wagering', '-d', 'wagering', '--schema-only', '--schema=wagering', '--no-owner', '--no-privileges']))
+        .split('\n').filter(line => !/^\\(?:un)?restrict\b/.test(line)).join('\n');
+      const originalSchema = await schema();
       await cli('scripts/migrate.ts', 'up'); assert.deepEqual(await migrations(), first);
       await cli('scripts/migrate.ts', 'down'); assert.deepEqual((await migrations()).map(row => row.name), expected.slice(0, -1));
-      assert.equal((await sql!.query("SELECT to_regclass('wagering.wallets') AS table_name")).rows[0].table_name, null);
+      assert.notEqual(await schema(), originalSchema, 'Latest rollback must change the actual financial schema');
       await cli('scripts/migrate.ts', 'up'); const restored = await migrations();
       assert.deepEqual(restored.map(row => row.name), expected);
       assert.deepEqual(restored.slice(0, -1), first.slice(0, -1));
+      assert.equal(await schema(), originalSchema, 'Latest migration reapplication must restore the actual financial schema');
       assert.equal((await sql!.query('SELECT count(*) FROM wagering.wallets')).rows[0].count, '0');
       return { applied: expected, repeatedUpPreservedMetadata: true, latestDownUpRestoredSchema: true };
     });

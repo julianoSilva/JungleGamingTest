@@ -11,6 +11,7 @@ export async function signedClaims(base: string, token: string, client: string, 
   const jwk = (await response.json() as { keys: (JsonWebKeyInput['key'] & { kid: string })[] }).keys.find(key => key.kid === header.kid); assert.ok(jwk);
   assert.ok(verify('RSA-SHA256', Buffer.from(`${pieces[0]}.${pieces[1]}`), createPublicKey({ key: jwk, format: 'jwk' }), Buffer.from(pieces[2]!, 'base64url')));
   const claims = JSON.parse(Buffer.from(pieces[1]!, 'base64url').toString());
+  assert.ok(typeof claims.sub === 'string' && claims.sub.length > 0);
   assert.equal(claims.iss, 'http://localhost:8080/realms/wagering'); assert.equal(claims.azp, client);
   assert.ok((Array.isArray(claims.aud) ? claims.aud : [claims.aud]).includes('wagering-api'));
   assert.equal(claims.caller_type, caller); assert.equal(claims.provider_id, provider);

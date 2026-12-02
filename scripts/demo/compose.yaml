@@ -34,10 +34,23 @@ services:
       AWS_ACCESS_KEY_ID: test
       AWS_SECRET_ACCESS_KEY: test
       SQS_ENDPOINT: http://localstack:4566
+      AUTH_ISSUER: http://test-jwks:8081/realms/wagering
+      AUTH_AUDIENCE: wagering-api
+      AUTH_JWKS_URI: http://test-jwks:8081/jwks
     depends_on:
       postgres: { condition: service_healthy }
       localstack: { condition: service_healthy }
     command: ["sh", "-c", "bun scripts/migrate.ts up && bun scripts/setup-queues.ts"]
+  test-jwks:
+    build: *build
+    environment:
+      ACCEPTANCE_PROJECT: ${ACCEPTANCE_PROJECT:?Isolated project required}
+    command: ["bun", "tests/auth/jwks-server.ts"]
+    healthcheck:
+      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:8081/jwks').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
   api:
     build: *build
     environment: *environment
@@ -45,6 +58,7 @@ services:
     ports: ["127.0.0.1::3000"]
     stop_grace_period: 40s
     depends_on:
+      test-jwks: { condition: service_healthy }
       setup: { condition: service_completed_successfully }
   worker:
     build: *build

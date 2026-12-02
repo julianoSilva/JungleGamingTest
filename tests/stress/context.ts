@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { fixtureFetch as fetch } from '../auth/signed-fixture';
 import { DeleteMessageBatchCommand, GetQueueAttributesCommand, GetQueueUrlCommand, ReceiveMessageCommand, SendMessageCommand, SQSClient } from '@aws-sdk/client-sqs';
 import { IsolatedDockerProject } from '../../scripts/lib/isolated-docker-project';
 import { Measurements } from './measurements';

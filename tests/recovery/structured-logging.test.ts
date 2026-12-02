@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { fetch, fixtureAuthorization } from '../auth/financial-client';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import { NestFactory } from '@nestjs/core';
 import type { INestApplication } from '@nestjs/common';
@@ -35,9 +36,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL || !process.env.TEST_SQS_ENDPOINT
     return { providerId: 'logging', externalTransactionId: crypto.randomUUID(), playerId: wallet.playerId, walletId: wallet.id,
       roundId: 'r', gameId: 'g', kind, money: { amount: '20', currency: 'BRL' }, ...(reference ? { referenceExternalTransactionId: reference } : {}) };
   }
-  function submit(body: ReturnType<typeof input>, correlationId: string, key = `private-key-${body.externalTransactionId}`) {
+  async function submit(body: ReturnType<typeof input>, correlationId: string, key = `private-key-${body.externalTransactionId}`) {
     return fetch(`${base}/wagering/transactions`, { method: 'POST', headers: { 'Content-Type': 'application/json',
-      'X-Correlation-Id': correlationId, 'Idempotency-Key': key, Authorization: 'Bearer private-token' }, body: JSON.stringify(body) });
+      'X-Correlation-Id': correlationId, 'Idempotency-Key': key, Authorization: await fixtureAuthorization() }, body: JSON.stringify(body) });
   }
   const logs = (event: string, transactionId?: string) => records.filter(record => record.event === event && (!transactionId || record.transactionId === transactionId));
   test('concurrent HTTP scopes preserve correlation and replay is distinct from a committed financial outcome', async () => {
@@ -52,7 +53,7 @@ describe.skipIf(!process.env.TEST_DATABASE_URL || !process.env.TEST_SQS_ENDPOINT
     ]);
     await submit(requests[0]!, 'replay-context'); expect(logs('wager_replayed', results[0]!.transactionId)).toHaveLength(1);
     expect(logs('wager_committed')).toHaveLength(12);
-    const serialized = JSON.stringify(records); expect(serialized).not.toContain('private-key'); expect(serialized).not.toContain('private-token');
+    const serialized = JSON.stringify(records); expect(serialized).not.toContain('private-key'); expect(serialized).not.toContain((await fixtureAuthorization()).slice('Bearer '.length));
     expect(serialized).not.toContain(wallet.playerId); expect(serialized).not.toContain('balance'); expect(serialized).not.toContain('payload');
   });
   test('deferred commit failure never logs committed success and exposes only safe failure codes', async () => {

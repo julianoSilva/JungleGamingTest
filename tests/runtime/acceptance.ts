@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { fixtureFetch as fetch } from '../auth/signed-fixture';
 import { mkdir } from 'node:fs/promises';
 import { Client } from 'pg';
 import { DeleteMessageCommand, GetQueueUrlCommand, ReceiveMessageCommand, SendMessageCommand, SQSClient } from '@aws-sdk/client-sqs';

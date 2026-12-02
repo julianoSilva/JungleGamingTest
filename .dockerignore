@@ -6,4 +6,5 @@ dist
 .runtime-acceptance
 .demo
 .stress
+.auth-infra
 *.log

@@ -1,8 +1,8 @@
 # On-demand stress and load testing
 
-This second suite complements the component tests and ten runtime acceptance scenarios. It exercises all 36 proposed functional/concurrency/recovery scenarios through the actual production API/worker entry points with real PostgreSQL and LocalStack. Authentication remains deferred.
+This second suite complements the component tests and ten runtime acceptance scenarios. It exercises the proposed functional/concurrency/recovery scenarios through actual production API/worker entry points with real PostgreSQL and LocalStack. AUTH-04 fixtures now send signed tokens through the normal global authentication guard.
 
-When authentication is introduced, update these fixtures to obtain valid local IdP tokens and test permissions; do not bypass application guards to preserve this suite.
+Disposable stacks include a private JWKS fixture service and explicit fixture issuer. Real Keycloak HTTP validation is checked separately by `test:auth:http`. AUTH-05/07 must adapt permissions/provider-wallet grants and extend real-identity isolation coverage. See [JWT_AUTHENTICATION.md](JWT_AUTHENTICATION.md).
 
 ## Commands
 

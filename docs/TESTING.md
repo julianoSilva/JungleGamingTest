@@ -12,6 +12,7 @@ Run commands from the repository root after `bun install --frozen-lockfile` usin
 | `bun run test:runtime` | Ten production-entry-point container acceptance scenarios; three APIs and three workers | Docker Desktop/Linux containers; no TEST_* settings; isolated services created and removed automatically |
 | `bun run test:auth:infra` | Fresh Keycloak/PostgreSQL setup, restricted database login, host/container issuer, setup rerun and restart/recreation persistence | Docker/Linux containers; isolated fresh services; see [KEYCLOAK_LOCAL.md](KEYCLOAK_LOCAL.md) |
 | `bun run test:auth:realm` | Fresh realm/client provisioning; signed provider/monitor/operator claims; hosted S256 login; denied flows; configuration drift/secret/password updates; restart persistence | Docker/Linux containers; fresh isolated services; see [KEYCLOAK_REALM.md](KEYCLOAK_REALM.md) |
+| `bun run test:auth:http` | Actual AppModule with real Keycloak access/ID/tampered tokens, anonymous-route denial, zero-effect checks, public health and warm/cold JWKS outage/recovery | Docker/Linux containers; fresh isolated Keycloak/PostgreSQL; see [JWT_AUTHENTICATION.md](JWT_AUTHENTICATION.md) |
 | `bun run test:stress` | Quick stress profile; full profile adds all 36 scenarios | Docker/Linux containers; isolated services; see [STRESS_TESTING.md](STRESS_TESTING.md) |
 | `bun run test:load` | Timed mixed HTTP/SQS load with faults, oracle checks and resource/metric reports | Docker/Linux containers; default ten-minute workload; independent of test:system |
 | `bun run demo` | Fresh migration/queue CLI lifecycle, wager/reference/replay/restart/publication/reconciliation demonstration | Docker Desktop/Linux containers; no TEST_* settings; fresh services removed afterward; see [LOCAL_DEMO.md](LOCAL_DEMO.md) |
@@ -28,13 +29,13 @@ The historical test:sqs name covers the entire tests/recovery directory, not jus
 | Item | Observed result |
 | --- | --- |
 | Date | 2026-12-02 |
-| Code revision | Working tree on `9de0ba5`, including 503 diagnostics and outbox index migration 0003; original MVP acceptance remains in [MVP_SIGNOFF.md](MVP_SIGNOFF.md) |
+| Code revision | AUTH-04 working tree on `ed15cc9`; original MVP acceptance remains in [MVP_SIGNOFF.md](MVP_SIGNOFF.md) |
 | Command | `bun run test:system` with both local TEST_* settings |
 | Runtime | Bun 1.4.5 on Windows x64; real local PostgreSQL/LocalStack |
 | Type checking | Passed |
-| Tests | 418 passed, 0 failed, no service-dependent skips; 27 test files |
-| Duration | 115.03 seconds for the test runner, excluding preflight/type checking |
-| Additional complete-run checks | Earlier runtime 10/10 and demo passed. Optimized claim plans passed, but the full-default ST-36 retest still timed out with 149802 events pending; see [outbox findings](OUTBOX_OPTIMIZATION.md) and [original full-scale findings](STRESS_TESTING.md#full-scale-run-on-2026-12-02) |
+| Tests | 463 passed, 0 failed, no service-dependent skips; 30 test files |
+| Duration | 113.50 seconds for the test runner, excluding preflight/type checking |
+| Additional checks | Real Keycloak HTTP authentication 6/6; runtime 10/10; demo and selected quick stress ST-01/06/34 passed with signed tokens. Full-default ST-36 was not rerun and its remaining 149802-event optimization finding stays open; see [outbox findings](OUTBOX_OPTIMIZATION.md) |
 
 This is a recorded run, not a permanently fixed test-count requirement. Additions change the baseline; concurrent polling can change assertion totals and execution time without changing the number of test cases.
 
@@ -101,6 +102,8 @@ Each row links to the actual executable test file. Use this catalog to locate ch
 | [system-test-command.test.ts](../tests/unit/system-test-command.test.ts) | System command rejects missing/malformed settings and remote broker endpoints before starting verification |
 | [runtime-project.test.ts](../tests/unit/runtime-project.test.ts) | Acceptance/demo/stress project names, scoped cleanup and refusal to clean another project's resources |
 | [stress-command.test.ts](../tests/unit/stress-command.test.ts) | Profiles/scenario selection and invalid arguments, bounded scheduler failure drain, latency percentiles and bounded sampling |
+| [keycloak-provisioning-boundary.test.ts](../tests/unit/keycloak-provisioning-boundary.test.ts) | Local-only administrator targets, exact loopback callbacks and state rejection before code exchange |
+| [jwt-authenticator.test.ts](../tests/unit/jwt-authenticator.test.ts) | Signature/issuer/audience/time/caller rejection, frozen principal, fixed JWKS source, cache outage/expiry, overlapping key rotation and unsafe configuration |
 
 Decision-store fakes in unit tests inspect business decisions; they do not claim PostgreSQL locking, persistence, commit, or broker correctness.
 
@@ -109,6 +112,7 @@ Decision-store fakes in unit tests inspect business decisions; they do not claim
 | File | What to check |
 | --- | --- |
 | [schema.test.ts](../tests/integration/schema.test.ts) | Exact storage, wallet uniqueness/versioning, immutable ledger/terminal outcomes, deferred financial/reference constraints, inbox identity, mappings and migration rollback/reapply |
+| [authentication.test.ts](../tests/integration/authentication.test.ts) | Default guard on every business/metrics route; public health without JWKS; valid cached access, duplicate/malformed credentials, correlation/challenge responses and no-effect anonymous denial |
 | [outbox-claim-plan.test.ts](../tests/integration/outbox-claim-plan.test.ts) | Actual claim EXPLAIN ANALYZE on 100000 pending events, ordered index use without sort/full scan, migration rollback/reapply and rolled-back claim writes; no machine-dependent timing threshold |
 | [wallet-http.test.ts](../tests/integration/wallet-http.test.ts) | Funded/zero opening, duplicate creation races, validation, lookup, exact timestamp/cursor pagination, atomic creation failure and sanitized errors |
 | [wager-http.test.ts](../tests/integration/wager-http.test.ts) | Submission and both lookup routes, all operation kinds, response/status contracts, headers/parser validation, conflict/replay/concurrency behavior and safe storage failures |
@@ -196,4 +200,4 @@ Outbox delivery is at least once. One test deliberately changes only transport d
 
 Run targeted suites using `bun run test:integration`, `bun run test:concurrency`, or `bun run test:sqs` with the same environment settings. Targeted crash tests have bounded checkpoints and timeouts. The full suite also retains earlier migration rollback/reapply and three-process acceptance coverage.
 
-These tests establish application correctness against local services. They do not establish production throughput, cloud IAM enforcement, Keycloak authentication, or complete actual-container signal behavior. Broader delivery acceptance remains MVP-12. Add new suites to this catalog and update the verification record when the baseline changes; avoid duplicating every parameterized assertion in documentation.
+The system suite now includes JWT/HTTP-boundary validation; the separate `test:auth:http` checks real Keycloak tokens against AppModule, and runtime acceptance checks actual-container behavior. These results do not establish production throughput, cloud IAM policy enforcement or complete provider/resource authorization (AUTH-05/07). Add new suites to the catalog and update the verification record as the baseline changes.

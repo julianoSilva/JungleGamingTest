@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { fetch, fixtureAuthorization } from '../auth/financial-client';
 import { afterAll, afterEach, beforeAll, describe, expect, test } from 'bun:test';
 import { request as httpRequest } from 'node:http';
 import { NestFactory } from '@nestjs/core';
@@ -164,8 +165,9 @@ describe.skipIf(!process.env.TEST_DATABASE_URL)('Wager HTTP API with PostgreSQL'
     expect(missing.status).toBe(400); expect(await missing.json()).toHaveProperty('code', 'INVALID_INPUT');
     for (const duplicate of ['Idempotency-Key', 'X-Correlation-Id']) {
       const body = JSON.stringify(bet);
+      const authorization = await fixtureAuthorization();
       const response = await new Promise<{ status: number; body: string }>((resolve, reject) => {
-        const headers = ['Host', new URL(base).host, 'Content-Type', 'application/json', 'Content-Length', String(Buffer.byteLength(body)),
+        const headers = ['Host', new URL(base).host, 'Authorization', authorization, 'Content-Type', 'application/json', 'Content-Length', String(Buffer.byteLength(body)),
           'Idempotency-Key', 'first-key', ...(duplicate === 'Idempotency-Key' ? ['Idempotency-Key', 'second-key'] : ['X-Correlation-Id', 'first', 'X-Correlation-Id', 'second'])];
         const request = httpRequest(new URL('/wagering/transactions', base), { method: 'POST', headers }, (response) => {
           let text = ''; response.setEncoding('utf8'); response.on('data', (part) => { text += part; });
