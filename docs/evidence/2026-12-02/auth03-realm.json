@@ -1,0 +1,144 @@
+{
+  "project": "wager-acceptance-a2f01bed374f",
+  "startedAt": "2026-12-02T13:45:42.231Z",
+  "checks": [
+    "unmanaged existing realm is refused before provisioning",
+    "fresh realm, five clients, permission/composite roles and local accounts provisioned",
+    "wagering discovery advertises canonical issuer",
+    "provider A/B and monitor tokens have valid signatures, audience, expiry and exact isolated roles/identity",
+    "token request parameters cannot impersonate another provider or caller type",
+    "viewer and manager obtain exact roles through real hosted Authorization Code/S256 login; state/reuse and ID-token audience checked",
+    "wrong secrets, privilege scopes, missing PKCE, operator client credentials and password grants rejected; implicit flow disabled",
+    "provisioning rerun preserves client IDs/passwords while repairing identity-claim drift and unauthorized managed-role assignments",
+    "configured service secret updates invalidate the old client secret",
+    "explicit local password reset restores configured development password",
+    "configured service/operator identities and signing-key-backed tokens survive Keycloak container recreation"
+  ],
+  "tokenSummaries": [
+    {
+      "client": "provider-a",
+      "callerType": "provider",
+      "providerId": "provider-a",
+      "audience": "wagering-api",
+      "permissions": [
+        "transactions:read",
+        "transactions:submit",
+        "wallets:read"
+      ],
+      "signatureVerified": true
+    },
+    {
+      "client": "provider-b",
+      "callerType": "provider",
+      "providerId": "provider-b",
+      "audience": "wagering-api",
+      "permissions": [
+        "transactions:read",
+        "transactions:submit",
+        "wallets:read"
+      ],
+      "signatureVerified": true
+    },
+    {
+      "client": "wagering-monitor",
+      "callerType": "monitor",
+      "audience": "wagering-api",
+      "permissions": [
+        "metrics:read"
+      ],
+      "signatureVerified": true
+    },
+    {
+      "client": "wagering-operator",
+      "callerType": "operator",
+      "audience": "wagering-api",
+      "permissions": [
+        "transactions:read",
+        "wallets:ledger:read",
+        "wallets:read"
+      ],
+      "signatureVerified": true
+    },
+    {
+      "client": "wagering-operator",
+      "callerType": "operator",
+      "audience": "wagering-api",
+      "permissions": [
+        "transactions:read",
+        "wallets:create",
+        "wallets:ledger:read",
+        "wallets:read",
+        "wallets:reconcile"
+      ],
+      "signatureVerified": true
+    }
+  ],
+  "status": "passed",
+  "cleanedUp": true,
+  "finishedAt": "2026-12-02T13:47:11.592Z",
+  "sourceReport": ".auth-infra/wager-acceptance-a2f01bed374f-realm.json",
+  "sourceReportSha256": "5d1d7136a6f1ef34d45aebcf625e429b9e23e52b837edcaeae36e4a2b29ef595",
+  "base": "57916ee plus AUTH-03 working tree",
+  "sourceHashes": [
+    {
+      "path": "infra/keycloak/realm.ts",
+      "sha256": "61269b12519e484477d36539a19f661089296a598cbf02c18191c5d4e549547f"
+    },
+    {
+      "path": "scripts/lib/keycloak-admin.ts",
+      "sha256": "6bd063da60c98fc6d164a758c831a50c316b53400660c45f206cbd441425a011"
+    },
+    {
+      "path": "scripts/lib/keycloak-token.ts",
+      "sha256": "3bd4f0e3bc49fbc8fdc6fc958093c037337350e9be773d01eb3007ab14b14d92"
+    },
+    {
+      "path": "scripts/lib/provision-keycloak.ts",
+      "sha256": "46fc20e3a015f7cfdd498b45472606546e8136164eaed85f69c104d648c3f4d5"
+    },
+    {
+      "path": "scripts/auth-setup.ts",
+      "sha256": "20e1ca4539ed280313fc779f3dcbeecf6bebcdd11ccd8badef93e16900f11aae"
+    },
+    {
+      "path": "scripts/auth-token.ts",
+      "sha256": "b196c1e4fb9991f045ecb29810565eaf1770e80c365861e722bed6f21f375e96"
+    },
+    {
+      "path": "scripts/auth-login.ts",
+      "sha256": "c756f760caaa9e16d6f89bffa37bb222ad31b5074fd714b135c6349a54066cd4"
+    },
+    {
+      "path": "scripts/test-auth-realm.ts",
+      "sha256": "d0a9054f434b40ed69b02612c65dea7f2032d86373cab62d8064d636ce91d0f3"
+    },
+    {
+      "path": "tests/auth/realm-flow.ts",
+      "sha256": "e65d4d1dde99a68d6ba4abfb6ca8fc482cec9436fd1dd9c0d00204870488cfc3"
+    },
+    {
+      "path": "tests/unit/keycloak-provisioning-boundary.test.ts",
+      "sha256": "ca7226b17e2eccb90200c76c85b57649d4182d93471bfd360d94e1dd757eba9c"
+    }
+  ],
+  "regression": {
+    "typecheck": "passed",
+    "unitTests": {
+      "passed": 209,
+      "failed": 0,
+      "files": 11
+    },
+    "systemSuite": "Not rerun; financial processing and HTTP runtime unchanged"
+  },
+  "development": {
+    "realm": "wagering",
+    "issuer": "http://localhost:8080/realms/wagering",
+    "provisioning": "passed",
+    "rerun": "passed"
+  },
+  "limits": [
+    "No tokens, passwords, user subjects or client secrets retained",
+    "Application authentication/authorization not enforced until later AUTH steps",
+    "Real application isolation/outage/key rotation tests remain AUTH-07"
+  ]
+}

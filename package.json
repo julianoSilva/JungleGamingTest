@@ -25,6 +25,10 @@
     "infra:status": "docker compose ps -a",
     "infra:logs": "docker compose logs --tail 100 postgres localstack keycloak-db-setup keycloak",
     "test:auth:infra": "bun scripts/test-auth-infra.ts",
+    "test:auth:realm": "bun scripts/test-auth-realm.ts",
+    "auth:setup": "bun scripts/auth-setup.ts",
+    "auth:token": "bun scripts/auth-token.ts",
+    "auth:login": "bun scripts/auth-login.ts",
     "infra:down": "docker compose down"
   },
   "dependencies": {

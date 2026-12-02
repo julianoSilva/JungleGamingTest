@@ -1,6 +1,6 @@
 # Local Keycloak infrastructure (AUTH-02)
 
-AUTH-02 supplies persistent local identity infrastructure. The dedicated `wagering` realm, API clients/roles and provider/operator accounts are AUTH-03; API token validation begins in AUTH-04. The current wagering API still accepts requests without a token. The existing stress throughput findings remain open.
+AUTH-02 supplies persistent local identity infrastructure. [AUTH-03 now provisions the wagering realm and application identities](KEYCLOAK_REALM.md) with `bun run auth:setup`; API token validation begins in AUTH-04. The current wagering API still accepts requests without a token. The existing stress throughput findings remain open.
 
 ## Start and inspect
 
@@ -54,13 +54,13 @@ Inside a container, `localhost` identifies that container, so key fetching uses 
 
 If changing the host port, set `KEYCLOAK_PORT` and `KEYCLOAK_PUBLIC_URL` together, update the host AUTH issuer/JWKS variables consistently, and recreate Keycloak. No hosts-file changes are required with the defaults.
 
-At AUTH-02 only the bootstrap `master` realm exists. Test discovery now at:
+Infrastructure startup alone creates only the bootstrap `master` realm. Test discovery at:
 
 ```powershell
 Invoke-RestMethod http://localhost:8080/realms/master/.well-known/openid-configuration
 ```
 
-Its issuer is `http://localhost:8080/realms/master`. The future `/realms/wagering` URLs correctly return 404 until AUTH-03 provisions that realm. No provider account, operator login flow or application token is created by this infrastructure step.
+Its issuer is `http://localhost:8080/realms/master`. `/realms/wagering` returns 404 until `bun run auth:setup` provisions it; afterward its issuer is `http://localhost:8080/realms/wagering` with the defaults. Accounts and application tokens are managed by AUTH-03, independently of this infrastructure step.
 
 ## Repeatable verification
 

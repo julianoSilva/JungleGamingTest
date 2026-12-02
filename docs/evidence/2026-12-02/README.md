@@ -14,6 +14,7 @@ These committed files preserve the findings independently of ignored local artif
 - `503-investigation.json`: subsequent natural and deliberately overloaded diagnostic experiments; see [interpretation and repeat commands](../../503_INVESTIGATION.md).
 - `outbox-optimized-plan.json` / `outbox-optimized-st36.json`: direct before/after claim plans, passing 418-test regression run and the still-failing full-default ST-36 optimization retest; see [analysis](../../OUTBOX_OPTIMIZATION.md).
 - `auth02-infrastructure.json`: eight isolated Keycloak infrastructure checks, restart/recreation persistence, database access denials, source hashes and 197 passing unit tests; no tokens/credentials retained. See [local infrastructure guide](../../KEYCLOAK_LOCAL.md).
+- `auth03-realm.json`: eleven fresh-stack realm/token/hosted-PKCE/update/recreation checks, source hashes and 209 passing unit tests; no tokens/credentials retained. See [realm guide](../../KEYCLOAK_REALM.md).
 
 The continuation's 286,737-row pending list and intermediate resource/metrics samples are abbreviated to keep the repository manageable. Counts, all scenario outcomes/timings/measurements, first/last telemetry samples and original report hash remain available. Full generated logs/reports stay locally in `.stress/`, `.runtime-acceptance/`, `.demo/` and root `.complete-2026-12-02-*.log` files. Amounts and identifiers here are disposable test fixtures, not production data.
 

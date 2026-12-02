@@ -2,7 +2,7 @@
 
 A local, self-contained wagering backend using Bun, NestJS, PostgreSQL, MikroORM and SQS through LocalStack. The [original challenge](CHALLENGE.md) is preserved for reference.
 
-HTTP and SQS share atomic financial processing, wallet row locks and durable idempotency. The worker consumes queued requests, resumes pending references and publishes committed outbox events. Read-only reconciliation, structured logs and API/worker metrics are implemented. The local MVP is complete and verified; see [final sign-off](docs/MVP_SIGNOFF.md) for the tested revision, results and accepted limits. The self-hosted Keycloak phase has the [AUTH-01 access contract](docs/AUTHORIZATION_CONTRACT.md) and [AUTH-02 local infrastructure](docs/KEYCLOAK_LOCAL.md); application realms/clients and HTTP authentication are not active yet. Full-scale stress throughput findings remain tracked separately in [TASKS.md](TASKS.md).
+HTTP and SQS share atomic financial processing, wallet row locks and durable idempotency. The worker consumes queued requests, resumes pending references and publishes committed outbox events. Read-only reconciliation, structured logs and API/worker metrics are implemented. The local MVP is complete and verified; see [final sign-off](docs/MVP_SIGNOFF.md) for the tested revision, results and accepted limits. The Keycloak phase has the [access contract](docs/AUTHORIZATION_CONTRACT.md), [local infrastructure](docs/KEYCLOAK_LOCAL.md), and [AUTH-03 realm/clients and token commands](docs/KEYCLOAK_REALM.md). The wagering API does not enforce authentication yet. Full-scale stress throughput findings remain tracked separately in [TASKS.md](TASKS.md).
 
 ## Quick start: isolated demonstration
 
@@ -23,12 +23,13 @@ See [LOCAL_DEMO.md](docs/LOCAL_DEMO.md) for the scenario, evidence and persisten
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 bun install --frozen-lockfile
 bun run infra:up
+bun run auth:setup
 bun run db:migrate
 bun scripts/setup-queues.ts
 bun run dev
 ```
 
-In another terminal, run `bun run dev:worker`. Bun loads `.env`; the example uses PostgreSQL 5432, LocalStack 4566, Keycloak 8080, API 3000 and worker metrics 3001. Give additional host workers distinct WORKER_METRICS_PORT values. `infra:status` and `infra:logs` show dependency health/startup errors. Keycloak's local admin console is at `http://localhost:8080/admin/`, initially `admin` / `admin-local`; see [KEYCLOAK_LOCAL.md](docs/KEYCLOAK_LOCAL.md) for persistence, issuer/network configuration and credential changes. Application realms/accounts and API enforcement are still pending.
+In another terminal, run `bun run dev:worker`. Bun loads `.env`; the example uses PostgreSQL 5432, LocalStack 4566, Keycloak 8080, API 3000 and worker metrics 3001. Give additional host workers distinct WORKER_METRICS_PORT values. `infra:status` and `infra:logs` show dependency health/startup errors. Keycloak's local admin console is at `http://localhost:8080/admin/`, initially `admin` / `admin-local`; see [KEYCLOAK_LOCAL.md](docs/KEYCLOAK_LOCAL.md) for infrastructure and [KEYCLOAK_REALM.md](docs/KEYCLOAK_REALM.md) for managed clients, local identities and token acquisition. API enforcement is still pending. Compose infrastructure startup does not implicitly run `auth:setup`; run it explicitly on a fresh environment or after managed configuration changes.
 
 To run the application in regular Compose instead of host Bun processes:
 
@@ -65,6 +66,7 @@ Money inputs are decimal strings in BRL; outputs always have two decimal places.
 | `bun run test:system` | Require test services, run strict TypeScript and all discovered tests |
 | `bun run test:runtime` | Isolated Docker multi-instance/crash/signal acceptance |
 | `bun run test:auth:infra` | Isolated Keycloak fresh setup, issuer/network, database isolation and restart/recreation persistence checks |
+| `bun run test:auth:realm` | Isolated realm provisioning, signed scoped tokens, real operator PKCE login, grant denials and configuration-update/restart checks |
 | `bun run test:stress` | On-demand quick stress profile: 29 isolated Docker scenarios |
 | `bun run test:stress --profile full` | All 36 stress scenarios, including crashes/outages and a ten-minute soak |
 | `bun run test:load` | Sustained mixed HTTP/SQS workload with performance/resource reports |
