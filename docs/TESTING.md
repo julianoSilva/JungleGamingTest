@@ -16,7 +16,7 @@ Run commands from the repository root after `bun install --frozen-lockfile` usin
 | `bun run test:auth:sqs` | Queue policy decision matrix, strict envelopes, repeatable policy provisioning and PostgreSQL/SQS recovery after initiating-token expiry | PostgreSQL + LocalStack; both TEST_* settings; see [SQS_TRUST.md](SQS_TRUST.md); no live AWS IAM enforcement claim |
 | `bun run test:stress` | Quick stress profile; full profile adds all 36 scenarios | Docker/Linux containers; isolated services; see [STRESS_TESTING.md](STRESS_TESTING.md) |
 | `bun run test:load` | Timed mixed HTTP/SQS load with faults, oracle checks and resource/metric reports | Docker/Linux containers; default ten-minute workload; independent of test:system |
-| `bun run demo` | Fresh migration/queue CLI lifecycle, wager/reference/replay/restart/publication/reconciliation demonstration | Docker Desktop/Linux containers; no TEST_* settings; fresh services removed afterward; see [LOCAL_DEMO.md](LOCAL_DEMO.md) |
+| `bun run demo` | Fresh real-Keycloak setup/token/grant CLIs, hosted PKCE, operator/provider isolation, migration/queue lifecycle and financial/identity restart recovery | Docker Desktop/Linux containers; no TEST_* settings; fresh services removed afterward; see [LOCAL_DEMO.md](LOCAL_DEMO.md) |
 | `bun run test:unit` | Domain, use-case decisions, transport contracts, diagnostic formatting, logging/metrics primitives, command guards | No external services |
 | `bun run test:integration` | Schema, HTTP, atomic processing, idempotency, financial sequences, reference/reconciliation hardening | PostgreSQL; TEST_DATABASE_URL |
 | `bun run test:concurrency` | Real three-process financial concurrency and restart scenarios | PostgreSQL; TEST_DATABASE_URL |
@@ -41,6 +41,8 @@ The historical test:sqs name covers the entire tests/recovery directory, not jus
 
 This is a recorded run, not a permanently fixed test-count requirement. Additions change the baseline; concurrent polling can change assertion totals and execution time without changing the number of test cases.
 
+AUTH-08 additionally passed strict TypeScript and both `bun run demo` and `bun run demo --no-cache`, with 11 checked steps each in fresh isolated real-Keycloak projects. These demonstrate the actual setup/token/grant CLIs, permissions/isolation, identity recreation, accepted-work recovery and final reconciliation. [Demo evidence](evidence/2026-12-02/auth08-local-demonstration.json) retains the corrected initial fixed-deadline finding. The full-system result above is the AUTH-07 baseline, not a new AUTH-08 system-suite run.
+
 ## Complete verification
 
 Use `bun run test:unit` for fast domain/contract checks. `bun test` runs all discovered tests, but service-dependent suites intentionally skip when their TEST_* environment variables are absent. A unit-only green run is not system acceptance.
@@ -56,7 +58,7 @@ bun run test:system
 
 `test:system` requires both settings, checks service reachability, runs strict TypeScript and every discovered test, then runs mandatory real-Keycloak HTTP security acceptance. It exits unsuccessfully if settings/services/Docker are unavailable or any stage fails. Stages run sequentially. The PostgreSQL account needs permission to create/drop databases. Tests apply migrations in randomly named disposable databases; they do not modify the application's database. SQS tests create/delete uniquely named local FIFO queues and never purge the application's queues. The Keycloak stage provisions its own generated project, fresh realm and credentials, without modifying the development realm. Cleanup kills child processes and closes ORM/SDK resources before dropping fixtures. See [the security matrix](SECURITY_ACCEPTANCE.md) for real-token and fixture coverage.
 
-LocalStack endpoints must identify localhost/127.0.0.1/IPv6 loopback. No cloud account is required; recovery fixtures use local test credentials. Authentication/Keycloak is not part of the current test baseline. API/worker processes under test use ephemeral ports and test resources; independently started development API/worker processes are not a prerequisite.
+LocalStack endpoints must identify localhost/127.0.0.1/IPv6 loopback. No cloud account is required; recovery fixtures use local test credentials. Real Keycloak HTTP acceptance is a required system stage. API/worker processes under test use ephemeral ports and test resources; independently started development API/worker processes are not a prerequisite.
 
 The full run includes intentional row-lock waits, real query/request deadlines, queue visibility expiry and child-process restarts. Allow several minutes; this is a correctness suite, not a speed benchmark. Do not increase every timeout or remove failure injection merely to make a failing test green.
 

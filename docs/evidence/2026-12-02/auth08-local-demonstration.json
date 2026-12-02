@@ -1,0 +1,478 @@
+{
+  "date": "2026-12-02",
+  "base": "cf05088 plus AUTH-08 working tree",
+  "typecheck": "passed",
+  "sourceHashes": [
+    {
+      "path": "scripts/demo.ts",
+      "sha256": "ad7f6b57e73018a2faa67bb0c710c971b33b33875b80725d68ea17879e380349"
+    },
+    {
+      "path": "scripts/demo/compose.yaml",
+      "sha256": "b964e8efaede57b4dbfb9cf405ea7a372e16034e1e42d1d498a720dff5bb67fd"
+    },
+    {
+      "path": "compose.yaml",
+      "sha256": "5e034d83a0b7aaa54952538cfba7e29f7e3847b327d4072950a111331fac5ae3"
+    },
+    {
+      "path": "Dockerfile",
+      "sha256": "819a4cee0ba12a72eb96bb78935924140cfd474ef6f5fff58f07bfa5f3e51df2"
+    },
+    {
+      "path": "bun.lock",
+      "sha256": "0cbf89389c89e6edbe71e0409a2ea5198efb6915f09fd3fde78b5ace49421a87"
+    },
+    {
+      "path": "scripts/auth-setup.ts",
+      "sha256": "20e1ca4539ed280313fc779f3dcbeecf6bebcdd11ccd8badef93e16900f11aae"
+    },
+    {
+      "path": "scripts/auth-token.ts",
+      "sha256": "b196c1e4fb9991f045ecb29810565eaf1770e80c365861e722bed6f21f375e96"
+    },
+    {
+      "path": "scripts/auth-wallet-access.ts",
+      "sha256": "c16f02b0fddade27d5885e09fd930e61f5663c0efc283b6242f710e4fd4283c9"
+    },
+    {
+      "path": "scripts/lib/keycloak-token.ts",
+      "sha256": "3bd4f0e3bc49fbc8fdc6fc958093c037337350e9be773d01eb3007ab14b14d92"
+    },
+    {
+      "path": "scripts/lib/provision-keycloak.ts",
+      "sha256": "dd77fe0dc2e3384f5d7cc9e4ba6ae9242b46f9439c47fe86239edb6cf44836a7"
+    },
+    {
+      "path": "infra/keycloak/realm.ts",
+      "sha256": "c2110d2ed9a361985720f13048601c3dfb43adfa71e6db925820d4d8a33c5e48"
+    },
+    {
+      "path": "src/modules/wagering/application/reference-retry-policy.ts",
+      "sha256": "1f8ebb91681cb94835037c41bccdddb3c23c33c7997be11f8b2192288e211cda"
+    }
+  ],
+  "defaultDemo": {
+    "phase": "AUTH-08",
+    "project": "wager-demo-8a9b6a108a85",
+    "startedAt": "2026-12-02T19:07:34.386Z",
+    "steps": [
+      {
+        "name": "build with pinned Bun and frozen dependencies",
+        "evidence": {
+          "noCache": false,
+          "bun": "1.4.5",
+          "install": "bun install --frozen-lockfile"
+        }
+      },
+      {
+        "name": "fresh Keycloak database, real realm provisioning and safe rerun",
+        "evidence": {
+          "realm": "wagering",
+          "clients": [
+            "wagering-api",
+            "provider-a",
+            "provider-b",
+            "wagering-monitor",
+            "wagering-operator"
+          ],
+          "realHostedPkce": true,
+          "accessTokenLifetimeSeconds": 300,
+          "freshVolume": true,
+          "rerunSucceeded": true,
+          "actualSetupAndTokenClis": true
+        }
+      },
+      {
+        "name": "fresh migration runner: up, repeated up, latest down, up",
+        "evidence": {
+          "applied": [
+            "0001_bootstrap.up.sql",
+            "0002_financial_models.up.sql",
+            "0003_outbox_claim_order.up.sql",
+            "0004_provider_wallet_access.up.sql"
+          ],
+          "repeatedUpPreservedMetadata": true,
+          "latestDownUpRestoredSchema": true
+        }
+      },
+      {
+        "name": "real queue setup and safe rerun",
+        "evidence": {
+          "queues": [
+            {
+              "name": "wager-transactions.fifo",
+              "url": "http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/wager-transactions.fifo",
+              "attributes": {
+                "QueueArn": "arn:aws:sqs:us-east-1:000000000000:wager-transactions.fifo",
+                "CreatedTimestamp": "1796238524",
+                "FifoQueue": "true",
+                "VisibilityTimeout": "30",
+                "ReceiveMessageWaitTimeSeconds": "20",
+                "MessageRetentionPeriod": "345600",
+                "RedrivePolicy": "{\"deadLetterTargetArn\":\"arn:aws:sqs:us-east-1:000000000000:wager-transactions-dlq.fifo\",\"maxReceiveCount\":5}"
+              }
+            },
+            {
+              "name": "wager-transactions-dlq.fifo",
+              "url": "http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/wager-transactions-dlq.fifo",
+              "attributes": {
+                "QueueArn": "arn:aws:sqs:us-east-1:000000000000:wager-transactions-dlq.fifo",
+                "CreatedTimestamp": "1796238524",
+                "FifoQueue": "true",
+                "VisibilityTimeout": "30",
+                "ReceiveMessageWaitTimeSeconds": "0",
+                "MessageRetentionPeriod": "1209600"
+              }
+            },
+            {
+              "name": "wager-events.fifo",
+              "url": "http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/wager-events.fifo",
+              "attributes": {
+                "QueueArn": "arn:aws:sqs:us-east-1:000000000000:wager-events.fifo",
+                "CreatedTimestamp": "1796238524",
+                "FifoQueue": "true",
+                "VisibilityTimeout": "30",
+                "ReceiveMessageWaitTimeSeconds": "20",
+                "MessageRetentionPeriod": "345600"
+              }
+            }
+          ],
+          "rerunPreservedUrlsAndAttributes": true
+        }
+      },
+      {
+        "name": "fund wallet and replay a BET without another debit",
+        "evidence": {
+          "walletId": "4b8bac39-a2d1-45e9-9165-2724740fa9e7",
+          "openingBalance": "100.00",
+          "transactionId": "cd52a4f6-0437-42ab-ad01-4e2e32ea4a76",
+          "balance": "80.00",
+          "replayCreatedNoRows": true
+        }
+      },
+      {
+        "name": "real operator permissions, provider isolation and explicit shared-wallet grants",
+        "evidence": {
+          "managerCreatesWallets": true,
+          "viewerReadOnly": true,
+          "sharedBalanceDoesNotShareTransactions": true,
+          "monitorMetricsOnly": true,
+          "revocationImmediate": true,
+          "financialStateUnchanged": true
+        }
+      },
+      {
+        "name": "persist a pending REFUND and publish its event",
+        "evidence": {
+          "transactionId": "5da438eb-d190-4498-a611-9a564fb3d092",
+          "status": "PENDING_REFERENCE",
+          "receivedEvents": 5
+        }
+      },
+      {
+        "name": "recreate Keycloak and restart API/worker with identities, grants and pending state preserved",
+        "evidence": {
+          "persistedWalletId": "4b8bac39-a2d1-45e9-9165-2724740fa9e7",
+          "pendingTransactionId": "5da438eb-d190-4498-a611-9a564fb3d092",
+          "historicalReplayBalance": "80.00",
+          "freshRealTokensForAllCallers": true,
+          "grantsAndRevocationPersisted": true,
+          "realmReprovisioned": false
+        }
+      },
+      {
+        "name": "supply the reference and let the real worker resume the REFUND",
+        "evidence": {
+          "transactionId": "5da438eb-d190-4498-a611-9a564fb3d092",
+          "status": "PROCESSED",
+          "balance": "80.00",
+          "scheduledWaitMs": 0,
+          "referenceAttemptsAtObservation": 4,
+          "retryScheduleUnmodified": true
+        }
+      },
+      {
+        "name": "new WIN changes current balance while BET replay remains historical",
+        "evidence": {
+          "currentBalance": "85.00",
+          "savedBetBalance": "80.00",
+          "replayCreatedNoRows": true
+        }
+      },
+      {
+        "name": "receive committed events and reconcile final balance",
+        "evidence": {
+          "reconciliation": {
+            "walletId": "4b8bac39-a2d1-45e9-9165-2724740fa9e7",
+            "storedBalance": {
+              "amount": "85.00",
+              "currency": "BRL"
+            },
+            "calculatedBalance": {
+              "amount": "85.00",
+              "currency": "BRL"
+            },
+            "difference": {
+              "amount": "0.00",
+              "currency": "BRL"
+            },
+            "consistent": true,
+            "checkedEntries": 5
+          },
+          "ledgerEntries": 5,
+          "transactions": 5,
+          "publishedEvents": 11
+        }
+      }
+    ],
+    "docker": "29.10.1",
+    "compose": "5.8.1",
+    "postgres": "17.12",
+    "localstack": "4.14.0",
+    "bun": "1.4.5",
+    "lockfileSha256": "0cbf89389c89e6edbe71e0409a2ea5198efb6915f09fd3fde78b5ace49421a87",
+    "endpoints": {
+      "api": "http://127.0.0.1:64100",
+      "postgres": "http://127.0.0.1:55379",
+      "localstack": "http://127.0.0.1:55381",
+      "keycloak": "http://127.0.0.1:64114"
+    },
+    "status": "passed",
+    "cleanedUp": true,
+    "finishedAt": "2026-12-02T19:09:28.396Z",
+    "command": "bun run demo",
+    "publishedEventCount": 11,
+    "originalReport": ".demo/wager-demo-8a9b6a108a85.json",
+    "originalSha256": "acfa0a2b5c992f1716a2e9129a02f810478be4222c73ef2d90368901adfb529e"
+  },
+  "uncachedDemo": {
+    "phase": "AUTH-08",
+    "project": "wager-demo-e2ac90a2b10c",
+    "startedAt": "2026-12-02T19:10:21.603Z",
+    "steps": [
+      {
+        "name": "build with pinned Bun and frozen dependencies",
+        "evidence": {
+          "noCache": true,
+          "bun": "1.4.5",
+          "install": "bun install --frozen-lockfile"
+        }
+      },
+      {
+        "name": "fresh Keycloak database, real realm provisioning and safe rerun",
+        "evidence": {
+          "realm": "wagering",
+          "clients": [
+            "wagering-api",
+            "provider-a",
+            "provider-b",
+            "wagering-monitor",
+            "wagering-operator"
+          ],
+          "realHostedPkce": true,
+          "accessTokenLifetimeSeconds": 300,
+          "freshVolume": true,
+          "rerunSucceeded": true,
+          "actualSetupAndTokenClis": true
+        }
+      },
+      {
+        "name": "fresh migration runner: up, repeated up, latest down, up",
+        "evidence": {
+          "applied": [
+            "0001_bootstrap.up.sql",
+            "0002_financial_models.up.sql",
+            "0003_outbox_claim_order.up.sql",
+            "0004_provider_wallet_access.up.sql"
+          ],
+          "repeatedUpPreservedMetadata": true,
+          "latestDownUpRestoredSchema": true
+        }
+      },
+      {
+        "name": "real queue setup and safe rerun",
+        "evidence": {
+          "queues": [
+            {
+              "name": "wager-transactions.fifo",
+              "url": "http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/wager-transactions.fifo",
+              "attributes": {
+                "QueueArn": "arn:aws:sqs:us-east-1:000000000000:wager-transactions.fifo",
+                "CreatedTimestamp": "1796238713",
+                "FifoQueue": "true",
+                "VisibilityTimeout": "30",
+                "ReceiveMessageWaitTimeSeconds": "20",
+                "MessageRetentionPeriod": "345600",
+                "RedrivePolicy": "{\"deadLetterTargetArn\":\"arn:aws:sqs:us-east-1:000000000000:wager-transactions-dlq.fifo\",\"maxReceiveCount\":5}"
+              }
+            },
+            {
+              "name": "wager-transactions-dlq.fifo",
+              "url": "http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/wager-transactions-dlq.fifo",
+              "attributes": {
+                "QueueArn": "arn:aws:sqs:us-east-1:000000000000:wager-transactions-dlq.fifo",
+                "CreatedTimestamp": "1796238713",
+                "FifoQueue": "true",
+                "VisibilityTimeout": "30",
+                "ReceiveMessageWaitTimeSeconds": "0",
+                "MessageRetentionPeriod": "1209600"
+              }
+            },
+            {
+              "name": "wager-events.fifo",
+              "url": "http://sqs.us-east-1.localhost.localstack.cloud:4566/000000000000/wager-events.fifo",
+              "attributes": {
+                "QueueArn": "arn:aws:sqs:us-east-1:000000000000:wager-events.fifo",
+                "CreatedTimestamp": "1796238713",
+                "FifoQueue": "true",
+                "VisibilityTimeout": "30",
+                "ReceiveMessageWaitTimeSeconds": "20",
+                "MessageRetentionPeriod": "345600"
+              }
+            }
+          ],
+          "rerunPreservedUrlsAndAttributes": true
+        }
+      },
+      {
+        "name": "fund wallet and replay a BET without another debit",
+        "evidence": {
+          "walletId": "e25141b0-2d72-4933-9957-47444bb6bafc",
+          "openingBalance": "100.00",
+          "transactionId": "1febab46-1c09-4215-b606-fde7ed9edef6",
+          "balance": "80.00",
+          "replayCreatedNoRows": true
+        }
+      },
+      {
+        "name": "real operator permissions, provider isolation and explicit shared-wallet grants",
+        "evidence": {
+          "managerCreatesWallets": true,
+          "viewerReadOnly": true,
+          "sharedBalanceDoesNotShareTransactions": true,
+          "monitorMetricsOnly": true,
+          "revocationImmediate": true,
+          "financialStateUnchanged": true
+        }
+      },
+      {
+        "name": "persist a pending REFUND and publish its event",
+        "evidence": {
+          "transactionId": "9ee02500-974a-40c3-8e2c-0cab028586a0",
+          "status": "PENDING_REFERENCE",
+          "receivedEvents": 5
+        }
+      },
+      {
+        "name": "recreate Keycloak and restart API/worker with identities, grants and pending state preserved",
+        "evidence": {
+          "persistedWalletId": "e25141b0-2d72-4933-9957-47444bb6bafc",
+          "pendingTransactionId": "9ee02500-974a-40c3-8e2c-0cab028586a0",
+          "historicalReplayBalance": "80.00",
+          "freshRealTokensForAllCallers": true,
+          "grantsAndRevocationPersisted": true,
+          "realmReprovisioned": false
+        }
+      },
+      {
+        "name": "supply the reference and let the real worker resume the REFUND",
+        "evidence": {
+          "transactionId": "9ee02500-974a-40c3-8e2c-0cab028586a0",
+          "status": "PROCESSED",
+          "balance": "80.00",
+          "scheduledWaitMs": 4886,
+          "referenceAttemptsAtObservation": 4,
+          "retryScheduleUnmodified": true
+        }
+      },
+      {
+        "name": "new WIN changes current balance while BET replay remains historical",
+        "evidence": {
+          "currentBalance": "85.00",
+          "savedBetBalance": "80.00",
+          "replayCreatedNoRows": true
+        }
+      },
+      {
+        "name": "receive committed events and reconcile final balance",
+        "evidence": {
+          "reconciliation": {
+            "walletId": "e25141b0-2d72-4933-9957-47444bb6bafc",
+            "storedBalance": {
+              "amount": "85.00",
+              "currency": "BRL"
+            },
+            "calculatedBalance": {
+              "amount": "85.00",
+              "currency": "BRL"
+            },
+            "difference": {
+              "amount": "0.00",
+              "currency": "BRL"
+            },
+            "consistent": true,
+            "checkedEntries": 5
+          },
+          "ledgerEntries": 5,
+          "transactions": 5,
+          "publishedEvents": 11
+        }
+      }
+    ],
+    "docker": "29.10.1",
+    "compose": "5.8.1",
+    "postgres": "17.12",
+    "localstack": "4.14.0",
+    "bun": "1.4.5",
+    "lockfileSha256": "0cbf89389c89e6edbe71e0409a2ea5198efb6915f09fd3fde78b5ace49421a87",
+    "endpoints": {
+      "api": "http://127.0.0.1:55997",
+      "postgres": "http://127.0.0.1:64566",
+      "localstack": "http://127.0.0.1:64567",
+      "keycloak": "http://127.0.0.1:56006"
+    },
+    "status": "passed",
+    "cleanedUp": true,
+    "finishedAt": "2026-12-02T19:12:37.262Z",
+    "command": "bun run demo --no-cache",
+    "publishedEventCount": 11,
+    "originalReport": ".demo/wager-demo-e2ac90a2b10c.json",
+    "originalSha256": "9b8f1fcf585db09e5c88dbe622cbe7bb48bc5270204402f228a80c403d0ba1f8"
+  },
+  "correctedFindings": [
+    {
+      "initialReport": ".demo/wager-demo-830e3a0cf537.json",
+      "initialReportSha256": "888bcce9d3b76e939f712afb2f49603131f9870a2fae7d432cd2be0e94104c20",
+      "originalContainerLog": ".demo/wager-demo-830e3a0cf537.log",
+      "originalContainerLogSha256": "179134787f3f1698444ab2f26e697c5457b889c6415f7bac156df7c734a26f73",
+      "finding": "The fixed 30-second demo recovery deadline was shorter than the legitimate 32-second durable reference backoff after Keycloak recreation.",
+      "observations": {
+        "completedMissingReferenceChecks": 5,
+        "scheduledBackoffMs": 32000,
+        "oldDemoTimeoutMs": 30000
+      },
+      "resolution": "Read next_attempt_at after reference commit, cap against the production retry policy and allow scheduled wait plus 10 seconds of worker polling. No financial policy, retry deadline or lease is modified. Final default and uncached runs pass."
+    }
+  ],
+  "scope": [
+    "Fresh isolated volumes and pinned frozen-dependency builds; no .env or test services required for demo.",
+    "Actual auth setup and provider/monitor token CLIs; hosted S256 PKCE for real manager/viewer identities; explicit trusted grant/revoke CLI.",
+    "Provider/caller isolation and permissions; original replay plus pending REFUND recovery; final 85.00 BRL, five ledger rows, five transactions and eleven published events.",
+    "Keycloak container recreation and API/worker restart preserve identities, grants, revocation and accepted financial state; tokens reacquired without realm reprovisioning.",
+    "Both successful runs clean their generated containers and volumes; no development realm/database mutation.",
+    "Manual browser/PowerShell walkthrough is documented; no user browser session was used or changed."
+  ],
+  "previousSystemBaseline": {
+    "commit": "cf05088",
+    "discoveredTests": 502,
+    "realKeycloakChecks": 20,
+    "evidence": "docs/evidence/2026-12-02/auth07-security-acceptance.json",
+    "rerunForDemoOnlyChange": false
+  },
+  "limits": [
+    "LocalStack broker state remains ephemeral; no broker replacement durability claim.",
+    "Live AWS IAM verification and full-scale ST-36 remain explicitly deferred.",
+    "Reports omit bearer tokens, passwords/client secrets and development financial data; published envelopes are retained in the ignored raw reports."
+  ]
+}

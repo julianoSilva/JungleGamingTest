@@ -72,4 +72,4 @@ The command creates a narrowly named isolated acceptance project, fresh PostgreS
 
 The test uses the bootstrap admin's `admin-cli` token solely for infrastructure verification. It does not define the human operator login flow, which remains Authorization Code with PKCE. Reports exclude passwords/tokens and are saved with local logs under ignored `.auth-infra/`. Generated containers and volumes are cleaned up; existing development services are not restarted by this test. Committed verification results are linked from [the evidence catalog](evidence/2026-12-02/README.md).
 
-This is a separate Docker acceptance command, not part of the fast unit suite or the existing `test:system` service preflight. Real application-token/security integration follows in AUTH-07.
+This is a separate Docker acceptance command, not part of the fast unit suite or the existing `test:system` service preflight. [AUTH-07 security acceptance](SECURITY_ACCEPTANCE.md) is required by test:system; [AUTH-08 setup](LOCAL_AUTH_SETUP.md) documents the secured local workflow.

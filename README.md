@@ -2,7 +2,7 @@
 
 A local, self-contained wagering backend using Bun, NestJS, PostgreSQL, MikroORM and SQS through LocalStack. The [original challenge](CHALLENGE.md) is preserved for reference.
 
-HTTP and SQS share atomic financial processing, wallet row locks and durable idempotency. The worker consumes queued requests, resumes pending references and publishes committed outbox events. Read-only reconciliation, structured logs and API/worker metrics are implemented. The local MVP is complete and verified; see [final sign-off](docs/MVP_SIGNOFF.md) for its tested revision and limits. Keycloak [realm provisioning](docs/KEYCLOAK_REALM.md), [JWT authentication](docs/JWT_AUTHENTICATION.md), [permissions/provider-wallet access](docs/RESOURCE_AUTHORIZATION.md), and [worker/SQS trust policies](docs/SQS_TRUST.md) are implemented. Health remains public. [Security acceptance](docs/SECURITY_ACCEPTANCE.md) covers real token expiry, isolation, signing-key rotation and restart; it is required by test:system. AUTH-08 local demonstration is next. Live AWS IAM verification is deferred, and full-scale stress findings stay tracked in [TASKS.md](TASKS.md).
+HTTP and SQS share atomic financial processing, wallet row locks and durable idempotency. The worker consumes queued requests, resumes pending references and publishes committed outbox events. Read-only reconciliation, structured logs and API/worker metrics are implemented. The local MVP is complete and verified; see [final sign-off](docs/MVP_SIGNOFF.md) for its tested revision and limits. Keycloak [realm provisioning](docs/KEYCLOAK_REALM.md), [JWT authentication](docs/JWT_AUTHENTICATION.md), [permissions/provider-wallet access](docs/RESOURCE_AUTHORIZATION.md), and [worker/SQS trust policies](docs/SQS_TRUST.md) are implemented. Health remains public. [Security acceptance](docs/SECURITY_ACCEPTANCE.md) covers real token expiry, isolation, signing-key rotation and restart; it is required by test:system. The [secured local walkthrough](docs/LOCAL_AUTH_SETUP.md) and reproducible real-Keycloak demo complete AUTH-08. Live AWS IAM verification is deferred, and full-scale stress findings stay tracked in [TASKS.md](TASKS.md).
 
 ## Quick start: isolated demonstration
 
@@ -13,7 +13,7 @@ bun install --frozen-lockfile
 bun run demo
 ```
 
-The demo builds pinned images, creates fresh PostgreSQL/LocalStack services on random localhost ports, verifies migration/queue reruns, and walks through wallet funding, BET/replay, pending REFUND recovery, API/worker restart, event delivery and final reconciliation at 85.00 BRL. It cleans up its own containers/volume and leaves existing development data intact. Use `bun run demo --no-cache` for a clean application/dependency build. Results and logs go to `.demo/`.
+The demo builds pinned images and creates fresh PostgreSQL, LocalStack and Keycloak services on random localhost ports. It uses real tokens, hosted PKCE operator logins and the actual setup/token/grant CLIs to demonstrate permissions, provider isolation, financial replay, pending REFUND recovery, Keycloak recreation, API/worker restart and final reconciliation at 85.00 BRL. It cleans up its own containers/volume and leaves development data intact. Use `bun run demo --no-cache` for a clean application/dependency build. Results and logs go to `.demo/`; see [the demo guide](docs/LOCAL_DEMO.md) and [manual secured setup](docs/LOCAL_AUTH_SETUP.md).
 
 See [LOCAL_DEMO.md](docs/LOCAL_DEMO.md) for the scenario, evidence and persistence limits. LocalStack state is ephemeral; the restart exercise keeps the broker running.
 
@@ -62,7 +62,7 @@ Money inputs are decimal strings in BRL; outputs always have two decimal places.
 
 | Command | Purpose |
 | --- | --- |
-| `bun run demo` / `bun run demo --no-cache` | Fresh disposable setup and financial/recovery walkthrough |
+| `bun run demo` / `bun run demo --no-cache` | Fresh real-Keycloak setup, operator/provider isolation, financial recovery and identity persistence walkthrough |
 | `bun run test:system` | Require test services and Docker; run strict TypeScript, all discovered tests and real Keycloak security acceptance |
 | `bun run test:runtime` | Isolated Docker multi-instance/crash/signal acceptance |
 | `bun run test:auth:infra` | Isolated Keycloak fresh setup, issuer/network, database isolation and restart/recreation persistence checks |

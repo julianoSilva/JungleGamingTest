@@ -24,6 +24,12 @@ services:
       interval: 2s
       timeout: 5s
       retries: 60
+  keycloak-db-setup:
+    extends: { file: ../../compose.yaml, service: keycloak-db-setup }
+    volumes: ["../../infra/keycloak/setup-database.sh:/setup-database.sh:ro"]
+  keycloak:
+    extends: { file: ../../compose.yaml, service: keycloak }
+    ports: !override ["127.0.0.1::8080"]
   setup:
     build: &build
       context: ../..
@@ -34,25 +40,15 @@ services:
       AWS_ACCESS_KEY_ID: test
       AWS_SECRET_ACCESS_KEY: test
       SQS_ENDPOINT: http://localstack:4566
-      AUTH_ISSUER: http://test-jwks:8081/realms/wagering
+      AUTH_ISSUER: http://localhost:8080/realms/wagering
       AUTH_AUDIENCE: wagering-api
-      AUTH_JWKS_URI: http://test-jwks:8081/jwks
-      AUTH_PROVIDER_CLIENTS: '{"provider-a":"provider-a","provider-b":"provider-b","logging":"logging","metrics":"metrics","operations":"operations","runtime":"runtime","local-demo":"local-demo","stress":"stress","other-provider":"other-provider"}'
+      AUTH_JWKS_URI: http://keycloak:8080/realms/wagering/protocol/openid-connect/certs
+      AUTH_PROVIDER_CLIENTS: '{"provider-a":"provider-a","provider-b":"provider-b"}'
       ACCEPTANCE_PROJECT: ${ACCEPTANCE_PROJECT:?Isolated project required}
     depends_on:
       postgres: { condition: service_healthy }
       localstack: { condition: service_healthy }
-    command: ["sh", "-c", "bun scripts/migrate.ts up && bun tests/auth/setup-grants.ts && bun scripts/setup-queues.ts"]
-  test-jwks:
-    build: *build
-    environment:
-      ACCEPTANCE_PROJECT: ${ACCEPTANCE_PROJECT:?Isolated project required}
-    command: ["bun", "tests/auth/jwks-server.ts"]
-    healthcheck:
-      test: ["CMD", "bun", "-e", "fetch('http://127.0.0.1:8081/jwks').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
-      interval: 2s
-      timeout: 3s
-      retries: 30
+    command: ["sh", "-c", "bun scripts/migrate.ts up && bun scripts/setup-queues.ts"]
   api:
     build: *build
     environment: *environment
@@ -60,7 +56,7 @@ services:
     ports: ["127.0.0.1::3000"]
     stop_grace_period: 40s
     depends_on:
-      test-jwks: { condition: service_healthy }
+      keycloak: { condition: service_healthy }
       setup: { condition: service_completed_successfully }
   worker:
     build: *build
