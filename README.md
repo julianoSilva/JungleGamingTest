@@ -2,7 +2,7 @@
 
 A local, self-contained wagering backend using Bun, NestJS, PostgreSQL, MikroORM and SQS through LocalStack. The [original challenge](CHALLENGE.md) is preserved for reference.
 
-HTTP and SQS share atomic financial processing, wallet row locks and durable idempotency. The worker consumes queued requests, resumes pending references and publishes committed outbox events. Read-only reconciliation, structured logs and API/worker metrics are implemented. The local MVP is complete and verified; see [final sign-off](docs/MVP_SIGNOFF.md) for the tested revision, results and accepted limits. Self-hosted Keycloak follows afterward; HTTP authentication is not active yet.
+HTTP and SQS share atomic financial processing, wallet row locks and durable idempotency. The worker consumes queued requests, resumes pending references and publishes committed outbox events. Read-only reconciliation, structured logs and API/worker metrics are implemented. The local MVP is complete and verified; see [final sign-off](docs/MVP_SIGNOFF.md) for the tested revision, results and accepted limits. The self-hosted Keycloak phase has started with the [AUTH-01 access contract](docs/AUTHORIZATION_CONTRACT.md); HTTP authentication is not active yet. Full-scale stress throughput findings remain tracked separately in [TASKS.md](TASKS.md).
 
 ## Quick start: isolated demonstration
 

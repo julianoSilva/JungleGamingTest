@@ -1,6 +1,6 @@
 # HTTP API
 
-Run `bun run dev` after applying migrations and provisioning local queues. Authentication remains deferred. Health, wallet, and wagering endpoints currently require no identity-provider token; provider/wallet/reference validation still applies.
+Run `bun run dev` after applying migrations and provisioning local queues. Authentication enforcement is not active yet. Health, wallet, and wagering endpoints currently require no identity-provider token; provider/wallet/reference validation still applies. The [AUTH-01 contract](AUTHORIZATION_CONTRACT.md) defines the future secured endpoint policy; it does not change the current responses documented here.
 
 ## Endpoints
 
